@@ -790,7 +790,7 @@ describe('provider-safe live lyrics refresh', () => {
   })
 })
 
-describe('genius commentary in the listening screen (owner decision 2026-10-19)', () => {
+describe('genius commentary stays on the full sheet (owner decision 2026-12-18)', () => {
   const ANNOTATED = {
     ...LYRICS,
     annotations: [
@@ -798,34 +798,15 @@ describe('genius commentary in the listening screen (owner decision 2026-10-19)'
     ],
   } as unknown as LyricsResponse
 
-  it('marks the annotated line and offers its commentary once that line is focused', async () => {
+  it('neither marks an annotated line nor offers its commentary in the live viewer', async () => {
     mocks.getLyrics.mockResolvedValue(ANNOTATED)
     await open()
 
-    // Marked, but the focused line (first) has nothing — no chip yet.
-    expect(screen.getByText('second line').closest('.lyv-line')?.className).toContain('has-anno')
-    expect(screen.getByText('first line').closest('.lyv-line')?.className).not.toContain('has-anno')
+    fireEvent.click(screen.getByText('second line'))
+    await waitFor(() => expect(focusedText()).toBe('second line'))
+
+    expect(screen.getByText('second line').closest('.lyv-line')?.className).not.toContain('has-anno')
     expect(screen.queryByText('이 줄 해설 보기')).toBeNull()
-
-    fireEvent.click(screen.getByText('second line'))
-    fireEvent.click(await screen.findByText('이 줄 해설 보기'))
-
-    expect(screen.getByRole('dialog', { name: 'Genius 해설' })).toBeTruthy()
-    expect(screen.getByText('둘째 줄의 해설')).toBeTruthy()
-    expect(screen.getByText('+12표')).toBeTruthy()
-
-    fireEvent.click(screen.getByLabelText('해설 닫기'))
-    expect(screen.queryByText('둘째 줄의 해설')).toBeNull()
-  })
-
-  it('keeps the open commentary when the song moves on under it', async () => {
-    mocks.getLyrics.mockResolvedValue(ANNOTATED)
-    await open()
-    fireEvent.click(screen.getByText('second line'))
-    fireEvent.click(await screen.findByText('이 줄 해설 보기'))
-
-    fireEvent.click(screen.getByText('third line'))
-    await waitFor(() => expect(focusedText()).toBe('third line'))
-    expect(screen.getByText('둘째 줄의 해설')).toBeTruthy()
+    expect(screen.queryByRole('dialog', { name: 'Genius 해설' })).toBeNull()
   })
 })
