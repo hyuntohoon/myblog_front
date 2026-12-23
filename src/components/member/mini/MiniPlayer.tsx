@@ -20,6 +20,7 @@ import { useCoverAccent } from './coverAccent'
 import { useShape } from './useShape'
 import { useQuiet } from './useQuiet'
 import { useLyricZoom } from './useLyricZoom'
+import { useBrowsePause } from './useBrowsePause'
 import VolumeSlider from './VolumeSlider'
 import DevicePicker from './DevicePicker'
 import { NextIcon, PauseIcon, PlayIcon, PrevIcon } from './icons'
@@ -59,23 +60,26 @@ function MiniLyrics({ trackId, positionMs, cover, zoom, onSeek }: {
     focusIndexForMs(segs, positionMs + leadMsForStyle(style)) :
     -1
   const lines = useRef<(HTMLButtonElement | null)[]>([])
+  const { browsing, hold, resume } = useBrowsePause()
   const register = useCallback((i: number, el: HTMLButtonElement | null) => {
     lines.current[i] = el
   }, [])
   const tap = useRef((_: number) => {})
   tap.current = (i) => {
+    resume()
     const start = segs[i]?.start_ms
     if (start != null)
       onSeek?.(start)
   }
   const onTap = useCallback((i: number) => tap.current(i), [])
   useEffect(() => {
-    lines.current[focus]?.scrollIntoView?.({ block: 'center', behavior: 'smooth' })
-  }, [focus, showKo, zoom])
+    if (!browsing)
+      lines.current[focus]?.scrollIntoView?.({ block: 'center', behavior: 'smooth' })
+  }, [focus, showKo, zoom, browsing])
   const hasKo = segs.some(s => s.text_ko)
 
   return (
-    <div className="mini-lyrics" data-lyv-style={style} data-synced={synced || undefined}>
+    <div className="mini-lyrics" data-lyv-style={style} data-synced={synced || undefined} data-lyv-browse={browsing ? '' : undefined}>
       <div className={cover ? 'lyv-bg' : 'lyv-bg is-empty'} style={cover ? { backgroundImage: `url("${cover}")` } : undefined} aria-hidden="true" />
       <div className="lyv-bg-overlay" aria-hidden="true" />
       {phase.k === 'loading' && <div className="mini-lyrics-note">가사를 불러오는 중…</div>}
@@ -91,7 +95,12 @@ function MiniLyrics({ trackId, positionMs, cover, zoom, onSeek }: {
           {hasKo && (
             <button type="button" className="mini-ko" aria-pressed={showKo} onClick={() => setShowKo(v => !v)}>번역</button>
           )}
-          <div className="mini-scroll">
+          <div
+	className="mini-scroll"
+	// Ctrl + wheel is the text size, not scrolling.
+	onWheel={e => !e.ctrlKey && synced && hold()}
+	onTouchMove={() => synced && hold()}
+          >
             {segs.map((s, i) => {
               const tier = !synced ? 'is-near' : i === focus ? 'is-focus' : Math.abs(i - focus) === 1 ? 'is-near' : 'is-far'
               const rel = !synced ? '' : i < focus ? ' is-past' : i > focus ? ' is-ahead' : ''
