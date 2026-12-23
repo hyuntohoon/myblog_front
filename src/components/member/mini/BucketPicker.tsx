@@ -86,7 +86,7 @@ export default function BucketPicker({ idle, playing, busy, onNotice, onOpen, on
       void bucketStore.ensureFresh(!playing)
   }, [])
 
-  const play = async (intent: ReplaceIntent, label: string) => {
+  const play = async (intent: ReplaceIntent) => {
     onNotice(null)
     setPending(true)
     try {
@@ -96,10 +96,11 @@ export default function BucketPicker({ idle, playing, busy, onNotice, onOpen, on
         return
       }
       const outcome = await playbackSession.replaceQueueAndPlay(intent)
-      const message = outcome.ok ?
-        `재생 대기열을 "${label}"(으)로 바꿨어요` :
-        outcome.undo ? `대기열은 바뀌었지만 재생하지 못했어요. ${outcome.message}` : outcome.message
-      onNotice({ message, undo: outcome.undo })
+      // A play that worked shows itself; only a failure is worth a line.
+      if (!outcome.ok) {
+        const message = outcome.undo ? `대기열은 바뀌었지만 재생하지 못했어요. ${outcome.message}` : outcome.message
+        onNotice({ message, undo: outcome.undo })
+      }
       if (outcome.ok)
         onPlayed()
     }
@@ -114,13 +115,13 @@ export default function BucketPicker({ idle, playing, busy, onNotice, onOpen, on
       onOpen()
       return
     }
-    void play({ kind: 'track', trackId: item.trackId as string, title: item.title }, item.title)
+    void play({ kind: 'track', trackId: item.trackId as string, title: item.title })
   }
 
   if (album) {
     return (
       <section className="mini-pick" aria-label="수록곡">
-        <AlbumTracks album={album} disabled={busy || pending} onBack={() => setAlbum(null)} onPlay={(intent, label) => void play(intent, label)} />
+        <AlbumTracks album={album} disabled={busy || pending} onBack={() => setAlbum(null)} onPlay={intent => void play(intent)} />
       </section>
     )
   }
