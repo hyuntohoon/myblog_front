@@ -33,11 +33,12 @@ export const LIVENESS_HINT: Record<LivenessStatus, string> = {
 export const LOCATION_LABEL: Record<Location, string> = {
 	aws: 'AWS',
 	mac: '오너 Mac',
+	windows: '오너 Windows PC',
 	github: 'GitHub',
 }
 
 /** Display order: where the site's own work runs first. */
-export const LOCATION_ORDER: Location[] = ['aws', 'mac', 'github']
+export const LOCATION_ORDER: Location[] = ['aws', 'mac', 'windows', 'github']
 
 export const DECLARED_LABEL: Record<DeclaredState, string> = {
 	active: '가동',

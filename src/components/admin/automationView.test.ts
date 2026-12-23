@@ -1,7 +1,7 @@
 // FEAT-automation-admin 2c — the page's honesty rules, as pure functions.
 import { describe, expect, it } from 'vitest'
 import { job, realSnapshot } from './automation.fixture'
-import { buildFlows, countText, detailsText, flowSentence, groupJobsByLocation, judgeQueue, LIVENESS_LABEL, livenessTally, readQueue, reasonName, relativeAge, summarizeAlarms, tallyLine, toneTally, untilText, waitedFor, worstTone } from './automationView'
+import { buildFlows, countText, detailsText, flowSentence, groupJobsByLocation, judgeQueue, LIVENESS_LABEL, livenessTally, LOCATION_LABEL, readQueue, reasonName, relativeAge, summarizeAlarms, tallyLine, toneTally, untilText, waitedFor, worstTone } from './automationView'
 
 function queue(key: string) {
 	const q = realSnapshot().queues.find(x => x.key === key)
@@ -58,9 +58,10 @@ describe('livenessTally', () => {
 })
 
 describe('groupJobsByLocation', () => {
-	it('orders AWS, Mac, GitHub and keeps catalog order inside a group', () => {
-		const g = groupJobsByLocation(realSnapshot().jobs)
-		expect(g.map(x => x.location)).toEqual(['aws', 'mac', 'github'])
+	it('orders AWS, Mac, Windows, GitHub and keeps catalog order inside a group', () => {
+		const g = groupJobsByLocation([...realSnapshot().jobs, job({ key: 'research-poller', group: 'local_agent', location: 'mac' })])
+		expect(g.map(x => x.location)).toEqual(['aws', 'mac', 'windows', 'github'])
+		expect(g.map(x => LOCATION_LABEL[x.location])).toEqual(['AWS', '오너 Mac', '오너 Windows PC', 'GitHub'])
 		expect(g[0].jobs.map(j => j.key)).toEqual(['lyrics_demand_source', 'scheduler_start_blog_db'])
 	})
 

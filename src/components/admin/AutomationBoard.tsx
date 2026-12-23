@@ -344,7 +344,7 @@ function Snapshot({ snapshot, reloading, onReload }: { snapshot: AutomationSnaps
 				{snapshot.heartbeats.length === 0 ?
 						(
 							<p className="auto-lede">
-								아직 하트비트를 기록한 로컬 에이전트가 없습니다. 그래서 오너 Mac의 작업은 모두 &lsquo;증거 없음&rsquo;입니다.
+								아직 하트비트를 기록한 로컬 에이전트가 없습니다. 그래서 오너 Mac과 Windows PC의 작업은 모두 &lsquo;증거 없음&rsquo;입니다.
 							</p>
 						) :
 						(
