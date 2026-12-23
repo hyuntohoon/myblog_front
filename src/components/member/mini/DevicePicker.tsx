@@ -1,8 +1,9 @@
 // Which Spotify device plays. The list is re-read each time it opens.
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { playbackSession } from '@lib/playback/session'
 import type { PlaybackDevice } from '@lib/spotifyPlayback'
 import { setPreferredDevice } from '@lib/playback/remoteOnly'
+import { DevicesIcon } from './icons'
 
 interface Props {
   name: string | null
@@ -14,6 +15,24 @@ interface Props {
 export default function DevicePicker({ name, devices, activeId, playing }: Props) {
   const [open, setOpen] = useState(false)
   const [error, setError] = useState('')
+
+  const box = useRef<HTMLDivElement>(null)
+
+  // The list floats over the player, so a press elsewhere or Escape closes it.
+  useEffect(() => {
+    if (!open)
+      return
+    const away = (e: Event) => {
+      if (e instanceof KeyboardEvent ? e.key === 'Escape' : !box.current?.contains(e.target as Node))
+        setOpen(false)
+    }
+    document.addEventListener('pointerdown', away)
+    document.addEventListener('keydown', away)
+    return () => {
+      document.removeEventListener('pointerdown', away)
+      document.removeEventListener('keydown', away)
+    }
+  }, [open])
 
   const toggle = async () => {
     setOpen(!open)
@@ -38,9 +57,11 @@ export default function DevicePicker({ name, devices, activeId, playing }: Props
   const listed = devices?.filter(d => !d.isInPage)
 
   return (
-    <div className="mini-device">
+    <div className="mini-device" ref={box}>
       <button type="button" aria-expanded={open} aria-label="재생 기기 선택" onClick={() => void toggle()}>
-        {`🔊 ${name ?? '재생 기기'} ▾`}
+        <DevicesIcon />
+        <span>{name ?? '재생 기기'}</span>
+        <span aria-hidden="true">{open ? '▾' : '▴'}</span>
       </button>
       {open && (
         <ul aria-label="재생 기기">

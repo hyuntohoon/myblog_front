@@ -50,9 +50,10 @@
 .mini .mini-chip[aria-pressed='true'] { color: var(--color-accent); }
 .mini .mini-like { font-size: 18px; }
 .mini .mini-like[aria-pressed='true'] { color: var(--color-accent); }
-.mini-device { flex: none; padding: 0 8px 6px; font-size: 12px; color: var(--color-subtle); }
-.mini .mini-device > button { padding: 2px 4px; }
-.mini-device ul { max-height: 30dvh; overflow-y: auto; margin: 2px 0 0; padding: 4px; list-style: none; border: 1px solid var(--color-border-soft); border-radius: 8px; }
+.mini-device { position: relative; flex: none; padding: 0 8px 6px; font-size: 12px; color: var(--color-subtle); }
+.mini .mini-device > button { display: flex; align-items: center; gap: 6px; padding: 2px 4px; }
+/* Opens upward over the player, so nothing above it is resized. */
+.mini-device ul { position: absolute; bottom: 100%; left: 8px; right: 8px; z-index: 5; max-height: 45dvh; overflow-y: auto; margin: 0; padding: 4px; list-style: none; border: 1px solid var(--color-border-soft); border-radius: 8px; background: var(--color-bg); box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.45); }
 .mini-device li { padding: 2px 4px; }
 .mini .mini-device li button { display: flex; justify-content: space-between; gap: 8px; width: 100%; padding: 4px; text-align: left; }
 .mini .mini-device li button[aria-pressed='true'] { color: var(--color-accent); font-weight: 700; }
@@ -140,3 +141,19 @@
 .mini-track-name { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 .mini-queue { flex: 1; min-height: 0; overflow-y: auto; padding: 4px 8px 8px; }
+
+/* ── lyrics over the whole window ── */
+.mini-foot { flex: none; }
+.mini[data-immersive] { position: relative; }
+.mini[data-immersive] .mini-stage { position: absolute; inset: 0; margin: 0; border-radius: 0; }
+.mini[data-immersive] :is(.mini-bar, .mini-modes) { position: absolute; inset: 0 0 auto; z-index: 4; background: linear-gradient(rgba(0, 0, 0, 0.75), transparent); }
+.mini[data-immersive] .mini-foot { position: absolute; inset: auto 0 0; z-index: 4; color: #fff; background: linear-gradient(transparent, rgba(0, 0, 0, 0.85) 35%); padding-top: 12px; }
+.mini[data-immersive] .mini-seek { position: static; }
+.mini[data-immersive] .mini-ko { top: 38px; }
+.mini[data-immersive] :is(.mini-toast, .mini-error) { position: relative; z-index: 5; margin-top: 34px; }
+.mini[data-immersive] :is(.mini-bar, .mini-modes, .mini-foot) { transition: opacity 0.25s; }
+
+/* Playing and left alone: only the words. The doubled class outranks the hover rules. */
+.mini.mini[data-quiet] { cursor: none; }
+.mini.mini[data-quiet] :is(.mini-bar, .mini-modes, .mini-foot, .mini-over, .mini-ko) { opacity: 0; pointer-events: none; }
+.mini.mini[data-quiet] .mini-over :is(button, input) { pointer-events: none; }
