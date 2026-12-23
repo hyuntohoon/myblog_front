@@ -1,3 +1,4 @@
+@import './lyricLines.css';
 /* ============================================================
    Live Lyrics Viewer (.lyv-*) — SURFACE-AGNOSTIC.
 
@@ -40,40 +41,6 @@
 	color: #fff;
 	overflow: hidden;
 	animation: lf-rise 0.24s cubic-bezier(0.2, 0.7, 0.2, 1);
-}
-
-/* Album-blur backdrop — the real cover as a CSS background-image + filter
-   (CORS-free: no pixel reads), scaled up so the blur edges stay covered.
-   Re-renders on track swap via the coverUrl state (the inline backgroundImage).
-   .is-empty (static/debug entry, no cover) leaves the neutral dark base.
-   The filter runs on a QUARTER-size layer scaled 6x back up (25% × 6 = 150%
-   viewport overscan): blur(12px) × 6 reads like the old full-size blur(72px)
-   but rasterizes 1/16 of the pixels — a full-viewport retina blur layer was a
-   per-frame WebKit jank source under the auto-advance animation. */
-.lyv-bg {
-	position: absolute;
-	left: 50%;
-	top: 50%;
-	width: 25%;
-	height: 25%;
-	z-index: 0;
-	background-size: cover;
-	background-position: center;
-	filter: blur(12px) saturate(1.9) brightness(0.55);
-	transform: translate(-50%, -50%) scale(6);
-	transition: background-image 0.6s ease;
-}
-.lyv-bg.is-empty { background-image: none; }
-/* Dark gradient overlay — legibility + mood over the blurred cover. */
-.lyv-bg-overlay {
-	position: absolute;
-	inset: 0;
-	z-index: 0;
-	background: linear-gradient(180deg,
-		rgba(0,0,0,0.35) 0%,
-		rgba(0,0,0,0.5) 50%,
-		rgba(0,0,0,0.65) 100%);
-	pointer-events: none;
 }
 
 /* Browse-mode return control — a circular countdown floating near the foot of
@@ -340,19 +307,6 @@
 .lyv-settings-preview.is-blur > span:nth-child(2) { background: rgba(255,255,255,0.95); }
 .lyv-settings-preview.is-flat > span:nth-child(1) { background: rgba(255,255,255,0.95); }
 .lyv-settings-style-label { font-size: 11px; line-height: 1; }
-/* interleaved Korean translation under the original line — em-sized so it
-   scales with the focus emphasis. SAME color as its original (inherit): the
-   old --color-subtle gray was near-invisible on the dark backdrop (owner
-   report 2026-07-06). Hierarchy comes from size/weight only; the parent
-   line's tier opacity dims both together. */
-.lyv-line-ko {
-	display: block;
-	margin-top: 3px;
-	font-size: 0.62em;
-	line-height: 1.5;
-	font-weight: 500;
-	color: inherit;
-}
 
 /* refresh outcome line ("재생 중 아님" / read failed) — informative, not modal */
 .lyv-note {
@@ -410,125 +364,11 @@
 @media (prefers-reduced-motion: reduce) {
 	.lyv-list { transition: none; }
 }
-
-/* 3-level sans-serif typography (design A, layout-stable): every line shares
-   ONE layout size/weight/padding — focus/near/far emphasis is color, opacity
-   and a transform scale only. font-size/weight deltas were animating line
-   heights under the smooth centering scroll, which bounced the whole list on
-   every focus change (auto or manual); transform never reflows, so the only
-   remaining motion is the single smooth scroll. */
-/* Emphasis tiers are OPACITY + TRANSFORM ONLY (color constant, no per-tier
-   letter-spacing): color transitions can't run on the compositor, so they
-   repainted the moving list's tiles every frame of the 0.35s tier cross-fade —
-   a per-step raster spike on WebKit. Opacity values fold in the old per-tier
-   color alpha (e.g. far = .18 alpha × .35 opacity ≈ .07), so the rendered
-   grays are unchanged. letter-spacing also left the layout non-neutral (a
-   focused line could re-wrap), which the offset cache relies on. */
-.lyv-line {
-	display: block;
-	width: 100%;
-	background: none;
-	border: none;
-	padding: 4px 0;
-	cursor: pointer;
-	text-align: center;
-	font-family: var(--font-sans);
-	font-size: clamp(28px, 5.5vw, 38px);
-	font-weight: 700;
-	line-height: 1.28;
-	word-break: keep-all;
-	color: #fff;
-	opacity: 0.15;
-	transform: scale(1);
-	transition: opacity 0.35s, transform 0.35s cubic-bezier(0.2, 0.7, 0.2, 1);
-	/* Pre-promote every line: starting an opacity/transform transition on a
-	   non-composited element makes WebKit create (and later destroy) a layer
-	   for it mid-step — that raster churn was the residual per-step hitch (isolated
-	   2026-07-06: transitions-off AND will-change both cut >33ms frames 11→1).
-	   Kept as a hint; under memory pressure iOS just demotes back to the old
-	   behavior. */
-	will-change: opacity, transform;
-}
-.lyv-line.is-near {
-	opacity: 0.64;
-}
-.lyv-line.is-focus {
-	opacity: 1;
-	transform: scale(1.045);
-	text-shadow: 0 2px 24px rgba(0,0,0,0.4);
-	/* FEAT-lyrics-sync-precision Step 1 — fast attack, slow release. A
-	   transition declared on the TARGET state governs entering it, so gaining
-	   .is-focus animates over 0.12s here while losing it falls back to the
-	   base .lyv-line 0.35s. The symmetric 0.35s ramp put the perceived "this
-	   line is now" moment at its midpoint (≈175ms late), which is one of the
-	   two terms the old fixed SYNC_LEAD_MS = 300 was silently cancelling.
-	   NOTE: the flat variant carries "now" in COLOR, which snaps by design
-	   (perf comment below), so it never had this lag — this converges the two
-	   variants onto the same timing rather than shifting both. */
-	transition: opacity 0.12s ease-out, transform 0.12s cubic-bezier(0.2, 0.7, 0.2, 1);
-}
-.lyv-line.is-far {
-	opacity: 0.07;
-}
-/* Behavior D lifts only tier opacity. Keeping the existing transform/color
-   model intact avoids repainting the moving list on WebKit. */
-.lyv-panel[data-lyv-browse] .lyv-line.is-near { opacity: 0.8; }
-.lyv-panel[data-lyv-browse] .lyv-line.is-far { opacity: 0.5; }
-.lyv-line:focus-visible {
-	outline: 1.5px solid var(--color-accent);
-	outline-offset: 2px;
-	border-radius: var(--radius-sm);
-}
-.lyv-gap { letter-spacing: 0.5em; }
-
-/* ── 플랫 variant (data-lyv-style='flat') — Apple-Music-like reading surface
-   (owner reference screenshot 2026-07-06): the cover flattened into a muted
-   wash, left-aligned bold lines with the translation right under each one,
-   sung lines white / upcoming lines dark ink. Perf rules from the jank fix
-   hold: transitions stay opacity/transform-only — the per-tier COLOR here
-   snaps on class change (one small repaint into the line's existing layer,
-   never per-frame), and the focus scale/text-shadow are dropped. */
-.lyv-panel[data-lyv-style='flat'] .lyv-bg {
-	/* heavier blur + desaturation on the same downscaled layer → reads flat */
-	filter: blur(26px) saturate(0.65) brightness(0.72);
-}
-.lyv-panel[data-lyv-style='flat'] .lyv-bg-overlay {
-	/* flat veil instead of the vertical gradient */
-	background: rgba(52, 64, 74, 0.42);
-}
 .lyv-panel[data-lyv-style='flat'] .lyv-body::before { background: linear-gradient(to bottom, rgba(63,74,84,0.55), transparent); }
 .lyv-panel[data-lyv-style='flat'] .lyv-body::after { background: linear-gradient(to top, rgba(63,74,84,0.55), transparent); }
 .lyv-panel[data-lyv-style='flat'] .lyv-list {
 	max-width: 620px;
 	gap: 26px;
-}
-.lyv-panel[data-lyv-style='flat'] .lyv-line {
-	text-align: left;
-	font-size: clamp(28px, 6.2vw, 40px);
-	line-height: 1.2;
-	letter-spacing: -0.01em;
-	color: #fff;
-	opacity: 1;
-}
-.lyv-panel[data-lyv-style='flat'] .lyv-line.is-past { opacity: 0.42; }
-.lyv-panel[data-lyv-style='flat'] .lyv-line.is-ahead {
-	color: rgba(10, 16, 22, 0.92);
-	opacity: 0.85;
-}
-.lyv-panel[data-lyv-style='flat'] .lyv-line.is-focus {
-	color: #fff;
-	opacity: 1;
-	/* identity scale, NOT `none`: transform:none demotes the line's layer and
-	   the churn hitch returns (A/B-isolated 2026-07-06, 7→2 frames >33ms) */
-	transform: scale(1);
-	text-shadow: none;
-}
-.lyv-panel[data-lyv-style='flat'][data-lyv-browse] .lyv-line.is-past { opacity: 0.7; }
-.lyv-panel[data-lyv-style='flat'][data-lyv-browse] .lyv-line.is-ahead { opacity: 0.95; }
-.lyv-panel[data-lyv-style='flat'] .lyv-line-ko {
-	font-size: 0.6em;
-	font-weight: 400;
-	margin-top: 5px;
 }
 
 /* FEAT-lyrics-viewer-playback Step 1 — transport bar at the panel foot.

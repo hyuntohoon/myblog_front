@@ -1792,7 +1792,7 @@ async function refreshDevices() {
   return r
 }
 
-async function transferTo(deviceId: string, opts?: { raiseInPageFirst?: boolean }): Promise<TransferOutcome> {
+async function transferTo(deviceId: string, opts?: { raiseInPageFirst?: boolean, keepPaused?: boolean }): Promise<TransferOutcome> {
   // GATED (ARCH-playback-authority-convergence Step 1), and the two halves are
   // gated DIFFERENTLY on purpose.
   //
