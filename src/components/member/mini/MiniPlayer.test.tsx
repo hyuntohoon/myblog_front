@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import MiniPlayer, { readStoredMode } from './MiniPlayer'
+import MiniPlayer, { readStoredLyrics } from './MiniPlayer'
+import { shapeFor } from './useShape'
 
 const auth = vi.hoisted(() => ({ loggedIn: false, goLogin: vi.fn() }))
 vi.mock('@lib/auth', async importOriginal => ({
@@ -22,16 +23,19 @@ describe('mini player', () => {
     expect(auth.goLogin).toHaveBeenCalled()
   })
 
-  it('says nothing is playing, and remembers the chosen shape', () => {
+  it('says nothing is playing, and keeps lyrics off until asked', () => {
     auth.loggedIn = true
     render(<MiniPlayer />)
     expect(screen.getByText('재생 중인 곡이 없어요')).toBeTruthy()
-    fireEvent.click(screen.getByRole('button', { name: '아주 작게' }))
-    expect(readStoredMode()).toBe('tiny')
+    expect(readStoredLyrics()).toBe(false)
+    localStorage.setItem('mini:lyrics', 'on')
+    expect(readStoredLyrics()).toBe(true)
   })
 
-  it('falls back to the lyric shape on an unknown stored value', () => {
-    localStorage.setItem('mini:mode', 'nope')
-    expect(readStoredMode()).toBe('full')
+  it('lets the window height pick the shape', () => {
+    expect(shapeFor(640, false)).toBe('stage')
+    expect(shapeFor(640, true)).toBe('stage')
+    expect(shapeFor(150, false)).toBe('row')
+    expect(shapeFor(150, true)).toBe('strip')
   })
 })

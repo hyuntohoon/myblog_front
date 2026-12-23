@@ -10,3 +10,22 @@ export function setRemoteOnly(value: boolean): void {
 export function isRemoteOnly(): boolean {
   return remoteOnly
 }
+
+const DEVICE_KEY = 'mini:device'
+
+/** The device picked in the mini window; a wake-up of an idle device tries it first. */
+export function preferredDevice(): string | null {
+  try {
+    return localStorage.getItem(DEVICE_KEY)
+  }
+  catch {
+    return null
+  }
+}
+
+export function setPreferredDevice(id: string): void {
+  try {
+    localStorage.setItem(DEVICE_KEY, id)
+  }
+  catch { /* storage unavailable: computers are tried first */ }
+}

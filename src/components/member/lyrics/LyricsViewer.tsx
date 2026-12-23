@@ -96,7 +96,7 @@ import type { LyricsResponse, LyricsSegment } from './lyrics.api'
 import type { QueueEntry, QueueResult } from './queue.api'
 import type { LivePlayback } from './playback.api'
 import type { JumpContext } from './queueJump'
-import { memo, useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { estimateMs } from '@lib/clockEstimate'
 import { confirmTransport } from '@lib/playback/confirmTransport'
 import { EPOCH_RESTART_MS, nonCoalescingBlocked, playbackSession } from '@lib/playback/session'
@@ -112,6 +112,8 @@ import { ArtistNames } from '../NowPlaying'
 import { readLivePlayback } from './playback.api'
 import { readQueue } from './queue.api'
 import { TR_REQUEST_FAILED, useLyricsDocument } from './useLyricsDocument'
+import { LyricsLine, readStoredStyle, STYLE_KEY } from './LyricsLine'
+import type { LyvStyle } from './LyricsLine'
 import { LyricsCandidatePanel } from './LyricsCandidatePanel'
 import type { ReportOutcome } from './lyricsReport.api'
 import { reportLyrics } from './lyricsReport.api'
@@ -248,53 +250,6 @@ export function nextBoundaryMs(segs: LyricsSegment[], ms: number): number | null
       return start
   }
   return null
-}
-
-/**
- * One lyric line, memoized so a focus step re-renders only the ≤4 lines whose
- * emphasis tier changed instead of the whole list — the full-list commit was
- * the main-thread spike at the start of every auto-advance step on WebKit.
- * `register`/`onTap` are stable callbacks (refs inside), so shallow compare
- * only sees `cls`/`textKo` flips.
- */
-const LyricsLine = memo(({ i, text, textKo, cls, register, onTap }: {
-  i: number
-  text: string
-  textKo: string | null
-  cls: string
-  register: (i: number, el: HTMLButtonElement | null) => void
-  onTap: (i: number) => void
-}) => (
-  <button
-	type="button"
-	ref={(el) => {
-      register(i, el)
-    }}
-	className={cls}
-	onClick={() => onTap(i)}
-  >
-    {text === '' ?
-      <span className="lyv-gap" aria-label="간주">· · ·</span> :
-      (
-        <>
-          <span className="lyv-line-o">{text}</span>
-          {textKo && <span className="lyv-line-ko">{textKo}</span>}
-        </>
-      )}
-  </button>
-))
-
-/** localStorage key for the viewer style choice ('blur' | 'flat'). */
-const STYLE_KEY = 'lyv:style'
-type LyvStyle = 'blur' | 'flat'
-
-function readStoredStyle(): LyvStyle {
-  try {
-    return localStorage.getItem(STYLE_KEY) === 'flat' ? 'flat' : 'blur'
-  }
-  catch {
-    return 'blur'
-  }
 }
 
 /** Reuse the session's local provider observation; a lyrics refresh never selects a device. */

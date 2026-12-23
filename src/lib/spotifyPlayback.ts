@@ -17,7 +17,7 @@
 //     only that source, callers unchanged. Identity is provider-neutral
 //     (`PlaybackTarget`), resolved to a provider URI at play time via the
 //     `resolveProviderUri` seam. No `owner_id` / singleton assumption is baked in.
-import { isRemoteOnly } from './playback/remoteOnly'
+import { isRemoteOnly, preferredDevice } from './playback/remoteOnly'
 import type { components } from '@lib/api.gen'
 import { getAuthHeader, isLoggedIn, refreshAccessToken } from '@lib/auth'
 import type { AuthEpoch } from '@lib/authIdentity'
@@ -691,7 +691,8 @@ async function playOnIdleDevice(body: object, skipActive: boolean, confirm: bool
   const list = await listDevices()
   if (!list.ok)
     return { ok: false, reason: 'transient', message: messageFor('error') }
-  const rank = (d: PlaybackDevice) => (d.isActive ? 2 : 0) + (d.type === 'Computer' ? 0 : 1)
+  const preferred = preferredDevice()
+  const rank = (d: PlaybackDevice) => d.id === preferred ? -1 : (d.isActive ? 2 : 0) + (d.type === 'Computer' ? 0 : 1)
   const target = list.devices.filter(d => !d.isInPage && !(skipActive && d.isActive)).sort((a, b) => rank(a) - rank(b))[0]
   if (!target) {
     const stuck = list.devices.find(d => d.isActive)
@@ -1136,7 +1137,7 @@ export type TransferOutcome =
  * has connected — picking "이 브라우저" from a cold list must create the device before
  * transferring to it, or the transfer 404s against an id that was never real.
  */
-export async function transferPlayback(targetDeviceId: string, opts?: { raiseInPageFirst?: boolean }): Promise<TransferOutcome> {
+export async function transferPlayback(targetDeviceId: string, opts?: { raiseInPageFirst?: boolean, keepPaused?: boolean }): Promise<TransferOutcome> {
   if (!isLoggedIn())
     return { ok: false, reason: 'token' }
   if (isRemoteOnly() && opts?.raiseInPageFirst)
@@ -1165,7 +1166,7 @@ export async function transferPlayback(targetDeviceId: string, opts?: { raiseInP
       res = await fetch(PLAYER_BASE, {
         method: 'PUT',
         headers: { 'Authorization': `Bearer ${tok.token}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ device_ids: [id], play: true }),
+        body: JSON.stringify({ device_ids: [id], play: !opts?.keepPaused }),
       })
     }
     catch {

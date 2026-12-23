@@ -17,6 +17,8 @@
 //   · recoverable album trash (localStorage stash + restore via re-add)
 // Wires to the nested-bucket backend via src/lib/buckets.ts (parent_id +
 // recursive GET + PUT /{id}/move + PATCH color).
+import { LIB_SORT_OPTS, SORT_OPTS, sortAlbums } from '@lib/albumSort'
+import type { SavedAt, SortMode } from '@lib/albumSort'
 import type { DetailTarget, MemberReview } from '@lib/member'
 import type { AddOutcome } from './AddAlbumModal'
 import type { BoardAlbum, BoardBucket } from '@lib/buckets'
@@ -238,7 +240,6 @@ function findAlbumByAlbumId(buckets: BoardBucket[], albumId: string): BoardAlbum
 // where it looks). The special Spotify-library bucket gets its own sort set
 // (FEAT-spotify-library-autosync): Spotify saved time instead of manual order,
 // newest-saved first by default, and no drag-reorder to bake into.
-type SortMode = 'manual' | 'newest' | 'oldest' | 'popular' | 'saved_desc' | 'saved_asc'
 type GroupMode = 'none' | 'artist' | 'genre'
 interface BucketView { sort: SortMode, group: GroupMode, genreFilter: string[], typeFilter: string[] }
 const VIEW_KEY = 'lf_bucket_views'
@@ -247,19 +248,6 @@ const DEFAULT_LIB_VIEW: BucketView = { sort: 'saved_desc', group: 'none', genreF
 // Group label shown when an album carries no high-confidence genre (OQ4) — it
 // sorts last and is never a filter chip.
 const NO_GENRE = '장르 없음'
-const SORT_OPTS: { v: SortMode, l: string }[] = [
-  { v: 'manual', l: '수동' },
-  { v: 'newest', l: '최신' },
-  { v: 'oldest', l: '오래된' },
-  { v: 'popular', l: '인기' },
-]
-const LIB_SORT_OPTS: { v: SortMode, l: string }[] = [
-  { v: 'saved_desc', l: '저장 최신' },
-  { v: 'saved_asc', l: '저장 오래된' },
-  { v: 'newest', l: '발매 최신' },
-  { v: 'oldest', l: '발매 오래된' },
-  { v: 'popular', l: '인기' },
-]
 const GROUP_OPTS: { v: GroupMode, l: string }[] = [
   { v: 'none', l: '끔' },
   { v: 'artist', l: '아티스트' },
@@ -300,10 +288,6 @@ function isDefaultView(v: BucketView, d: BucketView = DEFAULT_BUCKET_VIEW): bool
   return v.sort === d.sort && v.group === d.group && v.genreFilter.length === 0 && v.typeFilter.length === 0
 }
 
-// Spotify saved time (ISO) of an album, for the library's saved_* sorts. Absent
-// outside the library bucket — those sorts are never offered there.
-type SavedAt = (a: BoardAlbum) => string | null
-
 // Primary artist for grouping: the first artist_names entry, falling back to the
 // first comma-token of the joined display string, then a neutral dash.
 function primaryArtist(a: BoardAlbum): string {
@@ -312,37 +296,6 @@ function primaryArtist(a: BoardAlbum): string {
     return n
   const first = a.artist?.split(',')[0]?.trim()
   return first || '—'
-}
-
-// Stable sort by the active mode (original order preserved on ties / for 'manual').
-// Missing release dates / popularity / saved times sink to the end regardless of
-// direction.
-function sortAlbums(albums: BoardAlbum[], sort: SortMode, savedAt?: SavedAt): BoardAlbum[] {
-  if (sort === 'manual')
-    return albums
-  return albums
-    .map((a, i) => ({ a, i }))
-    .sort((x, y) => {
-      if (sort === 'popular') {
-        const px = x.a.popularity ?? null
-        const py = y.a.popularity ?? null
-        if (px == null || py == null)
-          return (px == null ? 1 : 0) - (py == null ? 1 : 0) || x.i - y.i
-        return py - px || x.i - y.i // higher popularity first
-      }
-      const saved = sort === 'saved_desc' || sort === 'saved_asc'
-      const key = (a: BoardAlbum) => (saved ? (savedAt?.(a) ?? '') : a.releaseDate) || ''
-      const dx = key(x.a)
-      const dy = key(y.a)
-      if (!dx || !dy)
-        return (dx ? 0 : 1) - (dy ? 0 : 1) || x.i - y.i
-      if (dx === dy)
-        return x.i - y.i
-      // ISO date/time strings (all UTC from the server) sort lexically.
-      const desc = sort === 'newest' || sort === 'saved_desc'
-      return desc ? (dx < dy ? 1 : -1) : (dx < dy ? -1 : 1)
-    })
-    .map(w => w.a)
 }
 
 // Per-artist groups over a (already deduped + filtered) flat album list. Groups

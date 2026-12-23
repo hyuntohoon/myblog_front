@@ -1,6 +1,6 @@
 // The mini player's one surface. It owns layout only: playback state and commands
 // come from the shared session, the lyric from the shared document hook.
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { goLogin, isLoggedIn } from '@lib/auth'
 import { getAuthIdentity, subscribeAuthIdentity } from '@lib/authIdentity'
 import { playbackSession } from '@lib/playback/session'
@@ -15,26 +15,22 @@ import { isDesktopShell } from './desktopShell'
 import TitleBar from './TitleBar'
 import QueueView from './QueueView'
 import { useRoomyWindow } from './useRoomyWindow'
+import { LyricsLine, readStoredStyle } from '../lyrics/LyricsLine'
+import { useCoverAccent } from './coverAccent'
+import { useShape } from './useShape'
+import DevicePicker from './DevicePicker'
+import { NextIcon, PauseIcon, PlayIcon, PrevIcon } from './icons'
 
-export const MINI_MODES = [
-  { key: 'full', label: '가사 보기' },
-  { key: 'bar', label: '작게' },
-  { key: 'tiny', label: '아주 작게' },
-  { key: 'only', label: '가사만' },
-] as const
-export type MiniMode = typeof MINI_MODES[number]['key']
+const LYRICS_KEY = 'mini:lyrics'
+/** How soon music started elsewhere shows up in an idle window. */
+export const IDLE_READ_MS = 5_000
 
-const MODE_KEY = 'mini:mode'
-/** Owner decision 2026-12-23: the mini also notices music started while it sits idle. */
-export const IDLE_READ_MS = 30_000
-
-export function readStoredMode(): MiniMode {
+export function readStoredLyrics(): boolean {
   try {
-    const stored = localStorage.getItem(MODE_KEY)
-    return MINI_MODES.find(m => m.key === stored)?.key ?? 'full'
+    return localStorage.getItem(LYRICS_KEY) === 'on'
   }
   catch {
-    return 'full'
+    return false
   }
 }
 
@@ -45,52 +41,79 @@ function formatMs(ms: number | null): string {
   return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`
 }
 
-function MiniLyrics({ trackId, positionMs }: { trackId: string, positionMs: number | null }) {
+function MiniLyrics({ trackId, positionMs, cover, onSeek }: {
+  trackId: string
+  positionMs: number | null
+  cover: string | null
+  onSeek: ((ms: number) => void) | null
+}) {
   const { phase, segs, showKo, setShowKo, emptyText, reload } = useLyricsDocument(trackId)
+  // The same style choice and line component as the web viewer.
+  const [style] = useState(readStoredStyle)
   const synced = segs.some(s => s.start_ms != null)
   const focus = synced && positionMs != null ?
-    focusIndexForMs(segs, positionMs + leadMsForStyle('flat')) :
+    focusIndexForMs(segs, positionMs + leadMsForStyle(style)) :
     -1
-  const lineRef = useRef<HTMLParagraphElement>(null)
+  const lines = useRef<(HTMLButtonElement | null)[]>([])
+  const register = useCallback((i: number, el: HTMLButtonElement | null) => {
+    lines.current[i] = el
+  }, [])
+  const tap = useRef((_: number) => {})
+  tap.current = (i) => {
+    const start = segs[i]?.start_ms
+    if (start != null)
+      onSeek?.(start)
+  }
+  const onTap = useCallback((i: number) => tap.current(i), [])
   useEffect(() => {
-    lineRef.current?.scrollIntoView?.({ block: 'center', behavior: 'smooth' })
-  }, [focus])
+    lines.current[focus]?.scrollIntoView?.({ block: 'center', behavior: 'smooth' })
+  }, [focus, showKo])
   const hasKo = segs.some(s => s.text_ko)
 
-  if (phase.k === 'loading')
-    return <div className="mini-lyrics is-empty">가사를 불러오는 중…</div>
-  if (phase.k === 'error') {
-    return (
-      <div className="mini-lyrics is-empty">
-        가사를 불러오지 못했어요
-        <button type="button" onClick={() => reload()}>다시 시도</button>
-      </div>
-    )
-  }
-  if (segs.length === 0)
-    return <div className="mini-lyrics is-empty">{emptyText}</div>
   return (
-    <div className="mini-lyrics" data-synced={synced || undefined}>
-      {hasKo && (
-        <button type="button" className="mini-ko" aria-pressed={showKo} onClick={() => setShowKo(v => !v)}>번역</button>
+    <div className="mini-lyrics" data-lyv-style={style} data-synced={synced || undefined}>
+      <div className={cover ? 'lyv-bg' : 'lyv-bg is-empty'} style={cover ? { backgroundImage: `url("${cover}")` } : undefined} aria-hidden="true" />
+      <div className="lyv-bg-overlay" aria-hidden="true" />
+      {phase.k === 'loading' && <div className="mini-lyrics-note">가사를 불러오는 중…</div>}
+      {phase.k === 'error' && (
+        <div className="mini-lyrics-note">
+          가사를 불러오지 못했어요
+          <button type="button" onClick={() => reload()}>다시 시도</button>
+        </div>
       )}
-      {segs.map((s, i) => (
-        <p
+      {phase.k === 'ready' && segs.length === 0 && <div className="mini-lyrics-note">{emptyText}</div>}
+      {phase.k === 'ready' && segs.length > 0 && (
+        <>
+          {hasKo && (
+            <button type="button" className="mini-ko" aria-pressed={showKo} onClick={() => setShowKo(v => !v)}>번역</button>
+          )}
+          <div className="mini-scroll">
+            {segs.map((s, i) => {
+              const tier = !synced ? 'is-near' : i === focus ? 'is-focus' : Math.abs(i - focus) === 1 ? 'is-near' : 'is-far'
+              const rel = !synced ? '' : i < focus ? ' is-past' : i > focus ? ' is-ahead' : ''
+              return (
+                <LyricsLine
 	key={s.i}
-	ref={i === focus ? lineRef : undefined}
-	className={i === focus ? 'is-on' : i === focus + 1 ? 'is-next' : undefined}
-        >
-          {s.text || '♪'}
-          {showKo && s.text_ko && s.text_ko !== s.text && <small>{s.text_ko}</small>}
-        </p>
-      ))}
+	i={i}
+	text={s.text}
+	textKo={showKo && s.text_ko && s.text_ko !== s.text ? s.text_ko : null}
+	cls={`lyv-line ${tier}${rel}`}
+	register={register}
+	onTap={onTap}
+                />
+              )
+            })}
+          </div>
+        </>
+      )}
     </div>
   )
 }
 
 function Player() {
   const { state, current, elapsedMs, durationMs } = usePlaybackViewModel()
-  const [mode, setMode] = useState<MiniMode>(readStoredMode)
+  const [lyrics, setLyrics] = useState(readStoredLyrics)
+  const shape = useShape(lyrics)
   const [notice, setNotice] = useState('')
   const [view, setView] = useState<'pick' | 'queue' | null>(null)
   const [picked, setPicked] = useState<PickNotice | null>(null)
@@ -102,6 +125,7 @@ function Player() {
   const artist = current?.artist ?? external?.artist ?? ''
   const cover = current?.cover ?? external?.albumCoverUrl ?? null
   const known = Boolean(current || external)
+  const accent = useCoverAccent(cover)
   const canControl = canControlPlayback(state)
   const starting = state.pendingItemId != null || state.pendingLabel != null
   const disabled = !canControl || state.noActiveDevice || starting || !known
@@ -126,21 +150,42 @@ function Player() {
   }, [trackId])
   useEffect(() => setNotice(''), [trackId])
 
-  const choose = (next: MiniMode) => {
-    setMode(next)
+  const toggleLyrics = () => {
+    setLyrics(!lyrics)
     try {
-      localStorage.setItem(MODE_KEY, next)
+      localStorage.setItem(LYRICS_KEY, lyrics ? 'off' : 'on')
     }
     catch { /* storage unavailable: the choice lasts for this window only */ }
   }
+  const canSeek = !disabled && state.capabilityTier === 'full' && Boolean(durationMs)
 
-  const playButton = (
-    <button type="button" className="mini-play" disabled={disabled} aria-label={state.playing ? '일시정지' : '재생'} onClick={() => void playbackSession.togglePlay()}>
-      {state.playing ? 'Ⅱ' : '▶'}
-    </button>
+  const controls = (
+    <div className="mini-ctl">
+      <button type="button" disabled={disabled} aria-label="이전 곡" onClick={() => void playbackSession.previous()}><PrevIcon /></button>
+      <button type="button" className="mini-play" disabled={disabled} aria-label={state.playing ? '일시정지' : '재생'} onClick={() => void playbackSession.togglePlay()}>
+        {state.playing ? <PauseIcon /> : <PlayIcon />}
+      </button>
+      <button type="button" disabled={disabled} aria-label="다음 곡" onClick={() => void playbackSession.next()}><NextIcon /></button>
+    </div>
   )
-  const nextButton = <button type="button" disabled={disabled} aria-label="다음 곡" onClick={() => void playbackSession.next()}>⏭</button>
-  const prevButton = <button type="button" disabled={disabled} aria-label="이전 곡" onClick={() => void playbackSession.previous()}>⏮</button>
+  const lyricsButton = <button type="button" className="mini-chip" aria-pressed={lyrics} onClick={toggleLyrics}>가사</button>
+  const words = trackId ?
+    (
+      <MiniLyrics
+	key={trackId}
+	trackId={trackId}
+	positionMs={state.anchor ? elapsedMs : null}
+	cover={cover}
+	onSeek={canSeek ? ms => void seekPlayback(ms, setNotice) : null}
+      />
+    ) :
+    <div className="mini-lyrics"><div className="mini-lyrics-note">이 곡은 가사를 찾을 수 없어요</div></div>
+  const copy = (
+    <div className="mini-copy">
+      <div className="mini-title">{title}</div>
+      <div className="mini-artist">{artist}</div>
+    </div>
+  )
   const error = notice || (state.notice?.tone === 'error' ? state.notice.message : '')
   const browsing = view !== null || !known
   // Only a list the member opened grows the window; the idle picker does not.
@@ -150,13 +195,16 @@ function Player() {
   const openQueue = () => setView(v => v === 'queue' ? null : 'queue')
 
   return (
-    <main className="mini" data-mode={mode} data-desktop={desktop || undefined} data-browsing={browsing || undefined}>
+    <main
+	className="mini"
+	data-shape={shape}
+	data-desktop={desktop || undefined}
+	data-browsing={browsing || undefined}
+	style={accent ? { '--color-accent': accent } as React.CSSProperties : undefined}
+    >
       {desktop ?
 (
         <TitleBar
-	modes={MINI_MODES}
-	mode={mode}
-	onMode={choose}
 	picking={browsing && view !== 'queue'}
 	onPick={openPick}
 	queueOpen={view === 'queue'}
@@ -165,10 +213,7 @@ function Player() {
         />
       ) :
         (
-          <nav className="mini-modes" aria-label="미니 플레이어 모양">
-            {MINI_MODES.map(m => (
-              <button key={m.key} type="button" aria-pressed={mode === m.key} onClick={() => choose(m.key)}>{m.label}</button>
-            ))}
+          <nav className="mini-modes" aria-label="목록">
             <button type="button" aria-pressed={browsing && view !== 'queue'} onClick={openPick}>버킷</button>
             <button type="button" aria-pressed={view === 'queue'} onClick={openQueue}>대기열</button>
           </nav>
@@ -186,21 +231,38 @@ function Player() {
         />
       )}
 
-      {!browsing && mode !== 'only' && (
-        <div className="mini-now">
-          <div className="mini-cover">{cover && <img src={cover} alt="" />}</div>
-          <div className="mini-copy">
-            <div className="mini-title">{title}</div>
-            <div className="mini-artist">{artist}</div>
+      {!browsing && shape !== 'row' && (
+        <div className="mini-stage">
+          {lyrics ? words : <div className="mini-art">{cover && <img src={cover} alt="" />}</div>}
+          <div className="mini-over">
+            {controls}
+            {shape === 'strip' && lyricsButton}
+            {shape === 'stage' && (
+              <div className="mini-seek">
+                <span>{formatMs(elapsedMs)}</span>
+                <input
+	type="range"
+	aria-label="재생 위치"
+	min={0}
+	max={durationMs ?? 0}
+	value={Math.min(elapsedMs, durationMs ?? 0)}
+	disabled={!canSeek}
+	onChange={e => void seekPlayback(Number(e.target.value), setNotice)}
+                />
+                <span>{formatMs(durationMs)}</span>
+              </div>
+            )}
           </div>
-          {mode === 'tiny' ?
-(
-<>
-{playButton}
-{nextButton}
-</>
-) :
-(
+        </div>
+      )}
+
+      {!browsing && shape !== 'strip' && (
+        <div className="mini-now">
+          {shape === 'row' && <div className="mini-cover">{cover && <img src={cover} alt="" />}</div>}
+          {copy}
+          {shape === 'row' && controls}
+          {lyricsButton}
+          {shape === 'stage' && (
             <button
 	type="button"
 	className="mini-like"
@@ -215,30 +277,13 @@ function Player() {
         </div>
       )}
 
-      {!browsing && (mode === 'full' || mode === 'bar') && (
-        <>
-          <div className="mini-seek">
-            <span>{formatMs(elapsedMs)}</span>
-            <input
-	type="range"
-	aria-label="재생 위치"
-	min={0}
-	max={durationMs ?? 0}
-	value={Math.min(elapsedMs, durationMs ?? 0)}
-	disabled={disabled || state.capabilityTier !== 'full' || !durationMs}
-	onChange={e => void seekPlayback(Number(e.target.value), setNotice)}
-            />
-            <span>{formatMs(durationMs)}</span>
-          </div>
-          <div className="mini-ctl">
-{prevButton}
-{playButton}
-{nextButton}
-          </div>
-          {(state.device?.name ?? external?.deviceName) && (
-            <div className="mini-device">{state.device?.name ?? external?.deviceName}</div>
-          )}
-        </>
+      {shape === 'stage' && view !== 'queue' && (
+        <DevicePicker
+	name={state.device?.name ?? external?.deviceName ?? null}
+	devices={state.devices}
+	activeId={state.activeDeviceId}
+	playing={state.playing}
+        />
       )}
 
       <PlaybackOwnerBanner state={state} />
@@ -251,12 +296,6 @@ function Player() {
         </div>
       )}
       {error && <div className="mini-error" role="alert">{error}</div>}
-
-      {!browsing && (mode === 'full' || mode === 'only') && (
-        trackId ?
-          <MiniLyrics key={trackId} trackId={trackId} positionMs={state.anchor ? elapsedMs : null} /> :
-          <div className="mini-lyrics is-empty">이 곡은 가사를 찾을 수 없어요</div>
-      )}
     </main>
   )
 }
