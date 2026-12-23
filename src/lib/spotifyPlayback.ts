@@ -17,6 +17,7 @@
 //     only that source, callers unchanged. Identity is provider-neutral
 //     (`PlaybackTarget`), resolved to a provider URI at play time via the
 //     `resolveProviderUri` seam. No `owner_id` / singleton assumption is baked in.
+import { isRemoteOnly } from './playback/remoteOnly'
 import type { components } from '@lib/api.gen'
 import { getAuthHeader, isLoggedIn, refreshAccessToken } from '@lib/auth'
 import type { AuthEpoch } from '@lib/authIdentity'
@@ -669,6 +670,49 @@ export interface PlayOptions {
   confirmRemote?: boolean
 }
 
+// ── remote-only (the desktop mini window, `playback/remoteOnly.ts`) ──────────
+export const NO_SPOTIFY_MESSAGE = 'Spotify를 먼저 켜 주세요. 켜져 있는 기기가 없어요.'
+
+/** False only when Spotify answered that the account has no device at all. */
+export async function hasPlayableDevice(): Promise<boolean> {
+  const list = await listDevices()
+  return !list.ok || list.devices.length > 0
+}
+
+/**
+ * Play on an open device by id: computers first. `skipActive` after a device
+ * accepted a play and stayed silent, so that same one is not asked again.
+ */
+async function playOnIdleDevice(body: object, skipActive: boolean, confirm: boolean): Promise<PlayOutcome> {
+  // A fresh read of the token: the caller's may be the one a 401 just retired.
+  const tok = await getStreamingToken()
+  if (!tok.ok)
+    return { ok: false, reason: 'token', status: tok.status, httpStatus: tok.httpStatus, message: messageFor(tok.status) }
+  const list = await listDevices()
+  if (!list.ok)
+    return { ok: false, reason: 'transient', message: messageFor('error') }
+  const rank = (d: PlaybackDevice) => (d.isActive ? 2 : 0) + (d.type === 'Computer' ? 0 : 1)
+  const target = list.devices.filter(d => !d.isInPage && !(skipActive && d.isActive)).sort((a, b) => rank(a) - rank(b))[0]
+  if (!target) {
+    const stuck = list.devices.find(d => d.isActive)
+    return { ok: false, reason: 'transient', message: stuck ? `${stuck.name}에서 소리가 시작되지 않았어요. Spotify를 다시 켜 주세요.` : NO_SPOTIFY_MESSAGE }
+  }
+  let res: Response
+  try {
+    res = await putPlay(tok.token, body, target.id)
+  }
+  catch {
+    return { ok: false, reason: 'transient', message: messageFor('error') }
+  }
+  if (!res.ok)
+    return { ok: false, reason: 'transient', message: `${target.name}에서 재생을 시작하지 못했어요.` }
+  if (confirm && await confirmRemoteStart(tok.token, body) === 'not-started')
+    return { ok: false, reason: 'transient', message: `${target.name}에서 소리가 시작되지 않았어요. Spotify를 다시 켜 주세요.` }
+  activeRung = 'remote'
+  notifyPlaybackChanged()
+  return { ok: true, rung: 'remote', degraded: false, message: REMOTE_MESSAGE }
+}
+
 export async function play(intent: PlayIntent, opts: PlayOptions = {}): Promise<PlayOutcome> {
   // Visitors short-circuit before the token mint and before the catalog resolve.
   if (!isLoggedIn())
@@ -690,6 +734,7 @@ export async function play(intent: PlayIntent, opts: PlayOptions = {}): Promise<
   // Two attempts: a 401 mid-session means the minted token aged out server-side
   // despite the 5 s cache skew — drop the cache and re-mint once.
   let sawNoDevice = false
+  let sawSilentDevice = false
   for (let attempt = 0; attempt < 2; attempt++) {
     const tok = attempt === 0 ? first : await getStreamingToken()
     if (!tok.ok)
@@ -707,6 +752,7 @@ export async function play(intent: PlayIntent, opts: PlayOptions = {}): Promise<
       // evidence, so it keeps the 204's answer.
       if (opts.confirmRemote !== false && await confirmRemoteStart(tok.token, body) === 'not-started') {
         sawNoDevice = true
+        sawSilentDevice = true
         break
       }
       activeRung = 'remote'
@@ -729,6 +775,8 @@ export async function play(intent: PlayIntent, opts: PlayOptions = {}): Promise<
   }
   if (!sawNoDevice)
     return { ok: false, reason: 'transient', message: messageFor('error') }
+  if (isRemoteOnly())
+    return playOnIdleDevice(body, sawSilentDevice, opts.confirmRemote !== false)
 
   // ── rung 2: raise this tab as the 'Buckit' device ──────────────────────────
   const tok = await getStreamingToken()
@@ -1040,7 +1088,7 @@ export async function listDevices(): Promise<DeviceListOutcome> {
       return { ok: false, reason: 'token' }
     let res: Response
     try {
-      res = await fetch(`${PLAYER_BASE}/devices`, { headers: { Authorization: `Bearer ${tok.token}` } })
+      res = await fetch(`${PLAYER_BASE}/devices`, { headers: { Authorization: `Bearer ${tok.token}` }, signal: AbortSignal.timeout(PUT_PLAY_TIMEOUT_MS) })
     }
     catch {
       return { ok: false, reason: 'transient' }
@@ -1091,6 +1139,8 @@ export type TransferOutcome =
 export async function transferPlayback(targetDeviceId: string, opts?: { raiseInPageFirst?: boolean }): Promise<TransferOutcome> {
   if (!isLoggedIn())
     return { ok: false, reason: 'token' }
+  if (isRemoteOnly() && opts?.raiseInPageFirst)
+    return { ok: false, reason: 'transient' }
   const first = await getStreamingToken()
   if (!first.ok)
     return { ok: false, reason: 'token' }

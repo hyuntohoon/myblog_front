@@ -8,6 +8,11 @@ import { canControlPlayback, PlaybackOwnerBanner, usePlaybackViewModel } from '.
 import { seekPlayback, togglePlaybackLiked } from '../playback/PlaybackControls'
 import { focusIndexForMs, leadMsForStyle } from '../lyrics/LyricsViewer'
 import { useLyricsDocument } from '../lyrics/useLyricsDocument'
+import { setRemoteOnly } from '@lib/playback/remoteOnly'
+import BucketPicker from './BucketPicker'
+import type { PickNotice } from './BucketPicker'
+import { isDesktopShell } from './desktopShell'
+import TitleBar from './TitleBar'
 
 export const MINI_MODES = [
   { key: 'full', label: '가사 보기' },
@@ -85,6 +90,9 @@ function Player() {
   const { state, current, elapsedMs, durationMs } = usePlaybackViewModel()
   const [mode, setMode] = useState<MiniMode>(readStoredMode)
   const [notice, setNotice] = useState('')
+  const [picking, setPicking] = useState(false)
+  const [picked, setPicked] = useState<PickNotice | null>(null)
+  const desktop = isDesktopShell()
 
   const external = state.external
   const trackId = external?.spotifyTrackId ?? playbackSession.currentSpotifyTrackId()
@@ -96,6 +104,10 @@ function Player() {
   const starting = state.pendingItemId != null || state.pendingLabel != null
   const disabled = !canControl || state.noActiveDevice || starting || !known
 
+  useEffect(() => {
+    setRemoteOnly(desktop)
+    return () => setRemoteOnly(false)
+  }, [desktop])
   useEffect(() => playbackSession.watchExternalPlayback(), [])
   useEffect(() => {
     if (state.playing)
@@ -128,24 +140,32 @@ function Player() {
   const nextButton = <button type="button" disabled={disabled} aria-label="다음 곡" onClick={() => void playbackSession.next()}>⏭</button>
   const prevButton = <button type="button" disabled={disabled} aria-label="이전 곡" onClick={() => void playbackSession.previous()}>⏮</button>
   const error = notice || (state.notice?.tone === 'error' ? state.notice.message : '')
+  const browsing = picking || !known
 
   return (
-    <main className="mini" data-mode={mode}>
-      <nav className="mini-modes" aria-label="미니 플레이어 모양">
-        {MINI_MODES.map(m => (
-          <button key={m.key} type="button" aria-pressed={mode === m.key} onClick={() => choose(m.key)}>{m.label}</button>
-        ))}
-      </nav>
+    <main className="mini" data-mode={mode} data-desktop={desktop || undefined} data-browsing={browsing || undefined}>
+      {desktop ?
+        <TitleBar modes={MINI_MODES} mode={mode} onMode={choose} picking={browsing} onPick={() => known && setPicking(v => !v)} /> :
+        (
+          <nav className="mini-modes" aria-label="미니 플레이어 모양">
+            {MINI_MODES.map(m => (
+              <button key={m.key} type="button" aria-pressed={mode === m.key} onClick={() => choose(m.key)}>{m.label}</button>
+            ))}
+            <button type="button" aria-pressed={browsing} onClick={() => known && setPicking(v => !v)}>버킷</button>
+          </nav>
+        )}
 
-      {!known && (
-        <div className="mini-idle">
-          <strong>재생 중인 곡이 없어요</strong>
-          <span>PC나 휴대폰의 Spotify에서 재생하면 여기에 나타납니다.</span>
-          <a href="spotify:">Spotify 열기</a>
-        </div>
+      {browsing && (
+        <BucketPicker
+	idle={!known}
+	playing={state.playing}
+	busy={starting}
+	onNotice={setPicked}
+	onPlayed={() => setPicking(false)}
+        />
       )}
 
-      {known && mode !== 'only' && (
+      {!browsing && mode !== 'only' && (
         <div className="mini-now">
           <div className="mini-cover">{cover && <img src={cover} alt="" />}</div>
           <div className="mini-copy">
@@ -174,7 +194,7 @@ function Player() {
         </div>
       )}
 
-      {known && (mode === 'full' || mode === 'bar') && (
+      {!browsing && (mode === 'full' || mode === 'bar') && (
         <>
           <div className="mini-seek">
             <span>{formatMs(elapsedMs)}</span>
@@ -201,9 +221,17 @@ function Player() {
       )}
 
       <PlaybackOwnerBanner state={state} />
+      {picked && (
+        <div className="mini-toast" role="status">
+          <span>{picked.message}</span>
+          {picked.undo && <button type="button" onClick={() => void picked.undo?.().then(r => setPicked({ message: r.message, undo: null }))}>되돌리기</button>}
+          {picked.openSpotify && <a href="spotify:">Spotify 열기</a>}
+          <button type="button" aria-label="안내 닫기" onClick={() => setPicked(null)}>✕</button>
+        </div>
+      )}
       {error && <div className="mini-error" role="alert">{error}</div>}
 
-      {known && (mode === 'full' || mode === 'only') && (
+      {!browsing && (mode === 'full' || mode === 'only') && (
         trackId ?
           <MiniLyrics key={trackId} trackId={trackId} positionMs={state.anchor ? elapsedMs : null} /> :
           <div className="mini-lyrics is-empty">이 곡은 가사를 찾을 수 없어요</div>
@@ -218,6 +246,7 @@ export default function MiniPlayer() {
   if (!isLoggedIn()) {
     return (
       <main className="mini">
+        {isDesktopShell() && <TitleBar />}
         <div className="mini-idle">
           <strong>로그인이 필요해요</strong>
           <span>웹에서 쓰던 계정으로 로그인합니다.</span>
