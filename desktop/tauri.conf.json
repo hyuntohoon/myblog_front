@@ -1,0 +1,8 @@
+{
+  "productName": "Buckit Mini",
+  "version": "0.1.0",
+  "identifier": "blog.ratemymusic.mini",
+  "build": { "frontendDist": "dist" },
+  "app": { "windows": [], "security": { "csp": null } },
+  "bundle": { "active": false, "icon": ["icons/icon.ico"] }
+}

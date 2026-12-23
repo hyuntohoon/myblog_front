@@ -1,0 +1,14 @@
+{
+  "identifier": "mini-window",
+  "description": "Window controls for the title bar the /mini/ page draws. IPC checks the origin, which has no path, so this covers the whole site: keep the list to window controls.",
+  "local": false,
+  "remote": { "urls": ["https://www.ratemymusic.blog/*"] },
+  "windows": ["main"],
+  "permissions": [
+    "core:window:allow-start-dragging",
+    "core:window:allow-minimize",
+    "core:window:allow-close",
+    "core:window:allow-set-always-on-top",
+    "core:window:allow-set-decorations"
+  ]
+}
