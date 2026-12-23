@@ -13,6 +13,8 @@ import BucketPicker from './BucketPicker'
 import type { PickNotice } from './BucketPicker'
 import { isDesktopShell } from './desktopShell'
 import TitleBar from './TitleBar'
+import QueueView from './QueueView'
+import { useRoomyWindow } from './useRoomyWindow'
 
 export const MINI_MODES = [
   { key: 'full', label: '가사 보기' },
@@ -90,7 +92,7 @@ function Player() {
   const { state, current, elapsedMs, durationMs } = usePlaybackViewModel()
   const [mode, setMode] = useState<MiniMode>(readStoredMode)
   const [notice, setNotice] = useState('')
-  const [picking, setPicking] = useState(false)
+  const [view, setView] = useState<'pick' | 'queue' | null>(null)
   const [picked, setPicked] = useState<PickNotice | null>(null)
   const desktop = isDesktopShell()
 
@@ -140,28 +142,47 @@ function Player() {
   const nextButton = <button type="button" disabled={disabled} aria-label="다음 곡" onClick={() => void playbackSession.next()}>⏭</button>
   const prevButton = <button type="button" disabled={disabled} aria-label="이전 곡" onClick={() => void playbackSession.previous()}>⏮</button>
   const error = notice || (state.notice?.tone === 'error' ? state.notice.message : '')
-  const browsing = picking || !known
+  const browsing = view !== null || !known
+  // Only a list the member opened grows the window; the idle picker does not.
+  const restoreSize = useRoomyWindow(desktop && view !== null)
+  // With nothing playing the picker is the idle screen: ♫ opens it and never closes it.
+  const openPick = () => setView(v => (known && v === 'pick') ? null : 'pick')
+  const openQueue = () => setView(v => v === 'queue' ? null : 'queue')
 
   return (
     <main className="mini" data-mode={mode} data-desktop={desktop || undefined} data-browsing={browsing || undefined}>
       {desktop ?
-        <TitleBar modes={MINI_MODES} mode={mode} onMode={choose} picking={browsing} onPick={() => known && setPicking(v => !v)} /> :
+(
+        <TitleBar
+	modes={MINI_MODES}
+	mode={mode}
+	onMode={choose}
+	picking={browsing && view !== 'queue'}
+	onPick={openPick}
+	queueOpen={view === 'queue'}
+	onQueue={openQueue}
+	onClose={restoreSize}
+        />
+      ) :
         (
           <nav className="mini-modes" aria-label="미니 플레이어 모양">
             {MINI_MODES.map(m => (
               <button key={m.key} type="button" aria-pressed={mode === m.key} onClick={() => choose(m.key)}>{m.label}</button>
             ))}
-            <button type="button" aria-pressed={browsing} onClick={() => known && setPicking(v => !v)}>버킷</button>
+            <button type="button" aria-pressed={browsing && view !== 'queue'} onClick={openPick}>버킷</button>
+            <button type="button" aria-pressed={view === 'queue'} onClick={openQueue}>대기열</button>
           </nav>
         )}
 
-      {browsing && (
+      {view === 'queue' && <QueueView playing={state.playing} />}
+      {browsing && view !== 'queue' && (
         <BucketPicker
 	idle={!known}
 	playing={state.playing}
 	busy={starting}
 	onNotice={setPicked}
-	onPlayed={() => setPicking(false)}
+	onOpen={() => setView('pick')}
+	onPlayed={() => setView(null)}
         />
       )}
 

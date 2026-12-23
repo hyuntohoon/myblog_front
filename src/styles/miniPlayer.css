@@ -58,9 +58,7 @@
 .mini-pick-head { display: flex; justify-content: space-between; align-items: center; margin: 0; padding: 8px 12px 0; font-family: var(--font-serif); font-size: 15px; }
 .mini-pick-head a { font-family: var(--font-sans); font-size: 12px; color: var(--color-accent); }
 .mini-pick-empty { margin: auto; display: grid; justify-items: center; gap: 8px; padding: 12px; font-size: 13px; color: var(--color-subtle); text-align: center; }
-.mini-chips { display: flex; flex: none; gap: 6px; overflow-x: auto; padding: 8px 12px; scrollbar-width: none; }
-.mini .mini-chips button { white-space: nowrap; border: 1px solid var(--color-border-soft); border-radius: 99px; padding: 2px 10px; font-size: 12px; }
-.mini .mini-chips button[aria-pressed='true'] { background: var(--color-text); color: var(--color-bg); }
+.mini-bucket { flex: none; margin: 8px 12px; padding: 5px 8px; border: 1px solid var(--color-border-soft); border-radius: 6px; background: var(--color-bg); color: inherit; font: inherit; font-size: 12px; }
 .mini-items { flex: 1; min-height: 0; overflow-y: auto; margin: 0; padding: 0 6px 6px; list-style: none; }
 .mini .mini-items button { display: flex; align-items: center; gap: 10px; width: 100%; padding: 5px 6px; border-radius: 6px; text-align: left; }
 .mini .mini-items button:hover:not(:disabled) { background: var(--color-paper); }
@@ -74,7 +72,8 @@
 /* Short shapes show the covers in one strip. */
 @media (max-height: 260px) {
 	.mini-pick-head { display: none; }
-	.mini-chips { padding: 2px 12px; }
+	.mini-bucket { margin: 2px 12px; padding: 2px 8px; }
+	.mini-go { display: none; }
 	.mini-items { display: flex; gap: 4px; overflow-x: auto; overflow-y: hidden; }
 	.mini .mini-items button { padding: 2px; }
 	.mini-items .mini-copy { display: none; }
@@ -100,3 +99,22 @@
 @media (max-height: 200px) {
 	.mini-bar-menu { top: 0; left: 0; right: 0; display: flex; justify-content: center; border-width: 0 0 1px; }
 }
+
+.mini-go { flex: none; color: var(--color-faded); }
+
+/* ── an opened album ── */
+.mini-album { flex: 1; min-height: 0; overflow-y: auto; padding: 0 10px 8px; }
+.mini-album-head { display: flex; align-items: center; gap: 10px; padding-top: 4px; }
+.mini .mini-album-head button { font-size: 22px; padding: 0 4px; }
+.mini-album .mini-cover, .mini-album .mini-title, .mini-album .mini-artist { display: block; }
+.mini-album-play { position: sticky; top: 0; display: flex; gap: 8px; padding: 8px 0; background: var(--color-bg); }
+.mini .mini-album-play button { flex: 1; padding: 6px; border-radius: 8px; background: var(--color-paper); font-size: 13px; }
+.mini .mini-album-play .is-main { background: var(--color-text); color: var(--color-bg); }
+.mini-tracks { margin: 0; padding: 0; list-style: none; font-size: 13px; }
+.mini-tracks label { display: flex; align-items: center; gap: 8px; padding: 5px 4px; border-radius: 6px; cursor: pointer; }
+.mini-tracks label:hover { background: var(--color-paper); }
+.mini-tracks label[data-off] { opacity: 0.4; }
+.mini-tracks input { accent-color: var(--color-accent); }
+.mini-track-name { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+.mini-queue { flex: 1; min-height: 0; overflow-y: auto; padding: 4px 8px 8px; }

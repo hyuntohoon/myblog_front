@@ -21,9 +21,13 @@ interface Props {
   onMode?: (mode: MiniMode) => void
   picking?: boolean
   onPick?: () => void
+  queueOpen?: boolean
+  onQueue?: () => void
+  /** Runs before the window closes, so a temporary size is not the one remembered. */
+  onClose?: () => Promise<unknown>
 }
 
-export default function TitleBar({ modes, mode, onMode, picking, onPick }: Props) {
+export default function TitleBar({ modes, mode, onMode, picking, onPick, queueOpen, onQueue, onClose }: Props) {
   const [pinned, setPinned] = useState(readPin)
   const [menu, setMenu] = useState(false)
 
@@ -44,9 +48,20 @@ export default function TitleBar({ modes, mode, onMode, picking, onPick }: Props
       <span className="mini-bar-drag" data-tauri-drag-region />
       {modes && <button type="button" aria-label="모양 바꾸기" aria-expanded={menu} onClick={() => setMenu(v => !v)}>▤</button>}
       {onPick && <button type="button" aria-label="버킷" aria-pressed={picking} onClick={onPick}>♫</button>}
+      {onQueue && <button type="button" aria-label="재생 대기열" aria-pressed={queueOpen} onClick={onQueue}>☰</button>}
       <button type="button" aria-label="항상 위" aria-pressed={pinned} onClick={togglePin}>📌</button>
       <button type="button" aria-label="최소화" onClick={() => void windowCommand('minimize')}>—</button>
-      <button type="button" className="mini-bar-close" aria-label="닫기" onClick={() => void windowCommand('close')}>✕</button>
+      <button
+	type="button"
+	className="mini-bar-close"
+	aria-label="닫기"
+	onClick={() => void (async () => {
+        await onClose?.()
+        await windowCommand('close')
+      })()}
+      >
+✕
+      </button>
       {menu && modes && (
         <div className="mini-bar-menu">
           {modes.map(m => (

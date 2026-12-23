@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import TitleBar from './TitleBar'
 
@@ -20,12 +20,12 @@ describe('desktop title bar', () => {
     expect(invoke).toHaveBeenCalledWith('plugin:window|set_always_on_top', { label: 'main', value: true })
   })
 
-  it('unpins, remembers it, and closes', () => {
+  it('unpins, remembers it, and closes', async () => {
     render(<TitleBar />)
     fireEvent.click(screen.getByRole('button', { name: '항상 위' }))
     expect(invoke).toHaveBeenLastCalledWith('plugin:window|set_always_on_top', { label: 'main', value: false })
     expect(localStorage.getItem('mini:pin')).toBe('off')
     fireEvent.click(screen.getByRole('button', { name: '닫기' }))
-    expect(invoke).toHaveBeenLastCalledWith('plugin:window|close', { label: 'main' })
+    await waitFor(() => expect(invoke).toHaveBeenLastCalledWith('plugin:window|close', { label: 'main' }))
   })
 })
