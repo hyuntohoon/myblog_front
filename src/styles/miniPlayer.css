@@ -1,0 +1,54 @@
+/* /mini/ — sized by the window, not by the site breakpoints. */
+.mini-body { margin: 0; background: var(--color-bg); color: var(--color-text); }
+.mini { display: flex; flex-direction: column; height: 100dvh; overflow: hidden; font-family: var(--font-sans); }
+.mini button { background: none; border: 0; color: inherit; font: inherit; cursor: pointer; }
+.mini button:disabled { opacity: 0.4; cursor: default; }
+.mini button:focus-visible, .mini input:focus-visible, .mini a:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+
+/* The shape switcher stays out of the way until the pointer or keyboard is inside. */
+.mini-modes { display: flex; justify-content: center; gap: 2px; font-size: 11px; color: var(--color-faded); opacity: 0; transition: opacity 0.15s; }
+.mini:hover .mini-modes, .mini:focus-within .mini-modes { opacity: 1; }
+.mini-modes button { padding: 4px 8px; }
+.mini-modes button[aria-pressed='true'] { color: var(--color-accent); }
+@media (hover: none) { .mini-modes { opacity: 1; } }
+
+.mini-idle { margin: auto; display: grid; justify-items: center; gap: 10px; padding: 16px; text-align: center; font-size: 13px; color: var(--color-subtle); }
+.mini-idle strong { font-family: var(--font-serif); font-size: 17px; color: var(--color-text); }
+.mini-idle button, .mini-idle a { border: 1px solid var(--color-accent); border-radius: 6px; padding: 6px 16px; color: var(--color-accent); }
+
+.mini-now { display: flex; align-items: center; gap: 10px; padding: 8px 12px; }
+.mini-cover { flex: 0 0 52px; height: 52px; border-radius: 4px; overflow: hidden; background: var(--color-paper); }
+.mini-cover img { width: 100%; height: 100%; object-fit: cover; }
+.mini-copy { flex: 1; min-width: 0; }
+.mini-title, .mini-artist { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mini-title { font-family: var(--font-serif); font-weight: 700; font-size: 15px; }
+.mini-artist, .mini-device { font-size: 12px; color: var(--color-subtle); }
+.mini .mini-like[aria-pressed='true'] { color: var(--color-accent); }
+
+.mini-seek { display: flex; align-items: center; gap: 8px; padding: 0 12px; font-size: 11px; color: var(--color-subtle); font-variant-numeric: tabular-nums; }
+.mini-seek input { flex: 1; min-width: 0; accent-color: var(--color-accent); }
+.mini-ctl { display: flex; justify-content: center; align-items: center; gap: 24px; padding: 6px; font-size: 18px; }
+.mini .mini-play { width: 38px; height: 38px; border-radius: 50%; background: var(--color-text); color: var(--color-bg); font-size: 14px; }
+.mini-device { padding: 0 12px 8px; }
+.mini-error { padding: 4px 12px; font-size: 12px; color: var(--color-accent); }
+
+.mini-lyrics { flex: 1; min-height: 0; overflow-y: auto; border-top: 1px solid var(--color-border-soft); padding: 12px 16px; font-family: var(--font-serif); font-size: 17px; line-height: 1.5; }
+.mini-lyrics p { margin: 0 0 14px; color: var(--color-faded); }
+.mini-lyrics:not([data-synced]) p { color: var(--color-text); }
+.mini-lyrics small { display: block; font-family: var(--font-sans); font-size: 12px; }
+.mini-lyrics p.is-on { color: var(--color-text); font-weight: 700; }
+.mini-lyrics.is-empty { display: grid; place-content: center; gap: 8px; text-align: center; font-size: 14px; color: var(--color-subtle); }
+.mini .mini-ko { float: right; font-family: var(--font-sans); font-size: 11px; color: var(--color-faded); }
+.mini .mini-ko[aria-pressed='true'] { color: var(--color-accent); }
+
+.mini[data-mode='tiny'] .mini-now { padding: 4px 10px; }
+.mini[data-mode='tiny'] .mini-cover { flex-basis: 36px; height: 36px; }
+.mini[data-mode='only'] { text-align: center; }
+
+/* Lyrics-only in a short strip shows the current line and the next one. */
+@media (max-height: 220px) {
+	.mini[data-mode='only'] .mini-lyrics { border-top: 0; padding: 4px 12px; overflow: hidden; }
+	.mini[data-mode='only'] .mini-lyrics[data-synced] p:not(.is-on, .is-next) { display: none; }
+	.mini[data-mode='only'] .mini-lyrics p { margin-bottom: 4px; }
+	.mini[data-mode='only'] .mini-ko { display: none; }
+}

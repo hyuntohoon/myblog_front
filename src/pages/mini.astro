@@ -1,0 +1,22 @@
+---
+// Mini player: a bare document for a small always-on-top window. It skips the
+// site layout on purpose (no header, Pocket, write sheet or ClientRouter).
+import MiniPlayer from '@components/member/mini/MiniPlayer'
+import '@styles/global.css'
+import '@styles/miniPlayer.css'
+
+export const prerender = true
+---
+
+<!doctype html>
+<html lang="ko" data-theme="dark">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<meta name="robots" content="noindex" />
+		<title>Buckit 미니 플레이어</title>
+	</head>
+	<body class="mini-body">
+		<MiniPlayer client:only="react" />
+	</body>
+</html>
