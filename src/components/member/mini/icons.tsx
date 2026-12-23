@@ -39,6 +39,15 @@ export function PinIcon() {
 </Line>
 )
 }
+export function DevicesIcon() {
+  return (
+<Line>
+<path d="M13 17H4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h13a1 1 0 0 1 1 1v3" />
+<path d="M7 21h6" />
+<rect x="16" y="11" width="6" height="10" rx="1" />
+</Line>
+)
+}
 export const MinimizeIcon = () => <Line><path d="M5 12h14" /></Line>
 export const CloseIcon = () => <Line><path d="M6 6l12 12M18 6L6 18" /></Line>
 

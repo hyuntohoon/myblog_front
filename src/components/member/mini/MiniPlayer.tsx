@@ -18,6 +18,7 @@ import { useRoomyWindow } from './useRoomyWindow'
 import { LyricsLine, readStoredStyle } from '../lyrics/LyricsLine'
 import { useCoverAccent } from './coverAccent'
 import { useShape } from './useShape'
+import { useQuiet } from './useQuiet'
 import DevicePicker from './DevicePicker'
 import { NextIcon, PauseIcon, PlayIcon, PrevIcon } from './icons'
 
@@ -168,6 +169,21 @@ function Player() {
       <button type="button" disabled={disabled} aria-label="다음 곡" onClick={() => void playbackSession.next()}><NextIcon /></button>
     </div>
   )
+  const seek = (
+    <div className="mini-seek">
+      <span>{formatMs(elapsedMs)}</span>
+      <input
+	type="range"
+	aria-label="재생 위치"
+	min={0}
+	max={durationMs ?? 0}
+	value={Math.min(elapsedMs, durationMs ?? 0)}
+	disabled={!canSeek}
+	onChange={e => void seekPlayback(Number(e.target.value), setNotice)}
+      />
+      <span>{formatMs(durationMs)}</span>
+    </div>
+  )
   const lyricsButton = <button type="button" className="mini-chip" aria-pressed={lyrics} onClick={toggleLyrics}>가사</button>
   const words = trackId ?
     (
@@ -188,6 +204,10 @@ function Player() {
   )
   const error = notice || (state.notice?.tone === 'error' ? state.notice.message : '')
   const browsing = view !== null || !known
+  // Lyrics fill the window; the bar and the controls float over them, so showing
+  // or hiding those never resizes the words.
+  const immersive = lyrics && !browsing && shape === 'stage'
+  const quiet = useQuiet(lyrics && !browsing && state.playing)
   // Only a list the member opened grows the window; the idle picker does not.
   const restoreSize = useRoomyWindow(desktop && view !== null)
   // With nothing playing the picker is the idle screen: ♫ opens it and never closes it.
@@ -200,6 +220,8 @@ function Player() {
 	data-shape={shape}
 	data-desktop={desktop || undefined}
 	data-browsing={browsing || undefined}
+	data-immersive={immersive || undefined}
+	data-quiet={quiet || undefined}
 	style={accent ? { '--color-accent': accent } as React.CSSProperties : undefined}
     >
       {desktop ?
@@ -237,25 +259,13 @@ function Player() {
           <div className="mini-over">
             {controls}
             {shape === 'strip' && lyricsButton}
-            {shape === 'stage' && (
-              <div className="mini-seek">
-                <span>{formatMs(elapsedMs)}</span>
-                <input
-	type="range"
-	aria-label="재생 위치"
-	min={0}
-	max={durationMs ?? 0}
-	value={Math.min(elapsedMs, durationMs ?? 0)}
-	disabled={!canSeek}
-	onChange={e => void seekPlayback(Number(e.target.value), setNotice)}
-                />
-                <span>{formatMs(durationMs)}</span>
-              </div>
-            )}
+            {shape === 'stage' && !immersive && seek}
           </div>
         </div>
       )}
 
+      <div className="mini-foot">
+      {immersive && seek}
       {!browsing && shape !== 'strip' && (
         <div className="mini-now">
           {shape === 'row' && <div className="mini-cover">{cover && <img src={cover} alt="" />}</div>}
@@ -285,6 +295,7 @@ function Player() {
 	playing={state.playing}
         />
       )}
+      </div>
 
       <PlaybackOwnerBanner state={state} />
       {picked && (
