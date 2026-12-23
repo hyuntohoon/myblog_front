@@ -22,7 +22,7 @@
 .mini-art img { width: min(100cqw, 100cqh) ; height: min(100cqw, 100cqh); object-fit: cover; border-radius: 8px; }
 .mini-lyrics { position: absolute; inset: 0; overflow: hidden; color: #fff; }
 .mini-scroll { position: relative; z-index: 1; height: 100%; overflow-y: auto; scrollbar-width: none; padding: 40cqh 16px; box-sizing: border-box; }
-.mini .mini-lyrics .lyv-line { font-size: clamp(14px, 4.4vw, 24px); margin: 0 0 8px; }
+.mini .mini-lyrics .lyv-line { font-size: calc(clamp(14px, 4.4vw, 24px) * var(--lyric-zoom, 1)); margin: 0 0 8px; }
 /* Over the shared 0.62em: the lines here are small enough that it read too thin. */
 .mini.mini .mini-lyrics .lyv-line-ko { font-size: 0.72em; }
 .mini-lyrics-note { position: relative; z-index: 1; height: 100%; display: grid; place-content: center; gap: 8px; text-align: center; font-size: 14px; padding: 0 12px; }
@@ -69,7 +69,7 @@
 .mini[data-shape='strip'] .mini-stage { margin: 0; border-radius: 0; }
 .mini[data-shape='strip'] .mini-scroll { display: flex; flex-direction: column; justify-content: center; overflow: hidden; padding: 4px 10px; }
 .mini[data-shape='strip'] .mini-lyrics[data-synced] .lyv-line:not(.is-focus, .is-focus + .lyv-line) { display: none; }
-.mini[data-shape='strip'] .mini-lyrics .lyv-line { flex: none; margin: 0; padding: 1px 0; font-size: clamp(14px, 4.5vw, 24px); }
+.mini[data-shape='strip'] .mini-lyrics .lyv-line { flex: none; margin: 0; padding: 1px 0; font-size: calc(clamp(14px, 4.5vw, 24px) * var(--lyric-zoom, 1)); }
 .mini[data-shape='strip'] .mini-ko { display: none; }
 .mini[data-shape='strip'] .mini-over { flex-direction: row; gap: 16px; }
 .mini[data-shape='strip'] .mini-play { width: 36px; height: 36px; }
@@ -159,3 +159,11 @@
 .mini.mini[data-quiet] { cursor: none; }
 .mini.mini[data-quiet] :is(.mini-bar, .mini-modes, .mini-foot, .mini-over, .mini-ko) { opacity: 0; pointer-events: none; }
 .mini.mini[data-quiet] .mini-over :is(button, input) { pointer-events: none; }
+/* Device on the left, its volume on the right. The list still floats over the row. */
+.mini-output { display: flex; align-items: center; gap: 8px; }
+.mini-output .mini-device { position: static; flex: 1; min-width: 0; }
+.mini-output { position: relative; }
+.mini-output .mini-device > button span:not([aria-hidden]) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mini-volume { display: flex; align-items: center; gap: 4px; flex: none; padding: 0 8px 6px 0; color: var(--color-subtle); }
+.mini-volume input { width: 80px; accent-color: var(--color-accent); }
+.mini-volume small { position: absolute; right: 8px; bottom: 100%; font-size: 11px; }
