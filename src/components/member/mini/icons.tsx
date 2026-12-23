@@ -39,6 +39,15 @@ export function PinIcon() {
 </Line>
 )
 }
+export function VolumeIcon() {
+  return (
+<Line>
+<path d="M4 9v6h4l5 4V5L8 9H4z" />
+<path d="M17 9a4 4 0 0 1 0 6" />
+</Line>
+)
+}
+
 export function DevicesIcon() {
   return (
 <Line>

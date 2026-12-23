@@ -19,6 +19,8 @@ import { LyricsLine, readStoredStyle } from '../lyrics/LyricsLine'
 import { useCoverAccent } from './coverAccent'
 import { useShape } from './useShape'
 import { useQuiet } from './useQuiet'
+import { useLyricZoom } from './useLyricZoom'
+import VolumeSlider from './VolumeSlider'
 import DevicePicker from './DevicePicker'
 import { NextIcon, PauseIcon, PlayIcon, PrevIcon } from './icons'
 
@@ -42,8 +44,9 @@ function formatMs(ms: number | null): string {
   return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`
 }
 
-function MiniLyrics({ trackId, positionMs, cover, onSeek }: {
+function MiniLyrics({ trackId, positionMs, cover, zoom, onSeek }: {
   trackId: string
+  zoom: number
   positionMs: number | null
   cover: string | null
   onSeek: ((ms: number) => void) | null
@@ -68,7 +71,7 @@ function MiniLyrics({ trackId, positionMs, cover, onSeek }: {
   const onTap = useCallback((i: number) => tap.current(i), [])
   useEffect(() => {
     lines.current[focus]?.scrollIntoView?.({ block: 'center', behavior: 'smooth' })
-  }, [focus, showKo])
+  }, [focus, showKo, zoom])
   const hasKo = segs.some(s => s.text_ko)
 
   return (
@@ -115,6 +118,7 @@ function Player() {
   const { state, current, elapsedMs, durationMs } = usePlaybackViewModel()
   const [lyrics, setLyrics] = useState(readStoredLyrics)
   const shape = useShape(lyrics)
+  const zoom = useLyricZoom(lyrics)
   const [notice, setNotice] = useState('')
   const [view, setView] = useState<'pick' | 'queue' | null>(null)
   const [picked, setPicked] = useState<PickNotice | null>(null)
@@ -192,6 +196,7 @@ function Player() {
 	trackId={trackId}
 	positionMs={state.anchor ? elapsedMs : null}
 	cover={cover}
+	zoom={zoom}
 	onSeek={canSeek ? ms => void seekPlayback(ms, setNotice) : null}
       />
     ) :
@@ -222,7 +227,7 @@ function Player() {
 	data-browsing={browsing || undefined}
 	data-immersive={immersive || undefined}
 	data-quiet={quiet || undefined}
-	style={accent ? { '--color-accent': accent } as React.CSSProperties : undefined}
+	style={{ '--lyric-zoom': zoom, ...(accent && { '--color-accent': accent }) } as React.CSSProperties}
     >
       {desktop ?
 (
@@ -288,12 +293,15 @@ function Player() {
       )}
 
       {shape === 'stage' && view !== 'queue' && (
+        <div className="mini-output">
         <DevicePicker
 	name={state.device?.name ?? external?.deviceName ?? null}
 	devices={state.devices}
 	activeId={state.activeDeviceId}
 	playing={state.playing}
         />
+        <VolumeSlider percent={state.volumePercent} disabled={!canControl || state.noActiveDevice} />
+        </div>
       )}
       </div>
 
