@@ -1,4 +1,5 @@
 import type { PlayerCommand, PlayerCommandOutcome, PlayIntent, PlayOutcome } from '@lib/spotifyPlayback'
+import { isRemoteOnly } from './remoteOnly'
 import * as spotify from '@lib/spotifyPlayback'
 import * as youtube from '@lib/youtubePlayback'
 import { playbackOwnership } from './ownership'
@@ -191,6 +192,9 @@ async function verifySpotifySilent(): Promise<boolean> {
  * the caller must execute its existing Spotify path, including its queue rules.
  */
 export async function tryPlayYouTubeTrack(intent: Extract<PlayIntent, { kind: 'track' }>): Promise<PlayOutcome | null> {
+  // The desktop mini window has no video surface and must not pause Spotify for one.
+  if (isRemoteOnly())
+    return null
   // The IFrame adapter cannot accept another start before its first onReady.
   // Reject before advancing generation so the accepted request still completes.
   if (startingYouTube)
