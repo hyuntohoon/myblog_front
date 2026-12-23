@@ -1457,7 +1457,9 @@ null
 /** What a ▶ press means. A strict subset of `PlayIntent`, so it needs no conversion. */
 export type ReplaceIntent =
 	| { kind: 'album', albumId: string, title?: string } |
-	{ kind: 'track', trackId: string, title?: string }
+	{ kind: 'track', trackId: string, title?: string } |
+  /** Picked songs, in the order given (the mini player's 선택 재생). */
+	{ kind: 'tracks', trackIds: string[], title?: string }
 
 /** What the caller's existing toast needs: one sentence, and an Undo when one applies. */
 export interface ReplaceOutcome {
@@ -1542,7 +1544,9 @@ function rereadAfterFailedReplace(): void {
 function replacedMessage(intent: ReplaceIntent, count: number, degraded: boolean): string {
   const head = intent.kind === 'album' ?
     `재생 대기열을 이 앨범 ${count}곡으로 바꿨어요` :
-    '재생 대기열을 이 곡으로 바꿨어요'
+    intent.kind === 'tracks' ?
+      `재생 대기열을 고른 ${count}곡으로 바꿨어요` :
+      '재생 대기열을 이 곡으로 바꿨어요'
   // Rung 2's quality limit was said by the surfaces this replaces; keep saying it.
   const tail = degraded ? ` · ${IN_PAGE_MESSAGE}` : ''
   return `${head}${tail}`
@@ -2315,12 +2319,16 @@ export const playbackSession = {
           // No Playback Bucket ⇒ no queue to replace (the account is not playback
           // eligible). Still play: they asked for sound, and refusing here would be a
           // regression against the behaviour these call sites shipped with.
-          const r = await play(intent)
+          const r = await play(intent.kind === 'tracks' ?
+            { kind: 'uris', uris: (await Promise.all(intent.trackIds.map(id => resolveUri(id)))).filter((u): u is string => !!u) } :
+            intent)
           authoritativePatch({ busy: false, notice: r.ok ? null : noticeForFailure(r) })
           return { ok: r.ok, message: r.message, undo: null, play: r }
         }
 
-        const source = intent.kind === 'album' ? { albumId: intent.albumId } : { trackIds: [intent.trackId] }
+        const source = intent.kind === 'album' ?
+          { albumId: intent.albumId } :
+          { trackIds: intent.kind === 'tracks' ? intent.trackIds : [intent.trackId] }
         let replaced: Awaited<ReturnType<typeof replaceQueue>>
         try {
           replaced = await replaceQueue(bucket.id, source)

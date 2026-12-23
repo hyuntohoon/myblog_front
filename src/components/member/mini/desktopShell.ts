@@ -12,10 +12,13 @@ export function isDesktopShell(): boolean {
   return internals() != null
 }
 
-export type WindowCommand = 'minimize' | 'close' | 'set_always_on_top' | 'set_decorations'
+export type WindowCommand = 'minimize' | 'close' | 'set_always_on_top' | 'set_decorations' | 'set_size' | 'set_position'
+
+export interface LogicalSize { Logical: { width: number, height: number } }
+export interface LogicalPosition { Logical: { x: number, y: number } }
 
 /** A shell build without the permission rejects: the native title bar then simply stays. */
-export async function windowCommand(command: WindowCommand, value?: boolean): Promise<boolean> {
+export async function windowCommand(command: WindowCommand, value?: boolean | LogicalSize | LogicalPosition): Promise<boolean> {
   const bridge = internals()
   if (!bridge)
     return false
