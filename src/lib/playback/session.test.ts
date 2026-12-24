@@ -5,7 +5,7 @@ import { getAuthIdentity } from '@lib/authIdentity'
 import { bucketStore } from '@lib/pocketBuckit/bucketStore'
 import { MYBLOG_PLAYBACK_CHANGED } from '@lib/spotifyPlayback'
 import { playbackQueue } from './queue'
-import { EXTERNAL_PAUSED_WATCH_MS, EXTERNAL_SEEK_TOLERANCE_MS, EXTERNAL_WATCH_FAILURE_BUDGET, EXTERNAL_WATCH_INTERVAL_MS, playbackSession } from './session'
+import { EXTERNAL_BLOCKED_RETRY_MS, EXTERNAL_IDLE_INTERVAL_MS, EXTERNAL_PAUSED_WATCH_MS, EXTERNAL_SEEK_TOLERANCE_MS, EXTERNAL_WATCH_FAILURE_BUDGET, EXTERNAL_WATCH_INTERVAL_MS, LOCAL_WRITE_SETTLE_MS, PLAYBACK_SIGNAL_EVENT, PLAYBACK_SIGNAL_READS_MS, playbackSession } from './session'
 
 const mocks = vi.hoisted(() => ({
   deleteBucketItem: vi.fn(),
@@ -3672,6 +3672,158 @@ describe('external watch (OPS-project-stabilization Step 2A, OQ2)', () => {
 
     await vi.advanceTimersByTimeAsync(5 * TEN_S)
     expect(reads()).toBe(spent)
+  })
+
+  describe('the mini window (whileIdle)', () => {
+    function watchIdle(): void {
+      release = playbackSession.watchExternalPlayback({ whileIdle: true })
+    }
+
+    it('sees music started elsewhere while nothing was known', async () => {
+      ownerless()
+      answer = () => ({ state: 'idle' })
+      watchIdle()
+      await vi.advanceTimersByTimeAsync(3 * EXTERNAL_IDLE_INTERVAL_MS)
+      expect(reads()).toBe(3)
+      expect(playbackSession.getSnapshot().external).toBeNull()
+
+      answer = null
+      await vi.advanceTimersByTimeAsync(EXTERNAL_IDLE_INTERVAL_MS)
+
+      expect(playbackSession.getSnapshot().external?.spotifyTrackId).toBe('track-a')
+    })
+
+    it('keeps watching a pause past the limit, without moving the held position', async () => {
+      onPhone({ playing: false })
+      ownerless()
+      await playbackSession.syncFromLive()
+      watchIdle()
+      const held = playbackSession.getSnapshot()
+
+      await vi.advanceTimersByTimeAsync(EXTERNAL_PAUSED_WATCH_MS + 60_000)
+      expect(playbackSession.getSnapshot()).toBe(held)
+
+      onPhone({ playing: true })
+      await vi.advanceTimersByTimeAsync(EXTERNAL_IDLE_INTERVAL_MS)
+      expect(playbackSession.getSnapshot().playing).toBe(true)
+    })
+
+    it('asks once a minute, not every five seconds, after Spotify refuses', async () => {
+      ownerless()
+      answer = () => ({ state: 'unavailable' })
+      watchIdle()
+      await vi.advanceTimersByTimeAsync(EXTERNAL_IDLE_INTERVAL_MS)
+      expect(reads()).toBe(1)
+
+      await vi.advanceTimersByTimeAsync(EXTERNAL_BLOCKED_RETRY_MS - 1)
+      expect(reads()).toBe(1)
+      answer = null
+      await vi.advanceTimersByTimeAsync(1)
+
+      expect(reads()).toBe(2)
+      expect(playbackSession.getSnapshot().external?.spotifyTrackId).toBe('track-a')
+    })
+  })
+
+  describe('a signal from the desktop app', () => {
+    const LAST = PLAYBACK_SIGNAL_READS_MS.at(-1)!
+    function signal(): void {
+      window.dispatchEvent(new Event(PLAYBACK_SIGNAL_EVENT))
+    }
+
+    it('reads at once and shows the new song', async () => {
+      await watching()
+      onPhone({ trackId: 'track-b', baseMs: 0 })
+      signal()
+      await vi.advanceTimersByTimeAsync(0)
+
+      expect(reads()).toBe(1)
+      expect(playbackSession.getSnapshot().external?.spotifyTrackId).toBe('track-b')
+      await vi.advanceTimersByTimeAsync(LAST)
+      expect(reads()).toBe(1)
+    })
+
+    it('asks again while Spotify still answers with the old song', async () => {
+      await watching()
+      signal()
+      await vi.advanceTimersByTimeAsync(300)
+      expect(playbackSession.getSnapshot().external?.spotifyTrackId).toBe('track-a')
+
+      onPhone({ trackId: 'track-b', baseMs: 0 })
+      await vi.advanceTimersByTimeAsync(300)
+
+      expect(reads()).toBe(2)
+      expect(playbackSession.getSnapshot().external?.spotifyTrackId).toBe('track-b')
+    })
+
+    it('is bounded, and an agreeing answer changes nothing', async () => {
+      await watching()
+      const before = playbackSession.getSnapshot()
+      signal()
+      await vi.advanceTimersByTimeAsync(TEN_S - 1)
+
+      expect(reads()).toBe(PLAYBACK_SIGNAL_READS_MS.length)
+      expect(playbackSession.getSnapshot()).toBe(before)
+    })
+
+    it('lets a newer signal take over the reads of the one before', async () => {
+      await watching()
+      signal()
+      await vi.advanceTimersByTimeAsync(100)
+      signal()
+      await vi.advanceTimersByTimeAsync(LAST)
+
+      expect(reads()).toBe(PLAYBACK_SIGNAL_READS_MS.length)
+    })
+
+    it('costs one read when Spotify refuses', async () => {
+      await watching()
+      answer = () => ({ state: 'unavailable' })
+      signal()
+      await vi.advanceTimersByTimeAsync(LAST)
+
+      expect(reads()).toBe(1)
+    })
+
+    it('collapses a run of skips', async () => {
+      await watching()
+      for (let i = 0; i < 8; i++) {
+        onPhone({ trackId: `track-${i}`, baseMs: 0 })
+        signal()
+        await vi.advanceTimersByTimeAsync(100)
+      }
+      await vi.advanceTimersByTimeAsync(LAST)
+
+      expect(playbackSession.getSnapshot().external?.spotifyTrackId).toBe('track-7')
+      expect(reads()).toBeLessThanOrEqual(3)
+    })
+
+    it('never flips the member\'s own press back with a read that is still behind it', async () => {
+      await watching()
+      await finishPlayback(playbackSession.togglePlay())
+      expect(playbackSession.getSnapshot().playing).toBe(false)
+      mocks.readLivePlayback.mockClear()
+
+      // Spotify still says "playing" for a moment after acknowledging the pause.
+      signal()
+      await vi.advanceTimersByTimeAsync(LOCAL_WRITE_SETTLE_MS - 1)
+      expect(playbackSession.getSnapshot().playing).toBe(false)
+
+      onPhone({ playing: false })
+      await vi.advanceTimersByTimeAsync(LAST)
+      expect(playbackSession.getSnapshot().playing).toBe(false)
+      expect(reads()).toBe(1)
+    })
+
+    it('is ignored once no surface watches', async () => {
+      await watching()
+      release?.()
+      release = null
+      signal()
+      await vi.advanceTimersByTimeAsync(LAST)
+
+      expect(reads()).toBe(0)
+    })
   })
 
   it('stands aside while a command is settling', async () => {
