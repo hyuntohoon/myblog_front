@@ -23,7 +23,7 @@ import type { DetailTarget, MemberReview } from '@lib/member'
 import type { Rect, SizeConstraints } from '@lib/surfaceGeometry'
 import type { OnOpenLyrics } from '../album/AlbumDetailView'
 import type { TrackRowActions } from '../shared/TrackRow'
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { updateBucketItemMemo } from '@lib/buckets'
 import { INITIAL_DOCK } from '@lib/dockTear'
@@ -260,6 +260,12 @@ function memoDockWidth(contentWidth: number): number {
 /** The widest memo content whose dock still fits beside it in `outer`. */
 function memoContentWidth(outer: number): number {
 	return outer - memoDockWidth(outer / 1.5)
+}
+
+/** `width`, narrowed when memo and dock would not fit the viewport side by side. */
+function fitBesideDock(width: number): number {
+	const room = window.innerWidth - 64
+	return width + memoDockWidth(width) > room ? Math.min(width, Math.max(memoConstraints().minWidth, memoContentWidth(room))) : width
 }
 
 // The research note opens docked by default, so the default footprint is sized
@@ -745,7 +751,11 @@ function MemoWindow({ album, isOwner, onClose, onMemoSaved, published }: { album
   const closePanel = () => setPanelOpen(false)
   const dockCapable = panelOpen && !mobile
   const slotReserved = dockCapable && (dock.docked || dock.dragging)
-  const [contentRect, setContentRect] = useState<Rect>(() => initialMemoRect(panelOpen))
+  // The size the user chose. What is shown (`contentRect`) is narrower while the dock
+  // needs the room, and returns to the chosen size when the dock goes away.
+  const [chosenRect, setChosenRect] = useState<Rect>(() => initialMemoRect(panelOpen))
+  const contentWidth = slotReserved ? fitBesideDock(chosenRect.width) : chosenRect.width
+  const contentRect = useMemo(() => ({ ...chosenRect, width: contentWidth }), [chosenRect, contentWidth])
   const [surfaceMounted, setSurfaceMounted] = useState(false)
   const dockWidth = memoDockWidth(contentRect.width)
   const outerWidth = contentRect.width + (slotReserved ? dockWidth : 0)
@@ -755,29 +765,24 @@ function MemoWindow({ album, isOwner, onClose, onMemoSaved, published }: { album
   }, [mobile])
 
   // Opening the dock widens the window to the right; pull it back inside the
-  // viewport, and narrow the memo when the two no longer fit side by side (a window
-  // that opened without the dock is wider), instead of running the panel off-screen.
+  // viewport instead of letting the docked panel run off-screen.
   useLayoutEffect(() => {
 	if (mobile)
 		return
-	setContentRect((current) => {
-		const room = window.innerWidth - 64
-		const width = slotReserved && outerWidth > room ?
-			Math.min(current.width, Math.max(memoConstraints().minWidth, memoContentWidth(room))) :
-			current.width
-		const outer = width + (slotReserved ? memoDockWidth(width) : 0)
-		const position = clampSurfacePosition(current, { width: outer, height: current.height }, { width: window.innerWidth, height: window.innerHeight })
-		return width === current.width && position.left === current.left && position.top === current.top ? current : { ...current, ...position, width }
+	setChosenRect((current) => {
+		const position = clampSurfacePosition(current, { width: outerWidth, height: current.height }, { width: window.innerWidth, height: window.innerHeight })
+		return position.left === current.left && position.top === current.top ? current : { ...current, ...position }
 	})
-  }, [mobile, outerWidth, slotReserved])
+  }, [mobile, outerWidth])
 
   useEffect(() => {
 	if (mobile)
 		return
 	const onResize = () => {
-		setContentRect((current) => {
+		setChosenRect((current) => {
 			const fitted = resizeSurfaceRect(current, 'se', { dx: 0, dy: 0 }, memoConstraints(), { width: window.innerWidth, height: window.innerHeight })
-			const position = clampSurfacePosition(fitted, { width: fitted.width + (slotReserved ? memoDockWidth(fitted.width) : 0), height: fitted.height }, { width: window.innerWidth, height: window.innerHeight })
+			const shown = slotReserved ? fitBesideDock(fitted.width) : fitted.width
+			const position = clampSurfacePosition(fitted, { width: shown + (slotReserved ? memoDockWidth(shown) : 0), height: fitted.height }, { width: window.innerWidth, height: window.innerHeight })
 			const next = { ...fitted, ...position }
 			writeStoredRect(MEMO_GEOMETRY_KEY, next)
 			return next
@@ -789,7 +794,7 @@ function MemoWindow({ album, isOwner, onClose, onMemoSaved, published }: { album
 
   const getContentRect = useCallback(() => contentRect, [contentRect])
   const commitContentRect = useCallback((rect: Rect) => {
-	setContentRect(rect)
+	setChosenRect(rect)
 	writeStoredRect(MEMO_GEOMETRY_KEY, rect)
   }, [])
   const resizeHandleProps = useResizableSurface({
@@ -815,9 +820,8 @@ function MemoWindow({ album, isOwner, onClose, onMemoSaved, published }: { album
 	enabled: !mobile && surfaceMounted,
 	getRect: getOuterRect,
 	onCommit: (rect) => {
-		const next = { ...contentRect, left: rect.left, top: rect.top }
-		setContentRect(next)
-		writeStoredRect(MEMO_GEOMETRY_KEY, { left: next.left, top: next.top })
+		setChosenRect(current => ({ ...current, left: rect.left, top: rect.top }))
+		writeStoredRect(MEMO_GEOMETRY_KEY, { left: rect.left, top: rect.top })
 	},
   })
 

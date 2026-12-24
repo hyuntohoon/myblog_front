@@ -102,6 +102,27 @@ describe('memoWindow surface geometry', () => {
 		expect(Number.parseFloat(modal.style.left) + Number.parseFloat(modal.style.width)).toBeLessThanOrEqual(viewport)
 	})
 
+	it.each([1440, 1280])('keeps the lyrics panel on screen when the browser shrinks to %i px', (viewport) => {
+		setViewport(1920, 900)
+		const { container } = renderMemo(false)
+		const modal = container.querySelector('.memo-modal-lg') as HTMLElement
+		fireEvent.click(screen.getByTitle('가사 보기'))
+		setViewport(viewport, 900)
+		fireEvent(window, new Event('resize'))
+		expect(Number.parseFloat(modal.style.left) + Number.parseFloat(modal.style.width)).toBeLessThanOrEqual(viewport)
+	})
+
+	it('gives the memo its own width back when the panel that narrowed it detaches', () => {
+		setViewport(1280, 900)
+		const { container } = renderMemo(false)
+		const modal = container.querySelector('.memo-modal-lg') as HTMLElement
+		const alone = Number.parseFloat(modal.style.width)
+		fireEvent.click(screen.getByTitle('가사 보기'))
+		expect(Number.parseFloat(modal.style.width) - Number.parseFloat(modal.style.getPropertyValue('--lys-dock-w'))).toBeLessThan(alone)
+		fireEvent.click(screen.getByRole('button', { name: '테스트 분리' }))
+		expect(Number.parseFloat(modal.style.width)).toBeCloseTo(alone, 5)
+	})
+
 	it('pulls a stored position back inside the viewport when the dock widens the window', () => {
 		sessionStorage.setItem('lf_memo_geo', JSON.stringify({ left: 700, top: 70, width: 880, height: 860 }))
 		const { container } = renderMemo()
