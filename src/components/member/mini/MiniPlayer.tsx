@@ -26,8 +26,6 @@ import DevicePicker from './DevicePicker'
 import { NextIcon, PauseIcon, PlayIcon, PrevIcon } from './icons'
 
 const LYRICS_KEY = 'mini:lyrics'
-/** How soon music started elsewhere shows up in an idle window. */
-export const IDLE_READ_MS = 5_000
 
 export function readStoredLyrics(): boolean {
   try {
@@ -148,16 +146,7 @@ function Player() {
     setRemoteOnly(desktop)
     return () => setRemoteOnly(false)
   }, [desktop])
-  useEffect(() => playbackSession.watchExternalPlayback(), [])
-  useEffect(() => {
-    if (state.playing)
-      return
-    const id = window.setInterval(() => {
-      if (document.visibilityState !== 'hidden')
-        void playbackSession.syncFromLive()
-    }, IDLE_READ_MS)
-    return () => window.clearInterval(id)
-  }, [state.playing])
+  useEffect(() => playbackSession.watchExternalPlayback({ whileIdle: true }), [])
   useEffect(() => {
     if (trackId)
       playbackSession.loadLiked(trackId)

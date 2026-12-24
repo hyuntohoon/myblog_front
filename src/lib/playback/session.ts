@@ -312,11 +312,14 @@ let reissueBusyTries = 0
 // the same reason as the block above: `patch()` re-decides the timer. The block
 // that owns it is at `armExternalWatch`.
 const externalWatchers = new Set<symbol>()
+const idleWatchers = new Set<symbol>()
 let externalWatchTimer: ReturnType<typeof setTimeout> | null = null
 let externalWatchFailures = 0
 let externalWatchBlocked = false
 let externalWatchReading = false
 let externalPausedSinceMs: number | null = null
+let playbackSignalRun = 0
+let lastSignalReadMs = Number.NEGATIVE_INFINITY
 
 function patch(p: Partial<PlaybackSessionState>): void {
   const previousItemId = current.currentItemId
@@ -354,6 +357,7 @@ function patch(p: Partial<PlaybackSessionState>): void {
  * any window width, including one that varies per request.
  */
 let localWriteSeq = 0
+let lastLocalWriteMs = Number.NEGATIVE_INFINITY
 let adoptionGeneration = 0
 let liveSync: Promise<void> | null = null
 
@@ -638,6 +642,9 @@ function writeReconnectFlag(on: boolean): void {
 
 function authoritativePatch(p: Partial<PlaybackSessionState>): void {
   localWriteSeq += 1
+  // Only what a late answer could undo: a notice alone changes nothing on screen.
+  if ('playing' in p || 'currentItemId' in p || 'anchor' in p)
+    lastLocalWriteMs = performance.now()
   patch(p)
 }
 
@@ -2690,16 +2697,21 @@ function soundsInThisTab(): boolean {
   return current.rung === 'in-page'
 }
 
+/** How much of the current track is left by our clock; null when its length is unknown. */
+function remainingMs(): number | null {
+  const row = queueRows()[rowIndex(current.currentItemId)]
+  const duration = current.durationMs ?? (row?.durationSec != null ? row.durationSec * 1000 : null)
+  return duration == null ? null : duration - positionNow()
+}
+
 function scheduleBoundaryCheck(): void {
   clearBoundaryCheck()
   if (!needsBoundaryRead())
     return
-  const i = rowIndex(current.currentItemId)
-  const row = i < 0 ? null : queueRows()[i]
-  const duration = current.durationMs ?? (row?.durationSec != null ? row.durationSec * 1000 : null)
-  if (duration == null)
+  const row = queueRows()[rowIndex(current.currentItemId)] ?? null
+  const remaining = remainingMs()
+  if (remaining == null)
     return
-  const remaining = duration - positionNow()
   const delay = Math.max(500, remaining + BOUNDARY_BUFFER_MS)
   const endingUri = currentSpotifyUri()
   boundaryTimer = setTimeout(() => {
@@ -2838,7 +2850,14 @@ async function runCompletionBurst(endingUri: string | null): Promise<void> {
 //   · it stops on an answer asking again cannot fix (401/403/429) and after
 //     `EXTERNAL_WATCH_FAILURE_BUDGET` failures in a row, until some other read —
 //     a lifecycle event, a press — gets an answer.
+//
+// The mini window asks with `whileIdle` (owner decision 2026-12-24). It is left open
+// with nothing else to wake it, so it is also watched while nothing is known or a
+// pause has outlasted the limit, every `EXTERNAL_IDLE_INTERVAL_MS`, and a stopped
+// watch asks again after `EXTERNAL_BLOCKED_RETRY_MS` instead of waiting for a press.
 export const EXTERNAL_WATCH_INTERVAL_MS = 10_000
+export const EXTERNAL_IDLE_INTERVAL_MS = 5_000
+export const EXTERNAL_BLOCKED_RETRY_MS = 60_000
 export const EXTERNAL_SEEK_TOLERANCE_MS = 2_000
 export const EXTERNAL_PAUSED_WATCH_MS = 5 * 60_000
 export const EXTERNAL_WATCH_FAILURE_BUDGET = 3
@@ -2850,18 +2869,31 @@ function clearExternalWatch(): void {
   }
 }
 
-function shouldWatchExternal(): boolean {
-  if (externalWatchers.size === 0 || externalWatchBlocked)
-    return false
-  if (document.visibilityState === 'hidden' || getActiveProvider() === 'youtube')
-    return false
-  if (!isReader() || soundsInThisTab())
-    return false
+/** This tab may read, and nothing else tells it what is sounding. */
+function mayReadExternal(): boolean {
+  return externalWatchers.size > 0 && document.visibilityState !== 'hidden' && getActiveProvider() !== 'youtube' && isReader() && !soundsInThisTab()
+}
+
+/** A mini window in a second browser tab may not read: the owner tab, perhaps hidden, does. */
+function asksOwnerWhileIdle(): boolean {
+  return idleWatchers.size > 0 && !isReader() && !current.playing && document.visibilityState !== 'hidden' && getActiveProvider() !== 'youtube'
+}
+
+/** How long until the next read; null when there must not be one. */
+function externalWatchDelay(): number | null {
+  if (asksOwnerWhileIdle())
+    return EXTERNAL_IDLE_INTERVAL_MS
+  if (!mayReadExternal())
+    return null
+  if (externalWatchBlocked)
+    return idleWatchers.size > 0 ? EXTERNAL_BLOCKED_RETRY_MS : null
   if (current.playing)
-    return true
+    return EXTERNAL_WATCH_INTERVAL_MS
+  if (idleWatchers.size > 0)
+    return EXTERNAL_IDLE_INTERVAL_MS
   // Paused, or nothing known at all — `armExternalWatch` keeps the stamp null for
   // the latter, so an idle session is never watched.
-  return externalPausedSinceMs != null && performance.now() - externalPausedSinceMs < EXTERNAL_PAUSED_WATCH_MS
+  return externalPausedSinceMs != null && performance.now() - externalPausedSinceMs < EXTERNAL_PAUSED_WATCH_MS ? EXTERNAL_WATCH_INTERVAL_MS : null
 }
 
 /** Re-decide the timer. Called on every state change, so it must stay cheap. */
@@ -2872,12 +2904,13 @@ function armExternalWatch(): void {
     externalPausedSinceMs = null
   else
     externalPausedSinceMs ??= performance.now()
-  if (!shouldWatchExternal()) {
+  const delay = externalWatchDelay()
+  if (delay === null) {
     clearExternalWatch()
     return
   }
   if (externalWatchTimer === null && !externalWatchReading)
-    externalWatchTimer = setTimeout(externalWatchTick, EXTERNAL_WATCH_INTERVAL_MS)
+    externalWatchTimer = setTimeout(externalWatchTick, delay)
 }
 
 /** Any answer from Spotify restarts the interval and lifts a stop. */
@@ -2907,12 +2940,21 @@ function externalChange(live: Extract<LivePlayback, { state: 'playing' | 'paused
 
 async function externalWatchTick(): Promise<void> {
   externalWatchTimer = null
-  if (!shouldWatchExternal())
+  if (externalWatchDelay() === null)
     return
-  if (settlingPlayback()) {
-    armExternalWatch()
-    return
-  }
+  if (asksOwnerWhileIdle())
+    playbackOwnership.post({ type: 'sync-request' })
+  else if (!settlingPlayback())
+    await readExternal()
+  armExternalWatch()
+}
+
+/**
+ * Read once and adopt only a change. False when the answer agreed with the session,
+ * so a caller that KNOWS something changed can ask again; true when asking again
+ * would add nothing (adopted, superseded) or the read failed: the watch owns retries.
+ */
+async function readExternal(): Promise<boolean> {
   const seq = localWriteSeq
   const generation = adoptionGeneration
   const provider = providerStore.getSnapshot()
@@ -2926,44 +2968,112 @@ async function externalWatchTick(): Promise<void> {
   }
   // The same fences an adoption has: a newer write, adoption or provider wins.
   const superseded = localWriteSeq !== seq || adoptionGeneration !== generation || providerStore.getSnapshot() !== provider || settlingPlayback()
-  if (!superseded && shouldWatchExternal()) {
-    if (live.state === 'unavailable') {
-      externalWatchFailures++
-      if (!live.retryable || externalWatchFailures >= EXTERNAL_WATCH_FAILURE_BUDGET)
-        externalWatchBlocked = true
-    }
-    else if (live.state === 'idle') {
-      // Not adopted on one read: Connect reports a transitional idle between two
-      // tracks, and adopting it would end this watch while the next song starts.
-      // The boundary burst already knows how to tell that from a real stop.
-      externalWatchFailures = 0
-      const i = rowIndex(current.currentItemId)
-      await confirmCompletion(currentSpotifyUri(), i < 0 ? null : queueRows()[i] ?? null)
-    }
-    else {
-      externalWatchFailures = 0
-      if (externalChange(live))
-        await adoptWithPrefetch(live)
-    }
+  if (superseded || !mayReadExternal())
+    return true
+  if (live.state === 'unavailable') {
+    externalWatchFailures++
+    if (!live.retryable || externalWatchFailures >= EXTERNAL_WATCH_FAILURE_BUDGET)
+      externalWatchBlocked = true
+    return true
   }
-  armExternalWatch()
+  externalWatchFailures = 0
+  if (externalWatchBlocked)
+    externalAnswered()
+  if (live.state === 'idle') {
+    if (nothingKnown()) {
+      clearDiscoveryRetry()
+      if (current.discoveryFailed)
+        patch({ discoveryFailed: false })
+      return false
+    }
+    // Not adopted on one read: Connect reports a transitional idle between two
+    // tracks, and adopting it would end this watch while the next song starts.
+    // The boundary burst already knows how to tell that from a real stop.
+    const i = rowIndex(current.currentItemId)
+    await confirmCompletion(currentSpotifyUri(), i < 0 ? null : queueRows()[i] ?? null)
+    return true
+  }
+  if (!externalChange(live))
+    return false
+  await adoptWithPrefetch(live)
+  return true
+}
+
+// ── playback signal (owner decision 2026-12-24) ──────────────────────────────────
+// The Buckit Mini desktop app hears from Windows the moment the Spotify app on this
+// PC changes track or play state, and dispatches `PLAYBACK_SIGNAL_EVENT`. It carries
+// no payload: Windows knows no Spotify track id, so the answer still comes from
+// Spotify, through the same quiet compare-then-adopt read the watch makes.
+//
+// Spotify's API can trail its own app, so a read that still agrees with the session
+// is asked again, at these times after the signal. The first change ends it.
+//
+// The member's own press raises the same signal, and a read right after it can return
+// the state the press just left — adopting that would flip the button back. A read is
+// therefore skipped while a command settles and for `LOCAL_WRITE_SETTLE_MS` after it;
+// the last one falls outside that window and checks the result once.
+export const PLAYBACK_SIGNAL_EVENT = 'buckit:media-changed'
+export const PLAYBACK_SIGNAL_READS_MS = [0, 600, 1_500, 3_000] as const
+export const LOCAL_WRITE_SETTLE_MS = 2_000
+/** Signals closer together than this (a run of skips) wait for the second read. */
+const PLAYBACK_SIGNAL_FLOOR_MS = 1_000
+/** Spotify's longest crossfade. */
+const CROSSFADE_MAX_MS = 12_000
+
+/**
+ * A queue row about to finish. With a crossfade the next song starts, and signals,
+ * seconds before this row's end; read then, `adoptLive()` would take the change for a
+ * skip and keep the finished row. The boundary check reads just after the end instead.
+ */
+function endingSoon(): boolean {
+  const left = remainingMs()
+  return current.currentItemId != null && current.playing && left != null && left > BOUNDARY_BUFFER_MS && left <= CROSSFADE_MAX_MS + BOUNDARY_BUFFER_MS
+}
+
+async function onPlaybackSignal(): Promise<void> {
+  const run = ++playbackSignalRun
+  const signalledAt = performance.now()
+  const track = currentSpotifyTrackId()
+  const { playing } = current
+  for (const at of PLAYBACK_SIGNAL_READS_MS) {
+    const wait = signalledAt + at - performance.now()
+    if (wait > 0)
+      await new Promise(resolve => setTimeout(resolve, wait))
+    // A newer signal took over, or the change already arrived some other way.
+    if (run !== playbackSignalRun || !mayReadExternal() || currentSpotifyTrackId() !== track || current.playing !== playing)
+      return
+    const now = performance.now()
+    if (settlingPlayback() || endingSoon() || now - lastLocalWriteMs < LOCAL_WRITE_SETTLE_MS || (at === 0 && now - lastSignalReadMs < PLAYBACK_SIGNAL_FLOOR_MS))
+      continue
+    lastSignalReadMs = now
+    const done = await readExternal()
+    armExternalWatch()
+    if (done)
+      return
+  }
 }
 
 /**
  * Ask for the external watch while a surface that shows WHICH song is playing is
  * up (the lyrics viewer, the global bar). Returns the release. Ref-counted: two
- * surfaces share one timer. See the block header above.
+ * surfaces share one timer. `whileIdle` is the mini window's. See the block header.
  */
-function watchExternalPlayback(): () => void {
+function watchExternalPlayback({ whileIdle = false } = {}): () => void {
   const watcher = Symbol('external watch')
-  if (externalWatchers.size === 0)
+  if (externalWatchers.size === 0) {
     document.addEventListener('visibilitychange', armExternalWatch)
+    window.addEventListener(PLAYBACK_SIGNAL_EVENT, onPlaybackSignal)
+  }
   externalWatchers.add(watcher)
+  if (whileIdle)
+    idleWatchers.add(watcher)
   armExternalWatch()
   return () => {
     externalWatchers.delete(watcher)
+    idleWatchers.delete(watcher)
     if (externalWatchers.size === 0) {
       document.removeEventListener('visibilitychange', armExternalWatch)
+      window.removeEventListener(PLAYBACK_SIGNAL_EVENT, onPlaybackSignal)
       clearExternalWatch()
       externalPausedSinceMs = null
     }
@@ -2976,6 +3086,9 @@ function resetExternalWatch(): void {
   externalWatchBlocked = false
   externalWatchReading = false
   externalPausedSinceMs = null
+  playbackSignalRun++
+  lastSignalReadMs = Number.NEGATIVE_INFINITY
+  lastLocalWriteMs = Number.NEGATIVE_INFINITY
 }
 
 /**
