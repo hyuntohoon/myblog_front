@@ -3381,7 +3381,7 @@ describe('home entry discovery', () => {
 describe('external watch (OPS-project-stabilization Step 2A, OQ2)', () => {
   const TEN_S = EXTERNAL_WATCH_INTERVAL_MS
   /** What the phone is doing. Reads report it as of the instant they are made. */
-  let phone: { trackId: string, baseMs: number, sinceMs: number, playing: boolean, deviceId: string | null }
+  let phone: { trackId: string, baseMs: number, sinceMs: number, playing: boolean, deviceId: string | null, durationMs: number }
   let answer: (() => Record<string, unknown>) | null
   let release: (() => void) | null
 
@@ -3391,7 +3391,7 @@ describe('external watch (OPS-project-stabilization Step 2A, OQ2)', () => {
       ...liveTrack(phone.trackId, phone.playing ? 'playing' : 'paused'),
       progressMs: phone.playing ? phone.baseMs + (now - phone.sinceMs) : phone.baseMs,
       readAtMs: now,
-      durationMs: 600_000,
+      durationMs: phone.durationMs,
       deviceId: phone.deviceId,
     }
   }
@@ -3416,7 +3416,7 @@ describe('external watch (OPS-project-stabilization Step 2A, OQ2)', () => {
   }
 
   beforeEach(() => {
-    phone = { trackId: 'track-a', baseMs: 20_000, sinceMs: performance.now(), playing: true, deviceId: 'phone' }
+    phone = { trackId: 'track-a', baseMs: 20_000, sinceMs: performance.now(), playing: true, deviceId: 'phone', durationMs: 600_000 }
     answer = null
     release = null
     mocks.readLivePlayback.mockImplementation(async () => answer ? answer() : phoneRead())
@@ -3708,6 +3708,16 @@ describe('external watch (OPS-project-stabilization Step 2A, OQ2)', () => {
       expect(playbackSession.getSnapshot().playing).toBe(true)
     })
 
+    it('asks the owner tab while idle when this tab is only a mirror', async () => {
+      setOwnership({ isOwner: false, ownerTabId: 'other', ownerPresent: true })
+      watchIdle()
+      mocks.ownershipPost.mockClear()
+      await vi.advanceTimersByTimeAsync(2 * EXTERNAL_IDLE_INTERVAL_MS)
+
+      expect(mocks.ownershipPost.mock.calls.filter(([m]) => m.type === 'sync-request')).toHaveLength(2)
+      expect(reads()).toBe(0)
+    })
+
     it('asks once a minute, not every five seconds, after Spotify refuses', async () => {
       ownerless()
       answer = () => ({ state: 'unavailable' })
@@ -3813,6 +3823,47 @@ describe('external watch (OPS-project-stabilization Step 2A, OQ2)', () => {
       await vi.advanceTimersByTimeAsync(LAST)
       expect(playbackSession.getSnapshot().playing).toBe(false)
       expect(reads()).toBe(1)
+    })
+
+    it('skipping outside playback with our own button does not wait out the settle time', async () => {
+      await watching()
+      await finishPlayback(playbackSession.next())
+      mocks.readLivePlayback.mockClear()
+      onPhone({ trackId: 'track-b', baseMs: 0 })
+      signal()
+      await vi.advanceTimersByTimeAsync(PLAYBACK_SIGNAL_READS_MS[1])
+
+      expect(playbackSession.getSnapshot().external?.spotifyTrackId).toBe('track-b')
+    })
+
+    it('returns the watch to its normal pace after an outage', async () => {
+      ownerless()
+      answer = () => ({ state: 'unavailable' })
+      release = playbackSession.watchExternalPlayback({ whileIdle: true })
+      await vi.advanceTimersByTimeAsync(EXTERNAL_IDLE_INTERVAL_MS)
+      answer = () => ({ state: 'idle' })
+      signal()
+      await vi.advanceTimersByTimeAsync(LAST)
+
+      answer = null
+      await vi.advanceTimersByTimeAsync(EXTERNAL_IDLE_INTERVAL_MS)
+      expect(playbackSession.getSnapshot().external?.spotifyTrackId).toBe('track-a')
+    })
+
+    it.each([1_000, 1_700, 5_000])('still removes a finished queue row when the next song starts %i ms early', async (early) => {
+      mocks.cachedUri.mockImplementation((trackId: string) => `spotify:track:${trackId}`)
+      mocks.resolveUri.mockImplementation(async (trackId: string) => `spotify:track:${trackId}`)
+      setQueue([row('a'), row('b')])
+      onPhone({ trackId: 'track-a', baseMs: 0, durationMs: 180_000 })
+      await startAt('a')
+      watch()
+      // `row()` lasts 180 s.
+      await vi.advanceTimersByTimeAsync(phone.sinceMs + 180_000 - early - performance.now())
+      onPhone({ trackId: 'track-b', baseMs: 0 })
+      signal()
+      await vi.advanceTimersByTimeAsync(early + 5_000)
+
+      expect(mocks.deleteBucketItem.mock.calls.map(call => call[1])).toEqual(['a'])
     })
 
     it('is ignored once no surface watches', async () => {

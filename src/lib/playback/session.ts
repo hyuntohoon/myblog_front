@@ -642,7 +642,9 @@ function writeReconnectFlag(on: boolean): void {
 
 function authoritativePatch(p: Partial<PlaybackSessionState>): void {
   localWriteSeq += 1
-  lastLocalWriteMs = performance.now()
+  // Only what a late answer could undo: a notice alone changes nothing on screen.
+  if ('playing' in p || 'currentItemId' in p || 'anchor' in p)
+    lastLocalWriteMs = performance.now()
   patch(p)
 }
 
@@ -2695,16 +2697,21 @@ function soundsInThisTab(): boolean {
   return current.rung === 'in-page'
 }
 
+/** How much of the current track is left by our clock; null when its length is unknown. */
+function remainingMs(): number | null {
+  const row = queueRows()[rowIndex(current.currentItemId)]
+  const duration = current.durationMs ?? (row?.durationSec != null ? row.durationSec * 1000 : null)
+  return duration == null ? null : duration - positionNow()
+}
+
 function scheduleBoundaryCheck(): void {
   clearBoundaryCheck()
   if (!needsBoundaryRead())
     return
-  const i = rowIndex(current.currentItemId)
-  const row = i < 0 ? null : queueRows()[i]
-  const duration = current.durationMs ?? (row?.durationSec != null ? row.durationSec * 1000 : null)
-  if (duration == null)
+  const row = queueRows()[rowIndex(current.currentItemId)] ?? null
+  const remaining = remainingMs()
+  if (remaining == null)
     return
-  const remaining = duration - positionNow()
   const delay = Math.max(500, remaining + BOUNDARY_BUFFER_MS)
   const endingUri = currentSpotifyUri()
   boundaryTimer = setTimeout(() => {
@@ -2867,8 +2874,15 @@ function mayReadExternal(): boolean {
   return externalWatchers.size > 0 && document.visibilityState !== 'hidden' && getActiveProvider() !== 'youtube' && isReader() && !soundsInThisTab()
 }
 
+/** A mini window in a second browser tab may not read: the owner tab, perhaps hidden, does. */
+function asksOwnerWhileIdle(): boolean {
+  return idleWatchers.size > 0 && !isReader() && !current.playing && document.visibilityState !== 'hidden' && getActiveProvider() !== 'youtube'
+}
+
 /** How long until the next read; null when there must not be one. */
 function externalWatchDelay(): number | null {
+  if (asksOwnerWhileIdle())
+    return EXTERNAL_IDLE_INTERVAL_MS
   if (!mayReadExternal())
     return null
   if (externalWatchBlocked)
@@ -2928,7 +2942,9 @@ async function externalWatchTick(): Promise<void> {
   externalWatchTimer = null
   if (externalWatchDelay() === null)
     return
-  if (!settlingPlayback())
+  if (asksOwnerWhileIdle())
+    playbackOwnership.post({ type: 'sync-request' })
+  else if (!settlingPlayback())
     await readExternal()
   armExternalWatch()
 }
@@ -2936,7 +2952,7 @@ async function externalWatchTick(): Promise<void> {
 /**
  * Read once and adopt only a change. False when the answer agreed with the session,
  * so a caller that KNOWS something changed can ask again; true when asking again
- * would add nothing (adopted, superseded, or a failure repeating cannot fix).
+ * would add nothing (adopted, superseded) or the read failed: the watch owns retries.
  */
 async function readExternal(): Promise<boolean> {
   const seq = localWriteSeq
@@ -2958,10 +2974,11 @@ async function readExternal(): Promise<boolean> {
     externalWatchFailures++
     if (!live.retryable || externalWatchFailures >= EXTERNAL_WATCH_FAILURE_BUDGET)
       externalWatchBlocked = true
-    return externalWatchBlocked
+    return true
   }
   externalWatchFailures = 0
-  externalWatchBlocked = false
+  if (externalWatchBlocked)
+    externalAnswered()
   if (live.state === 'idle') {
     if (nothingKnown()) {
       clearDiscoveryRetry()
@@ -3000,6 +3017,18 @@ export const PLAYBACK_SIGNAL_READS_MS = [0, 600, 1_500, 3_000] as const
 export const LOCAL_WRITE_SETTLE_MS = 2_000
 /** Signals closer together than this (a run of skips) wait for the second read. */
 const PLAYBACK_SIGNAL_FLOOR_MS = 1_000
+/** Spotify's longest crossfade. */
+const CROSSFADE_MAX_MS = 12_000
+
+/**
+ * A queue row about to finish. With a crossfade the next song starts, and signals,
+ * seconds before this row's end; read then, `adoptLive()` would take the change for a
+ * skip and keep the finished row. The boundary check reads just after the end instead.
+ */
+function endingSoon(): boolean {
+  const left = remainingMs()
+  return current.currentItemId != null && current.playing && left != null && left > BOUNDARY_BUFFER_MS && left <= CROSSFADE_MAX_MS + BOUNDARY_BUFFER_MS
+}
 
 async function onPlaybackSignal(): Promise<void> {
   const run = ++playbackSignalRun
@@ -3014,7 +3043,7 @@ async function onPlaybackSignal(): Promise<void> {
     if (run !== playbackSignalRun || !mayReadExternal() || currentSpotifyTrackId() !== track || current.playing !== playing)
       return
     const now = performance.now()
-    if (settlingPlayback() || now - lastLocalWriteMs < LOCAL_WRITE_SETTLE_MS || (at === 0 && now - lastSignalReadMs < PLAYBACK_SIGNAL_FLOOR_MS))
+    if (settlingPlayback() || endingSoon() || now - lastLocalWriteMs < LOCAL_WRITE_SETTLE_MS || (at === 0 && now - lastSignalReadMs < PLAYBACK_SIGNAL_FLOOR_MS))
       continue
     lastSignalReadMs = now
     const done = await readExternal()
