@@ -30,7 +30,6 @@ import { INITIAL_DOCK } from '@lib/dockTear'
 import { fetchAlbumDetail, getCachedAlbumDetail } from '@lib/albumDetail'
 import { memberRef } from '@lib/entityDrag'
 import { notifyAlbumStateChanged } from '@lib/entityEvents'
-import { isOwnerUser } from '@lib/owner'
 import { reviewHref } from '@lib/entityLinks'
 import { playbackSession } from '@lib/playback/session'
 import { PB_DND_END_EVENT, PB_DND_START_EVENT } from '@lib/pocketBuckit/events'
@@ -51,7 +50,7 @@ import { fmtTime, Stars } from './ui'
 
 type Mode = 'info' | 'edit'
 
-export function AlbumDetail({ album, reviews, onClose, onMemoSaved, onOpenLyrics }: { album: DetailTarget, reviews: MemberReview[], onClose: () => void, onMemoSaved?: (itemId: string, memo: { note: string | null, prepTonight: boolean }) => void, onOpenLyrics?: OnOpenLyrics }) {
+export function AlbumDetail({ album, reviews, isOwner = false, onClose, onMemoSaved, onOpenLyrics }: { album: DetailTarget, reviews: MemberReview[], isOwner?: boolean, onClose: () => void, onMemoSaved?: (itemId: string, memo: { note: string | null, prepTonight: boolean }) => void, onOpenLyrics?: OnOpenLyrics }) {
   // "Published" here means a real post page exists. Runtime member rating rows
   // (merge PR2) carry slug '' — they must NOT hijack the memo/edit decision, or
   // a member who merely rated a bucket album would lose the MemoWindow
@@ -66,7 +65,7 @@ export function AlbumDetail({ album, reviews, onClose, onMemoSaved, onOpenLyrics
   // Without the handle (unexpected on a bucket surface) it degrades to the
   // read-only info modal.
   if (album.writable && album.albumId && album.bucketId && album.itemId)
-    return <MemoWindow album={album} onClose={onClose} onMemoSaved={onMemoSaved} published={published} />
+    return <MemoWindow album={album} isOwner={isOwner} onClose={onClose} onMemoSaved={onMemoSaved} published={published} />
 
   // Non-writable surfaces (Spotify 라이브러리, 최근 들은, sample tracks) and the rare
   // writable-but-no-handle fallback keep the read-only/edit standard modal untouched
@@ -258,12 +257,17 @@ function memoDockWidth(contentWidth: number): number {
 	return Math.max(360, Math.min(600, contentWidth * 0.5))
 }
 
+/** The widest memo content whose dock still fits beside it in `outer`. */
+function memoContentWidth(outer: number): number {
+	return outer - memoDockWidth(outer / 1.5)
+}
+
 // The research note opens docked by default, so the default footprint is sized
 // for memo + dock together: the outer width stays at most 1120 and the memo
 // content gives up the dock's share instead of the window growing past it.
 function defaultMemoRect(withDock: boolean): Rect {
 	const outer = Math.min(window.innerWidth - 64, MEMO_DEFAULT_OUTER_WIDTH)
-	const width = withDock ? outer - memoDockWidth(outer / 1.5) : outer
+	const width = withDock ? memoContentWidth(outer) : outer
 	const height = Math.min(window.innerHeight - 96, 860)
 	return {
 		left: (window.innerWidth - outer) / 2,
@@ -692,7 +696,7 @@ function MemoRatingBlock({ albumId }: { albumId: string | undefined }) {
 	)
 }
 
-function MemoWindow({ album, onClose, onMemoSaved, published }: { album: DetailTarget, onClose: () => void, onMemoSaved?: (itemId: string, memo: { note: string | null, prepTonight: boolean }) => void, published?: MemberReview }) {
+function MemoWindow({ album, isOwner, onClose, onMemoSaved, published }: { album: DetailTarget, isOwner: boolean, onClose: () => void, onMemoSaved?: (itemId: string, memo: { note: string | null, prepTonight: boolean }) => void, published?: MemberReview }) {
   const cardRef = useRef<HTMLDivElement>(null)
   // ESC + focus trap + focus restore. autoFocus off so MemoBody's own autoFocus
   // owns initial focus (the textarea, not the ✕) — zero-friction 쓰레기통 intent.
@@ -703,22 +707,16 @@ function MemoWindow({ album, onClose, onMemoSaved, published }: { album: DetailT
   // The memo window owns one shared lyrics/research context panel. It opens in
   // the dock on desktop and floats on mobile; tab changes never remount panes.
   const mobile = useIsMobileHost()
-  // Owner-only affordance inside this window (the 전체 에디터 hand-off below).
-  // Fail-closed and resolved separately from "am I signed in?", because after
-  // FEAT-multi-user-accounts every member passes that check.
-  const [isOwner, setIsOwner] = useState(false)
-  useEffect(() => {
-    let alive = true
-    void isOwnerUser().then(v => alive && setIsOwner(v))
-    return () => {
-      alive = false
-    }
-  }, [])
+  // `isOwner` gates the 전체 에디터 hand-off and the research note, which the backend
+  // serves to the owner only. The dashboard already knows it before this window can
+  // open, and the first size below depends on it — never look it up again in here.
   // Research is open by default on desktop (docked). On a phone the panel is a
   // floating modal that would cover the memo, so it opens only on request there.
   // Read the media query synchronously: useIsMobileHost starts at false.
-  const [panelOpen, setPanelOpen] = useState(() => Boolean(album.focusResearch) || (Boolean(album.albumId) && !isMobileHostNow()))
+  const [panelRequested, setPanelOpen] = useState(() => Boolean(album.focusResearch) || (Boolean(album.albumId) && !isMobileHostNow()))
   const [tab, setTab] = useState<ContextPanelTab>('research')
+  // Lyrics are for everyone; the research tab does not exist for a member.
+  const panelOpen = panelRequested && (isOwner || tab === 'lyrics')
   // A panel opened by an explicit click takes focus; the default-open one must
   // leave it on the memo textarea.
   const panelFocus = useRef(album.focusResearch ?? false)
@@ -757,15 +755,21 @@ function MemoWindow({ album, onClose, onMemoSaved, published }: { album: DetailT
   }, [mobile])
 
   // Opening the dock widens the window to the right; pull it back inside the
-  // viewport instead of letting the docked panel run off-screen.
+  // viewport, and narrow the memo when the two no longer fit side by side (a window
+  // that opened without the dock is wider), instead of running the panel off-screen.
   useLayoutEffect(() => {
 	if (mobile)
 		return
 	setContentRect((current) => {
-		const position = clampSurfacePosition(current, { width: outerWidth, height: current.height }, { width: window.innerWidth, height: window.innerHeight })
-		return position.left === current.left && position.top === current.top ? current : { ...current, ...position }
+		const room = window.innerWidth - 64
+		const width = slotReserved && outerWidth > room ?
+			Math.min(current.width, Math.max(memoConstraints().minWidth, memoContentWidth(room))) :
+			current.width
+		const outer = width + (slotReserved ? memoDockWidth(width) : 0)
+		const position = clampSurfacePosition(current, { width: outer, height: current.height }, { width: window.innerWidth, height: window.innerHeight })
+		return width === current.width && position.left === current.left && position.top === current.top ? current : { ...current, ...position, width }
 	})
-  }, [mobile, outerWidth])
+  }, [mobile, outerWidth, slotReserved])
 
   useEffect(() => {
 	if (mobile)
@@ -903,7 +907,7 @@ function MemoWindow({ album, onClose, onMemoSaved, published }: { album: DetailT
             <div className="memo-main-head">
               <span className="kicker">버킷 · 메모</span>
               <span className="memo-main-sub serif italic">떠오른 대로 던져두는 곳</span>
-              {album.albumId && (
+              {album.albumId && isOwner && (
                 <button type="button" className="memo-context-open mono" onClick={openResearch}>리서치 노트 열기</button>
               )}
             </div>
@@ -954,6 +958,7 @@ function MemoWindow({ album, onClose, onMemoSaved, published }: { album: DetailT
 	albumId={album.albumId}
 	track={track}
 	tab={tab}
+	showResearch={isOwner}
 	onTabChange={setTab}
 	onClose={closePanel}
 	hostRef={cardRef}

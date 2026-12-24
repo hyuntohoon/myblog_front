@@ -223,7 +223,7 @@ export default function SelfDashboard({ handle, publicReviews, tab, onSelectTab 
 					<TabPanel key={p.id} active={p.id === tab}>{p.node}</TabPanel> :
 					null
 			))}
-			{detail && <AlbumDetail album={detail} reviews={reviews} onClose={() => setDetail(null)} onMemoSaved={onMemoSaved} onOpenLyrics={openStaticLyrics} />}
+			{detail && <AlbumDetail album={detail} reviews={reviews} isOwner={isOwner} onClose={() => setDetail(null)} onMemoSaved={onMemoSaved} onOpenLyrics={openStaticLyrics} />}
 			{lyrics?.kind === 'live' && <LyricsViewer key={lyrics.trackId} spotifyTrackId={lyrics.trackId} initialProgressMs={lyrics.progressMs} initialProgressAtMs={lyrics.progressAtMs} initialDurationMs={lyrics.durationMs} initialAlbumCoverUrl={lyrics.albumCoverUrl} initialTrack={lyrics.track} initialArtist={lyrics.artist} initialArtists={lyrics.artists} canRefresh onOpenFullLyrics={(trackId, m) => setLyrics({ kind: 'static', trackId, meta: { track: m.track, artist: m.artist, cover: m.cover }, fromViewer: true })} onClose={closeLyrics} />}
 			{lyrics?.kind === 'static' && <LyricsSheet key={lyrics.trackId} spotifyTrackId={lyrics.trackId} meta={lyrics.meta} onClose={closeLyrics} />}
 		</div>

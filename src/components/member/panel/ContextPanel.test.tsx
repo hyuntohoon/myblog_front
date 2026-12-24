@@ -42,10 +42,11 @@ beforeAll(() => {
 	}))
 })
 
-function Harness({ initialTrack = { trackId: 'track-1', meta: { track: 'Track one', artist: 'Artist' } }, initialDock = INITIAL_DOCK, focusOnOpen }: {
+function Harness({ initialTrack = { trackId: 'track-1', meta: { track: 'Track one', artist: 'Artist' } }, initialDock = INITIAL_DOCK, focusOnOpen, showResearch = true }: {
 	initialTrack?: ContextPanelTrack | null
 	initialDock?: DockState
 	focusOnOpen?: boolean
+	showResearch?: boolean
 }) {
 	const hostRef = useRef<HTMLDivElement>(null)
 	const [track, setTrack] = useState<ContextPanelTrack | null>(initialTrack)
@@ -77,6 +78,7 @@ function Harness({ initialTrack = { trackId: 'track-1', meta: { track: 'Track on
 				albumId="album-1"
 				track={track}
 				tab={tab}
+				showResearch={showResearch}
 				onTabChange={setTab}
 				onClose={() => {}}
 				hostRef={hostRef as RefObject<HTMLElement | null>}
@@ -91,6 +93,13 @@ function Harness({ initialTrack = { trackId: 'track-1', meta: { track: 'Track on
 
 describe('contextPanel', () => {
 	beforeEach(() => sessionStorage.clear())
+
+	it('leaves research out for a member but keeps the lyrics', async () => {
+		render(<Harness showResearch={false} />)
+		expect(await screen.findByText('A real lyric line')).toBeInTheDocument()
+		expect(screen.queryByRole('tab', { name: '리서치 노트' })).not.toBeInTheDocument()
+		expect(screen.queryByLabelText('리서치 입력')).not.toBeInTheDocument()
+	})
 
 	it('keeps both panes and their local values mounted across tab switches', async () => {
 		const { container } = render(<Harness />)
