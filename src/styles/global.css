@@ -44,7 +44,10 @@
 	/* Typography */
 	--font-sans:  var(--font-plex-sans);
 	--font-serif: 'Newsreader', 'Noto Serif KR', 'Noto Serif KR Fallback', 'Noto Serif KR Fallback Android', Georgia, serif;
-	--font-mono:  'IBM Plex Mono', ui-monospace, monospace;
+	/* IBM Plex Mono has no Hangul, and on Windows the generic `monospace` draws it
+	   in GulimChe hairlines. Name a Korean sans per OS (macOS, Windows, Android)
+	   after the Latin fallbacks and before the generic. */
+	--font-mono:  'IBM Plex Mono', ui-monospace, Menlo, Consolas, 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', 'Noto Sans CJK KR', monospace;
 
 	/* Light — warm cream editorial palette (Lowfreq-inspired) */
 	--color-bg:        #f5f3ee;
