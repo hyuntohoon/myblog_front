@@ -571,7 +571,7 @@ export function LikedBoard({ onOpen, onOpenLyrics }: { onOpen?: (t: DetailTarget
 				{facet.counts.map(g => (
 					<Pill key={g.name} on={facet.set.has(g.name)} onClick={() => toggleSet(facet.setter, g.name)}>
 						{g.name}
-						<span style={{ opacity: 0.55, fontSize: 11.5, marginLeft: 2 }}>{g.count}</span>
+						<span style={{ opacity: 0.75, fontSize: 11.5, marginLeft: 2 }}>{g.count}</span>
 					</Pill>
 				))}
 			</div>

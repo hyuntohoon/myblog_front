@@ -163,9 +163,9 @@
 	background: currentColor;
 	flex: none;
 }
-.auto-pill--ok { color: var(--auto-ok); background: var(--auto-ok-bg); }
-.auto-pill--warn { color: var(--color-warn); background: var(--auto-warn-bg); }
-.auto-pill--bad { color: var(--color-accent); background: var(--auto-bad-bg); }
+.auto-pill--ok { color: color-mix(in srgb, var(--auto-ok) 70%, var(--color-text)); background: var(--auto-ok-bg); }
+.auto-pill--warn { color: color-mix(in srgb, var(--color-warn) 70%, var(--color-text)); background: var(--auto-warn-bg); }
+.auto-pill--bad { color: color-mix(in srgb, var(--color-accent) 70%, var(--color-text)); background: var(--auto-bad-bg); }
 .auto-pill--frozen { color: var(--color-subtle); background: var(--auto-none-bg); }
 .auto-pill--frozen::before { border-radius: 1px; }
 .auto-pill--none { color: var(--color-faded); background: var(--auto-none-bg); }

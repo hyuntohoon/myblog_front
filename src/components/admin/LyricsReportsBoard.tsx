@@ -30,10 +30,17 @@ function kst(at: string): string {
   return new Date(at).toLocaleString('ko-KR', { timeZone: 'Asia/Seoul', month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })
 }
 
+// The worker's suspicion signals (lyrics_suspicion_service.py), in plain words.
+const SYSTEM_REASONS: Record<string, string> = {
+  early_end: '가사가 곡보다 일찍 끝남',
+  duration_overrun: '가사가 곡보다 김',
+  shared_lrclib_id: '다른 곡과 같은 가사',
+}
+
 // `report_count` is every open report on the track; `member_count` only the members' share.
 function countText(item: AdminLyricsReport): string {
   const system = item.report_count - item.member_count
-  const reasons = (item.system_reasons ?? []).join(', ')
+  const reasons = (item.system_reasons ?? []).map(r => SYSTEM_REASONS[r] ?? r).join(', ')
   return [
     item.member_count > 0 && `회원 신고 ${item.member_count}건`,
     system > 0 && `시스템 신고 ${system}건${reasons && ` (${reasons})`}`,

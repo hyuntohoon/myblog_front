@@ -3212,7 +3212,7 @@ ids.push(a.albumId)
         >
           <div style={{ display: 'flex', alignItems: 'center', gap: 9, padding: '12px 14px', borderBottom: '1px solid var(--color-border-soft)' }}>
             <span className="serif" style={{ fontSize: 16, fontWeight: 500, whiteSpace: 'nowrap' }}>최근 들은 앨범</span>
-            <span className="meta" style={{ color: 'var(--color-spotify)' }}>SPOTIFY 연동</span>
+            <span className="meta" style={{ color: 'color-mix(in srgb, var(--color-spotify) 45%, var(--color-text))' }}>SPOTIFY 연동</span>
           </div>
           <div style={{ display: 'flex', gap: 14, padding: 14, overflowX: 'auto', alignItems: 'flex-start' }}>
             {recent.map(a => (
@@ -3285,7 +3285,7 @@ ids.push(a.albumId)
           {isOwner && (
           <section className="bb-spotify-library-section" aria-label="Spotify 라이브러리">
             <div className="bb-inline-section-head">
-              <span className="meta" style={{ color: 'var(--color-spotify)' }}>Spotify 라이브러리</span>
+              <span className="meta" style={{ color: 'color-mix(in srgb, var(--color-spotify) 45%, var(--color-text))' }}>Spotify 라이브러리</span>
               {/* Syncs by itself on every entry (FEAT-spotify-library-autosync); the
                   button stays as a manual retry and shows the in-flight state. */}
               <button type="button" className="chip" disabled={syncing} onClick={() => void runLibrarySync()}>
