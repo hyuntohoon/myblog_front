@@ -55,7 +55,7 @@
 	--color-text:      #1a1a1a;
 	--color-highlight: #000000;
 	--color-subtle:    #5a5651;
-	--color-faded:     #6e6960;  /* a11y: AA 4.5:1 on light bg (was #918a80, 3.08) */
+	--color-faded:     #69645b;  /* a11y: AA 4.5:1 on light bg (5.30) and paper (4.76) */
 	--color-border:    rgba(26, 26, 26, 0.18);
 	--color-border-soft: rgba(26, 26, 26, 0.10);
 	--color-accent:    #c8332b;
