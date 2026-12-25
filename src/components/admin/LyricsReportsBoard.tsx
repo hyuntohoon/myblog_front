@@ -30,6 +30,16 @@ function kst(at: string): string {
   return new Date(at).toLocaleString('ko-KR', { timeZone: 'Asia/Seoul', month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })
 }
 
+// `report_count` is every open report on the track; `member_count` only the members' share.
+function countText(item: AdminLyricsReport): string {
+  const system = item.report_count - item.member_count
+  const reasons = (item.system_reasons ?? []).join(', ')
+  return [
+    item.member_count > 0 && `회원 신고 ${item.member_count}건`,
+    system > 0 && `시스템 신고 ${system}건${reasons && ` (${reasons})`}`,
+  ].filter(Boolean).join(' · ')
+}
+
 function loadError(e: unknown): string {
   if (e instanceof LyricsAdminError && e.status === 403)
     return '오너만 볼 수 있어요.'
@@ -51,11 +61,7 @@ function ReportRow({ item, onOpen, onKeep, busy }: {
         <span className="lrq-track">{item.track_title}</span>
         {(item.track_artists ?? []).length > 0 && <span className="lrq-artists">{(item.track_artists ?? []).join(', ')}</span>}
         <span className="lrq-meta mono">
-          신고
-          {' '}
-          {item.member_count}
-          건
-          {(item.system_reasons ?? []).length > 0 && ` · 시스템 ${(item.system_reasons ?? []).join(', ')}`}
+          {countText(item)}
           {' · 마지막 '}
           {kst(item.last_reported_at)}
         </span>
@@ -68,6 +74,7 @@ function ReportRow({ item, onOpen, onKeep, busy }: {
           {item.current.lrclib_id != null && ` #${item.current.lrclib_id}`}
           {item.current.lock && ' · 잠김'}
         </span>
+        <span className="lrq-meta mono">{`트랙 ID ${item.spotify_track_id}`}</span>
         {changed && <span className="lrq-changed">재검사 뒤 가사가 바뀌었어요 — 확인해 주세요</span>}
       </div>
       <div className="lrq-actions">

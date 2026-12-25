@@ -49,6 +49,29 @@ describe('lyricsReportsBoard', () => {
     expect(document.querySelector('.lrq img')).toBeNull()
   })
 
+  it('counts member and system reports apart, never as "신고 0건"', async () => {
+    get.mockResolvedValue({ items: [
+      item({ spotify_track_id: 'sid-system', report_count: 1, member_count: 0, system_reasons: ['body_mismatch'] }),
+      item({ spotify_track_id: 'sid-both', report_count: 3, member_count: 2, system_reasons: ['body_mismatch'] }),
+      item({ spotify_track_id: 'sid-member' }),
+    ], total_tracks: 3, truncated: false })
+    render(<LyricsReportsBoard />)
+    await screen.findAllByText('Go Go')
+    const lines = [...document.querySelectorAll('.lrq-row')].map(row => row.querySelector('.lrq-meta')?.textContent?.split(' · 마지막')[0])
+    expect(lines).toEqual([
+      '시스템 신고 1건 (body_mismatch)',
+      '회원 신고 2건 · 시스템 신고 1건 (body_mismatch)',
+      '회원 신고 2건',
+    ])
+  })
+
+  it('shows the track id, so two rows of the same song can be told apart', async () => {
+    get.mockResolvedValue({ items: [item(), item({ spotify_track_id: 'sid-go-go-2' })], total_tracks: 2, truncated: false })
+    render(<LyricsReportsBoard />)
+    expect(await screen.findByText('트랙 ID sid-go-go')).toBeTruthy()
+    expect(screen.getByText('트랙 ID sid-go-go-2')).toBeTruthy()
+  })
+
   it('keep closes the reports and re-reads the queue', async () => {
     get.mockResolvedValueOnce({ items: [item()], total_tracks: 1, truncated: false })
     get.mockResolvedValueOnce({ items: [], total_tracks: 0, truncated: false })
