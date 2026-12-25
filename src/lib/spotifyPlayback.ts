@@ -21,6 +21,7 @@ import { isRemoteOnly, preferredDevice } from './playback/remoteOnly'
 import type { components } from '@lib/api.gen'
 import { getAuthHeader, isLoggedIn, refreshAccessToken } from '@lib/auth'
 import type { AuthEpoch } from '@lib/authIdentity'
+import type { ClockAnchor } from '@lib/clockEstimate'
 import { captureAuthEpoch, isAuthEpochCurrent } from '@lib/authIdentity'
 
 type SpotifyStreamingTokenResponse = components['schemas']['Backend_SpotifyStreamingTokenResponse']
@@ -556,7 +557,14 @@ export type PlayIntent =
 export type PlayRung = 'remote' | 'in-page'
 
 /** `degraded` is true on rung 2 — the caller must say the audio is quality-limited. */
-export interface PlaySuccess { ok: true, rung: PlayRung, degraded: boolean, message: string }
+export interface PlaySuccess {
+  ok: true
+  rung: PlayRung
+  degraded: boolean
+  message: string
+  /** Where the first song of the sent list is, when the read-back measured it. */
+  anchor?: ClockAnchor
+}
 /** `status`/`httpStatus` are present only for `reason: 'token'`. */
 export interface PlayFailure {
 	ok: false
@@ -609,10 +617,11 @@ const REMOTE_CONFIRM_READ_TIMEOUT_MS = 4_000
 let remoteConfirmAtMs: readonly number[] = REMOTE_CONFIRM_AT_MS
 
 /** `unknown` = the read itself failed; that is not evidence against the device. */
-type RemoteVerdict = 'started' | 'not-started' | 'unknown'
+interface RemoteVerdict { state: 'started' | 'not-started' | 'unknown', anchor?: ClockAnchor }
 
 interface PlayerReadPayload {
   is_playing?: boolean
+  progress_ms?: number | null
   context?: { uri?: string } | null
   item?: { uri?: string, linked_from?: { uri?: string } | null, album?: { uri?: string } | null } | null
 }
@@ -636,19 +645,36 @@ function readShowsBody(state: PlayerReadPayload, body: object): boolean {
   return b.offset?.uri != null && playing.includes(b.offset.uri)
 }
 
-async function confirmRemoteStart(token: string, body: object): Promise<RemoteVerdict> {
+/**
+ * The read's position, when it can only belong to this play. A stale answer may still
+ * describe the same song from before the press, so a position further along than the
+ * time since the PUT left is not used.
+ */
+function measuredAnchor(state: PlayerReadPayload, body: object, sentMs: number, requestMs: number): ClockAnchor | undefined {
+  const first = (body as { uris?: string[] }).uris?.[0]
+  const nowMs = performance.now()
+  const ms = state.progress_ms
+  if (first == null || typeof ms !== 'number' || ms > nowMs - sentMs)
+    return undefined
+  if (state.item?.uri !== first && state.item?.linked_from?.uri !== first)
+    return undefined
+  return { ms, wallMs: (requestMs + nowMs) / 2 }
+}
+
+async function confirmRemoteStart(token: string, body: object, sentMs: number): Promise<RemoteVerdict> {
   const startedAt = Date.now()
   for (const at of remoteConfirmAtMs) {
     await new Promise(resolve => setTimeout(resolve, Math.max(0, at - (Date.now() - startedAt))))
     const ctrl = new AbortController()
     const timer = setTimeout(() => ctrl.abort(), REMOTE_CONFIRM_READ_TIMEOUT_MS)
+    const requestMs = performance.now()
     let res: Response
     try {
       // `market` makes Spotify report `linked_from` when it plays a relinked copy.
       res = await fetch(`${PLAYER_BASE}?market=from_token`, { headers: { Authorization: `Bearer ${token}` }, signal: ctrl.signal })
     }
     catch {
-      return 'unknown'
+      return { state: 'unknown' }
     }
     finally {
       clearTimeout(timer)
@@ -657,18 +683,18 @@ async function confirmRemoteStart(token: string, body: object): Promise<RemoteVe
     if (res.status === 204)
       continue
     if (res.status !== 200)
-      return 'unknown'
+      return { state: 'unknown' }
     let state: PlayerReadPayload
     try {
       state = (await res.json()) as PlayerReadPayload
     }
     catch {
-      return 'unknown'
+      return { state: 'unknown' }
     }
     if (readShowsBody(state, body))
-      return 'started'
+      return { state: 'started', anchor: measuredAnchor(state, body, sentMs, requestMs) }
   }
-  return 'not-started'
+  return { state: 'not-started' }
 }
 
 /**
@@ -718,6 +744,7 @@ async function playOnIdleDevice(body: object, skipActive: boolean, confirm: bool
     const stuck = list.devices.find(d => d.isActive)
     return { ok: false, reason: 'transient', message: stuck ? `${stuck.name}에서 소리가 시작되지 않았어요. Spotify를 다시 켜 주세요.` : NO_SPOTIFY_MESSAGE }
   }
+  const sentMs = performance.now()
   let res: Response
   try {
     res = await putPlay(tok.token, body, target.id)
@@ -727,11 +754,12 @@ async function playOnIdleDevice(body: object, skipActive: boolean, confirm: bool
   }
   if (!res.ok)
     return { ok: false, reason: 'transient', message: `${target.name}에서 재생을 시작하지 못했어요.` }
-  if (confirm && await confirmRemoteStart(tok.token, body) === 'not-started')
+  const verdict = confirm ? await confirmRemoteStart(tok.token, body, sentMs) : null
+  if (verdict?.state === 'not-started')
     return { ok: false, reason: 'transient', message: `${target.name}에서 소리가 시작되지 않았어요. Spotify를 다시 켜 주세요.` }
   activeRung = 'remote'
   notifyPlaybackChanged()
-  return { ok: true, rung: 'remote', degraded: false, message: REMOTE_MESSAGE }
+  return { ok: true, rung: 'remote', degraded: false, message: REMOTE_MESSAGE, anchor: verdict?.anchor }
 }
 
 export async function play(intent: PlayIntent, opts: PlayOptions = {}): Promise<PlayOutcome> {
@@ -760,6 +788,7 @@ export async function play(intent: PlayIntent, opts: PlayOptions = {}): Promise<
     const tok = attempt === 0 ? first : await getStreamingToken()
     if (!tok.ok)
       return { ok: false, reason: 'token', status: tok.status, httpStatus: tok.httpStatus, message: messageFor(tok.status) }
+    const sentMs = performance.now()
     let res: Response
     try {
       res = await putPlay(tok.token, body)
@@ -771,14 +800,15 @@ export async function play(intent: PlayIntent, opts: PlayOptions = {}): Promise<
       // A device that accepted and never played is no device: hand off to rung 2,
       // whose `device_id` PUT also moves playback off it. A failed read is not
       // evidence, so it keeps the 204's answer.
-      if (opts.confirmRemote !== false && await confirmRemoteStart(tok.token, body) === 'not-started') {
+      const verdict = opts.confirmRemote === false ? null : await confirmRemoteStart(tok.token, body, sentMs)
+      if (verdict?.state === 'not-started') {
         sawNoDevice = true
         sawSilentDevice = true
         break
       }
       activeRung = 'remote'
       notifyPlaybackChanged()
-      return { ok: true, rung: 'remote', degraded: false, message: REMOTE_MESSAGE }
+      return { ok: true, rung: 'remote', degraded: false, message: REMOTE_MESSAGE, anchor: verdict?.anchor }
     }
     if (res.status === 401 && attempt === 0) {
       cachedToken = null

@@ -221,6 +221,32 @@ describe('rung 1 read-back — a 204 from a device that plays nothing', () => {
     expect(isSdkLoaded()).toBe(false)
   })
 
+  describe('the position it measured', () => {
+    const URIS = ['spotify:track:a', 'spotify:track:b']
+    async function anchorFor(payload: Record<string, unknown>) {
+      __setRemoteConfirmSchedule([50])
+      install({ player: () => json({ is_playing: true, ...payload }) })
+      fakeSdk()
+      const r = await play({ kind: 'uris', uris: URIS })
+      expect(r).toMatchObject({ ok: true, rung: 'remote' })
+      return r.ok ? r.anchor : undefined
+    }
+
+    it('comes back with the outcome', async () => {
+      const anchor = await anchorFor({ progress_ms: 20, item: { uri: URIS[0] } })
+      expect(anchor?.ms).toBe(20)
+      expect(Math.abs(performance.now() - anchor!.wallMs)).toBeLessThan(1_000)
+    })
+
+    it.each([
+      ['the same song from before the press', { progress_ms: 170_000, item: { uri: URIS[0] } }],
+      ['another song of the list', { progress_ms: 20, item: { uri: URIS[1] } }],
+      ['no position', { item: { uri: URIS[0] } }],
+    ])('is not used when the read shows %s', async (_, payload) => {
+      expect(await anchorFor(payload)).toBeUndefined()
+    })
+  })
+
   it('waits out a device that starts on the second read', async () => {
     const states = [
       json({ is_playing: false, item: { uri: 'spotify:track:a' } }),

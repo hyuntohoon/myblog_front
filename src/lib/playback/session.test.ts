@@ -5,7 +5,7 @@ import { getAuthIdentity } from '@lib/authIdentity'
 import { bucketStore } from '@lib/pocketBuckit/bucketStore'
 import { MYBLOG_PLAYBACK_CHANGED } from '@lib/spotifyPlayback'
 import { playbackQueue } from './queue'
-import { EXTERNAL_BLOCKED_RETRY_MS, EXTERNAL_IDLE_INTERVAL_MS, EXTERNAL_PAUSED_WATCH_MS, EXTERNAL_SEEK_TOLERANCE_MS, EXTERNAL_WATCH_FAILURE_BUDGET, EXTERNAL_WATCH_INTERVAL_MS, LOCAL_WRITE_SETTLE_MS, PLAYBACK_SIGNAL_EVENT, PLAYBACK_SIGNAL_READS_MS, playbackSession } from './session'
+import { EXTERNAL_BLOCKED_RETRY_MS, EXTERNAL_IDLE_INTERVAL_MS, EXTERNAL_PAUSED_WATCH_MS, EXTERNAL_SEEK_TOLERANCE_MS, EXTERNAL_WATCH_FAILURE_BUDGET, EXTERNAL_WATCH_INTERVAL_MS, LOCAL_WRITE_SETTLE_MS, PLAYBACK_SIGNAL_EVENT, PLAYBACK_SIGNAL_READS_MS, playbackSession, SKIP_CONFIRM_MS } from './session'
 
 const mocks = vi.hoisted(() => ({
   deleteBucketItem: vi.fn(),
@@ -1981,6 +1981,96 @@ describe('identity follows what actually started', () => {
 
     expect(playbackSession.getSnapshot().currentItemId).toBe('a')
     expect(playbackSession.getSnapshot().notice).toBeNull()
+  })
+})
+
+describe('the song position after ▶ and ⏭ is measured', () => {
+  /** Reads answer with this as of the instant they are made. */
+  let player: { trackId: string, startedAtMs: number }
+  const position = () => {
+    const { anchor } = playbackSession.getSnapshot()
+    return anchor!.ms + performance.now() - anchor!.wallMs
+  }
+  const real = () => performance.now() - player.startedAtMs
+
+  beforeEach(() => {
+    mocks.cachedUri.mockImplementation((trackId: string) => `spotify:track:${trackId}`)
+    mocks.readLivePlayback.mockImplementation(async () => ({
+      ...liveTrack(player.trackId),
+      progressMs: Math.max(0, real()),
+      readAtMs: performance.now(),
+      durationMs: 180_000,
+    }))
+  })
+
+  async function playingA(startedMsAgo = 0): Promise<void> {
+    player = { trackId: 'track-a', startedAtMs: performance.now() - startedMsAgo }
+    setQueue([row('a'), row('b'), row('c')])
+    await startAt('a')
+    await playbackSession.syncFromLive()
+    mocks.readLivePlayback.mockClear()
+  }
+  const reads = () => mocks.readLivePlayback.mock.calls.length
+
+  it('▶ starts the clock at the position the play read back, not at zero', async () => {
+    setQueue([row('a')])
+    const anchor = { ms: 430, wallMs: performance.now() }
+    mocks.play.mockResolvedValueOnce({ ...OK, anchor })
+    await playbackSession.playAt('a')
+    expect(playbackSession.getSnapshot().anchor).toEqual(anchor)
+  })
+
+  it.each([
+    ['⏭', 'a', 'b', () => playbackSession.next()],
+    ['⏮', 'b', 'a', () => playbackSession.previous()],
+  ])('%s makes one read and takes the real position', async (_, from, to, press) => {
+    await playingA()
+    if (from !== 'a')
+      await startAt(from)
+    mocks.readLivePlayback.mockClear()
+    await finishPlayback(press())
+    // The device starts 700 ms after the command was accepted.
+    player = { trackId: `track-${to}`, startedAtMs: performance.now() + 700 }
+    expect(Math.round(position() - real())).toBe(700)
+
+    await vi.advanceTimersByTimeAsync(SKIP_CONFIRM_MS)
+    expect(Math.round(position() - real())).toBe(0)
+    await vi.advanceTimersByTimeAsync(60_000)
+    expect(reads()).toBe(1)
+    expect(playbackSession.getSnapshot().currentItemId).toBe(to)
+  })
+
+  it('ignores an answer that still names the song just left, and never deletes its row', async () => {
+    // Skipped near its end: adopting the late answer would make A current again at
+    // 175 s, and the next change would delete it as finished.
+    await playingA(170_000)
+    await finishPlayback(playbackSession.next())
+    await vi.advanceTimersByTimeAsync(SKIP_CONFIRM_MS)
+    expect(reads()).toBe(1)
+    expect(playbackSession.getSnapshot().currentItemId).toBe('b')
+
+    await vi.advanceTimersByTimeAsync(10_000)
+    player = { trackId: 'track-b', startedAtMs: performance.now() - 12_000 }
+    await playbackSession.syncFromLive()
+    expect(mocks.deleteBucketItem).not.toHaveBeenCalled()
+    expect(queueIds()).toEqual(['a', 'b', 'c'])
+  })
+
+  it('ignores the same song from before the skip (a track queued twice in a row)', async () => {
+    player = { trackId: 'track-a', startedAtMs: performance.now() - 170_000 }
+    setQueue([row('a'), { ...row('b'), trackId: 'track-a' }])
+    await startAt('a')
+    await finishPlayback(playbackSession.next())
+    await vi.advanceTimersByTimeAsync(SKIP_CONFIRM_MS)
+    expect(position()).toBeLessThan(5_000)
+  })
+
+  it('makes no read once a newer press has replaced the guess', async () => {
+    await playingA()
+    await finishPlayback(playbackSession.next())
+    await finishPlayback(playbackSession.togglePlay())
+    await vi.advanceTimersByTimeAsync(10_000)
+    expect(reads()).toBe(0)
   })
 })
 

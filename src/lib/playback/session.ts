@@ -875,7 +875,7 @@ async function playFromIndex(index: number, opts: PlayOptions | undefined): Prom
     playing: true,
     rung: r.rung,
     degraded: r.degraded,
-    anchor: { ms: 0, wallMs: performance.now() },
+    anchor: r.anchor ?? { ms: 0, wallMs: performance.now() },
     durationMs: null,
     // Rung 2 MUST say it is degraded — the shipped ladder makes that the caller's
     // obligation and both forms are callers. `IN_PAGE_MESSAGE` is that sentence.
@@ -2211,6 +2211,41 @@ function startingPlay(): boolean {
   return current.pendingItemId !== null || current.pendingLabel !== null
 }
 
+/**
+ * When ⏭/⏮ reads back where the new song is, after the play was accepted. Late enough
+ * for a slow device to have started; the one read is all it gets.
+ */
+export const SKIP_CONFIRM_MS = 1_500
+
+/**
+ * ⏭/⏮ inside the queue. They skip the ladder's read-back (the device was just playing),
+ * so the position starts as a guess of 0; one read, 1:1 with the press, measures it.
+ */
+async function skipTo(index: number): Promise<void> {
+  const sentMs = performance.now()
+  const r = await playFrom(index, { confirmRemote: false })
+  if (r?.ok)
+    void confirmSkipPosition(sentMs)
+}
+
+async function confirmSkipPosition(sentMs: number): Promise<void> {
+  const { anchor } = current
+  const trackId = currentSpotifyTrackId()
+  if (!trackId)
+    return
+  await new Promise(resolve => setTimeout(resolve, SKIP_CONFIRM_MS))
+  // Any newer press, seek, pause or adoption has replaced the guess already.
+  if (current.anchor !== anchor)
+    return
+  const live = await readLivePlayback()
+  // An answer that still names the song just left — or this one from before the skip,
+  // further along than the time since — must not be adopted: it would put the old row
+  // back as current, near its end, where the next change deletes it as finished.
+  if (current.anchor !== anchor || live.state !== 'playing' || live.trackId !== trackId || (live.progressMs ?? 0) > live.readAtMs - sentMs)
+    return
+  await adoptLive(live)
+}
+
 async function runNext(): Promise<void> {
   if (getActiveProvider() === 'youtube')
     return
@@ -2231,7 +2266,7 @@ async function runPrevious(): Promise<void> {
     return externalAdvance('previous')
   const i = rowIndex(current.currentItemId)
   if (i > 0 && (current.isOwner || await gate({ kind: 'previous' })))
-    await playFrom(i - 1, { confirmRemote: false })
+    await skipTo(i - 1)
 }
 
 export const playbackSession = {
@@ -3232,7 +3267,10 @@ async function advance(cause: 'completed' | 'skip'): Promise<void> {
       await stopAtQueueEnd()
     return
   }
-  await playFrom(nextIdx, { confirmRemote: false })
+  if (cause === 'completed')
+    await playFrom(nextIdx, { confirmRemote: false })
+  else
+    await skipTo(nextIdx)
 }
 
 async function executeCommand(command: SessionCommand): Promise<void> {
