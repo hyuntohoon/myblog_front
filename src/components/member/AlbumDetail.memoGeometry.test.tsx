@@ -6,7 +6,7 @@ import { AlbumDetail } from './AlbumDetail'
 const FIXTURE = {
 	album: { id: 'album-1', title: 'Kind of Blue', release_date: '1959-08-17', cover_url: null, album_type: 'album', label: null },
 	artists: [],
-	tracks: [],
+	tracks: [{ id: 't1', title: 'So What', track_no: 1, duration_sec: 545, spotify_id: 'sp-1', feat_artist_names: [] }],
 }
 
 let mobileMatches = false
@@ -40,10 +40,11 @@ function setViewport(width: number, height: number) {
 	Object.defineProperty(window, 'innerHeight', { configurable: true, value: height })
 }
 
-function renderMemo() {
+function renderMemo(isOwner = true) {
 	return render(
 		<AlbumDetail
 			album={{ album: 'Kind of Blue', artist: 'Miles Davis', albumId: 'album-1', writable: true, bucketId: 'bucket-1', itemId: 'item-1' }}
+			isOwner={isOwner}
 			reviews={[]}
 			onClose={() => {}}
 		/>,
@@ -79,6 +80,61 @@ describe('memoWindow surface geometry', () => {
 		expect(Number.parseFloat(modal.style.getPropertyValue('--lys-dock-w'))).toBeCloseTo(1120 / 3, 5)
 		expect(modal.style.height).toBe('860px')
 		expect(screen.getByRole('textbox', { name: '메모' })).toHaveFocus()
+	})
+
+	it('gives a member the memo alone: no research panel, no button to open one', async () => {
+		const { container } = renderMemo(false)
+		const modal = container.querySelector('.memo-modal-lg') as HTMLElement
+		await waitFor(() => expect(modal).toHaveClass('is-surface-mounted'))
+		expect(screen.getByRole('textbox', { name: '메모' })).toBeInTheDocument()
+		expect(screen.queryByRole('button', { name: '테스트 분리' })).not.toBeInTheDocument()
+		expect(screen.queryByRole('button', { name: '리서치 노트 열기' })).not.toBeInTheDocument()
+		// Centred at its own width, with no empty column where the panel would be.
+		expect(Number.parseFloat(modal.style.left) * 2 + Number.parseFloat(modal.style.width)).toBeCloseTo(1600, 5)
+	})
+
+	it.each([1280, 1440, 1600])('keeps the lyrics panel on screen when a member opens it at %i px', (viewport) => {
+		setViewport(viewport, 900)
+		const { container } = renderMemo(false)
+		const modal = container.querySelector('.memo-modal-lg') as HTMLElement
+		fireEvent.click(screen.getByTitle('가사 보기'))
+		expect(screen.getByRole('button', { name: '테스트 분리' })).toBeInTheDocument()
+		expect(Number.parseFloat(modal.style.left) + Number.parseFloat(modal.style.width)).toBeLessThanOrEqual(viewport)
+	})
+
+	it.each([1440, 1280])('keeps the lyrics panel on screen when the browser shrinks to %i px', (viewport) => {
+		setViewport(1920, 900)
+		const { container } = renderMemo(false)
+		const modal = container.querySelector('.memo-modal-lg') as HTMLElement
+		fireEvent.click(screen.getByTitle('가사 보기'))
+		setViewport(viewport, 900)
+		fireEvent(window, new Event('resize'))
+		expect(Number.parseFloat(modal.style.left) + Number.parseFloat(modal.style.width)).toBeLessThanOrEqual(viewport)
+	})
+
+	it('gives the memo its own width back when the panel that narrowed it detaches', () => {
+		setViewport(1280, 900)
+		const { container } = renderMemo(false)
+		const modal = container.querySelector('.memo-modal-lg') as HTMLElement
+		const alone = Number.parseFloat(modal.style.width)
+		fireEvent.click(screen.getByTitle('가사 보기'))
+		expect(Number.parseFloat(modal.style.width) - Number.parseFloat(modal.style.getPropertyValue('--lys-dock-w'))).toBeLessThan(alone)
+		fireEvent.click(screen.getByRole('button', { name: '테스트 분리' }))
+		expect(Number.parseFloat(modal.style.width)).toBeCloseTo(alone, 5)
+	})
+
+	it('keeps the chosen width when only the height is dragged beside a panel', () => {
+		setViewport(1280, 900)
+		const { container } = renderMemo(false)
+		const modal = container.querySelector('.memo-modal-lg') as HTMLElement
+		const alone = Number.parseFloat(modal.style.width)
+		fireEvent.click(screen.getByTitle('가사 보기'))
+		const handle = container.querySelector('[data-resize-edge="s"]') as HTMLElement
+		fireEvent.pointerDown(handle, { button: 0, pointerId: 4, clientX: 0, clientY: 0 })
+		fireEvent.pointerMove(handle, { pointerId: 4, clientX: 0, clientY: -60 })
+		fireEvent.pointerUp(handle, { pointerId: 4, clientX: 0, clientY: -60 })
+		fireEvent.click(screen.getByRole('button', { name: '테스트 분리' }))
+		expect(Number.parseFloat(modal.style.width)).toBeCloseTo(alone, 5)
 	})
 
 	it('pulls a stored position back inside the viewport when the dock widens the window', () => {

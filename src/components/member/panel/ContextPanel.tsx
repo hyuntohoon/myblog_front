@@ -21,6 +21,8 @@ export interface ContextPanelProps {
 	albumId: string
 	track: ContextPanelTrack | null
 	tab: ContextPanelTab
+	/** Owner only. False leaves the research tab and its request out entirely. */
+	showResearch: boolean
 	onTabChange: (tab: ContextPanelTab) => void
 	onClose: () => void
 	hostRef: RefObject<HTMLElement | null>
@@ -63,7 +65,7 @@ function LyricsPane({ track }: { track: ContextPanelTrack }) {
 }
 
 /** Both panes stay in the tree; CSS alone switches which one is visible. */
-function ContextPanelPanes({ albumId, track, tab }: Pick<ContextPanelProps, 'albumId' | 'track' | 'tab'>) {
+function ContextPanelPanes({ albumId, track, tab, showResearch }: Pick<ContextPanelProps, 'albumId' | 'track' | 'tab' | 'showResearch'>) {
 	return (
 		<div className="ctx-body">
 			<div
@@ -75,21 +77,24 @@ function ContextPanelPanes({ albumId, track, tab }: Pick<ContextPanelProps, 'alb
 			>
 				{track ? <LyricsPane key={track.trackId} track={track} /> : <div className="lys-status mono">트랙을 선택하면 가사가 여기 표시됩니다</div>}
 			</div>
-			<div
-				id="ctx-pane-research"
-				className={`ctx-pane ctx-pane-research${tab === 'research' ? ' is-active' : ''}`}
-				role="tabpanel"
-				aria-labelledby="ctx-tab-research"
-				aria-hidden={tab !== 'research'}
-			>
-				<ResearchNote albumId={albumId} variant="doc" />
-			</div>
+			{showResearch && (
+				<div
+					id="ctx-pane-research"
+					className={`ctx-pane ctx-pane-research${tab === 'research' ? ' is-active' : ''}`}
+					role="tabpanel"
+					aria-labelledby="ctx-tab-research"
+					aria-hidden={tab !== 'research'}
+				>
+					<ResearchNote albumId={albumId} variant="doc" />
+				</div>
+			)}
 		</div>
 	)
 }
 
-function ContextPanelHeader({ tab, onTabChange, onClose, handlers, placementControl }: {
+function ContextPanelHeader({ tab, showResearch, onTabChange, onClose, handlers, placementControl }: {
 	tab: ContextPanelTab
+	showResearch: boolean
 	onTabChange: (tab: ContextPanelTab) => void
 	onClose: () => void
 	handlers: HeadHandlers
@@ -109,17 +114,19 @@ function ContextPanelHeader({ tab, onTabChange, onClose, handlers, placementCont
 				>
 					가사
 				</button>
-				<button
-					id="ctx-tab-research"
-					type="button"
-					className={`ctx-tab${tab === 'research' ? ' is-active' : ''}`}
-					role="tab"
-					aria-selected={tab === 'research'}
-					aria-controls="ctx-pane-research"
-					onClick={() => onTabChange('research')}
-				>
-					리서치 노트
-				</button>
+				{showResearch && (
+					<button
+						id="ctx-tab-research"
+						type="button"
+						className={`ctx-tab${tab === 'research' ? ' is-active' : ''}`}
+						role="tab"
+						aria-selected={tab === 'research'}
+						aria-controls="ctx-pane-research"
+						onClick={() => onTabChange('research')}
+					>
+						리서치 노트
+					</button>
+				)}
 			</div>
 			<div className="lys-actions ctx-head-actions">
 				{placementControl}
@@ -130,7 +137,7 @@ function ContextPanelHeader({ tab, onTabChange, onClose, handlers, placementCont
 }
 
 function DesktopContextPanel(props: Omit<ContextPanelProps, 'mobile'>) {
-	const { albumId, track, tab, onTabChange, onClose, hostRef, dock, patch, focusOnOpen = true } = props
+	const { albumId, track, tab, showResearch, onTabChange, onClose, hostRef, dock, patch, focusOnOpen = true } = props
 	const panelRef = useRef<HTMLDivElement>(null)
 	// Never a focus trap: docked it is a column of the memo window, so Tab has to
 	// be able to move between the memo and the panel. Focus moves in only on an
@@ -260,8 +267,8 @@ function DesktopContextPanel(props: Omit<ContextPanelProps, 'mobile'>) {
 			onClick={event => event.stopPropagation()}
 		>
 			<div className="lys-perf" aria-hidden="true" />
-			<ContextPanelHeader tab={tab} onTabChange={onTabChange} onClose={onClose} handlers={handlers} placementControl={placementControl} />
-			<ContextPanelPanes albumId={albumId} track={track} tab={tab} />
+			<ContextPanelHeader tab={tab} showResearch={showResearch} onTabChange={onTabChange} onClose={onClose} handlers={handlers} placementControl={placementControl} />
+			<ContextPanelPanes albumId={albumId} track={track} tab={tab} showResearch={showResearch} />
 			{!dock.docked && !dock.dragging && SURFACE_RESIZE_EDGES.map(edge => (
 				<div
 					key={edge}
@@ -276,7 +283,7 @@ function DesktopContextPanel(props: Omit<ContextPanelProps, 'mobile'>) {
 }
 
 function MobileContextPanel(props: Omit<ContextPanelProps, 'mobile' | 'hostRef' | 'dock' | 'patch' | 'focusOnOpen'>) {
-	const { albumId, track, tab, onTabChange, onClose } = props
+	const { albumId, track, tab, showResearch, onTabChange, onClose } = props
 	const panelRef = useRef<HTMLDivElement>(null)
 	useDismissable(true, onClose, panelRef, { inertBackground: true })
 	useScrollLock()
@@ -329,8 +336,8 @@ function MobileContextPanel(props: Omit<ContextPanelProps, 'mobile' | 'hostRef' 
 				style={{ transform: `translate(${offset.x}px, ${offset.y}px)` }}
 			>
 				<div className="lys-perf" aria-hidden="true" />
-				<ContextPanelHeader tab={tab} onTabChange={onTabChange} onClose={onClose} handlers={handlers} />
-				<ContextPanelPanes albumId={albumId} track={track} tab={tab} />
+				<ContextPanelHeader tab={tab} showResearch={showResearch} onTabChange={onTabChange} onClose={onClose} handlers={handlers} />
+				<ContextPanelPanes albumId={albumId} track={track} tab={tab} showResearch={showResearch} />
 			</div>
 		</div>
 	)

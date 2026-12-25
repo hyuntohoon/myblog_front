@@ -961,9 +961,11 @@ interface Ops {
   // the whole point of doing the queue a step before the player.
   queueTrack: (bucketId: string, trackId: string) => void
   expandAlbumTracks: (bucketId: string, albumId: string) => void
-  // FEAT-album-research-notes
-  setResearchMode: (bucketId: string, mode: 'off' | 'all' | 'selected') => void
-  setItemSelected: (bucketId: string, itemId: string, selected: boolean) => void
+  // FEAT-album-research-notes — absent for a non-owner, like toggleMark below: research
+  // runs on the owner's subscription and only the owner can read a note, so a member
+  // gets neither the setting nor the cover dot that opens one.
+  setResearchMode?: (bucketId: string, mode: 'off' | 'all' | 'selected') => void
+  setItemSelected?: (bucketId: string, itemId: string, selected: boolean) => void
   // FEAT-album-review-authoring Step 1: flip the private editorial mark from the
   // board. The same state the album window writes — RFC C6 requires BOTH
   // surfaces to be able to fix it, or the owner goes back to hand-moving albums.
@@ -1197,7 +1199,7 @@ function BucketInlineContent(props: InlineContentProps & { dropSurface: ReturnTy
 	setDragKind={setDragKind}
 	onTouchActions={() => openAlbumSheet({ album: a, bucketId: bucket.id, copySource: false, fromLib: isLib, source: isLib ? libState.get(a.albumId ?? '')?.source : undefined })}
 	onInsert={isLib ? undefined : handleInsert}
-	research={a.itemType !== 'album' ?
+	research={a.itemType !== 'album' || !ops.setItemSelected ?
 		undefined :
 		{
 			mode: bucket.researchMode,
@@ -1212,7 +1214,7 @@ function BucketInlineContent(props: InlineContentProps & { dropSurface: ReturnTy
 				if (a.albumId)
 					onOpen({ ...albumDetailTarget(a, bucket.id, false, isLib), focusResearch: true })
 			},
-			onToggleSelected: (next: boolean) => ops.setItemSelected(bucket.id, a.itemId, next),
+			onToggleSelected: (next: boolean) => ops.setItemSelected?.(bucket.id, a.itemId, next),
 		}}
     />
   )
@@ -1347,6 +1349,7 @@ function BucketInlineContent(props: InlineContentProps & { dropSurface: ReturnTy
             >
               ⇅
             </button>
+          {ops.setResearchMode && (
             <button
 	type="button"
 	className="iconbtn"
@@ -1357,6 +1360,7 @@ function BucketInlineContent(props: InlineContentProps & { dropSurface: ReturnTy
             >
               🔎
             </button>
+          )}
           {!isLib && (
             <button
 	type="button"
@@ -1422,7 +1426,7 @@ function BucketInlineContent(props: InlineContentProps & { dropSurface: ReturnTy
       )}
 
       {/* auto-research scope (off / 전체 / 선택) */}
-      {researching && (
+      {researching && ops.setResearchMode && (
         <div className="rsh-mode-row">
           <span className="meta">자동 조사</span>
           <div className="rsh-seg" role="group" aria-label="자동 조사 범위">
@@ -1432,7 +1436,7 @@ function BucketInlineContent(props: InlineContentProps & { dropSurface: ReturnTy
 	type="button"
 	className="rsh-seg-btn"
 	aria-pressed={bucket.researchMode === val}
-	onClick={() => ops.setResearchMode(bucket.id, val)}
+	onClick={() => ops.setResearchMode?.(bucket.id, val)}
               >
                 {val === 'off' ? '끔' : (val === 'all' ? '전체' : '선택')}
               </button>
@@ -2409,7 +2413,7 @@ ids.push(a.albumId)
   // Pause the 4s research-status self-poll while this dashboard tab is hidden
   // (SelfDashboard keeps the board mounted). An empty id-set clears the map and
   // stops the poll; it re-arms with a fresh tick when the tab becomes active.
-  const researchStatus = useResearchStatusMap(active ? researchAlbumIds : NO_RESEARCH_IDS)
+  const researchStatus = useResearchStatusMap(active && isOwner ? researchAlbumIds : NO_RESEARCH_IDS)
 
   // Load the real tree on mount via the shared store (SWR: reuses the cache the tray may
   // already have filled — often zero extra fetches on the member dashboard). Store load errors sync
@@ -2957,6 +2961,10 @@ ids.push(a.albumId)
       setTree(t)
       api.setItemResearchSelected(bucketId, itemId, selected).catch(() => void refresh())
     },
+  }
+  if (!isOwner) {
+    ops.setResearchMode = undefined
+    ops.setItemSelected = undefined
   }
   // Keep the reverse-DnD (PB_BOARD_DROP) listener reading the LIVE tree + ops without
   // re-subscribing every render (ops is a fresh object per render).

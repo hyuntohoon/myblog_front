@@ -23,14 +23,13 @@ import type { DetailTarget, MemberReview } from '@lib/member'
 import type { Rect, SizeConstraints } from '@lib/surfaceGeometry'
 import type { OnOpenLyrics } from '../album/AlbumDetailView'
 import type { TrackRowActions } from '../shared/TrackRow'
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { updateBucketItemMemo } from '@lib/buckets'
 import { INITIAL_DOCK } from '@lib/dockTear'
 import { fetchAlbumDetail, getCachedAlbumDetail } from '@lib/albumDetail'
 import { memberRef } from '@lib/entityDrag'
 import { notifyAlbumStateChanged } from '@lib/entityEvents'
-import { isOwnerUser } from '@lib/owner'
 import { reviewHref } from '@lib/entityLinks'
 import { playbackSession } from '@lib/playback/session'
 import { PB_DND_END_EVENT, PB_DND_START_EVENT } from '@lib/pocketBuckit/events'
@@ -51,7 +50,7 @@ import { fmtTime, Stars } from './ui'
 
 type Mode = 'info' | 'edit'
 
-export function AlbumDetail({ album, reviews, onClose, onMemoSaved, onOpenLyrics }: { album: DetailTarget, reviews: MemberReview[], onClose: () => void, onMemoSaved?: (itemId: string, memo: { note: string | null, prepTonight: boolean }) => void, onOpenLyrics?: OnOpenLyrics }) {
+export function AlbumDetail({ album, reviews, isOwner = false, onClose, onMemoSaved, onOpenLyrics }: { album: DetailTarget, reviews: MemberReview[], isOwner?: boolean, onClose: () => void, onMemoSaved?: (itemId: string, memo: { note: string | null, prepTonight: boolean }) => void, onOpenLyrics?: OnOpenLyrics }) {
   // "Published" here means a real post page exists. Runtime member rating rows
   // (merge PR2) carry slug '' — they must NOT hijack the memo/edit decision, or
   // a member who merely rated a bucket album would lose the MemoWindow
@@ -66,7 +65,7 @@ export function AlbumDetail({ album, reviews, onClose, onMemoSaved, onOpenLyrics
   // Without the handle (unexpected on a bucket surface) it degrades to the
   // read-only info modal.
   if (album.writable && album.albumId && album.bucketId && album.itemId)
-    return <MemoWindow album={album} onClose={onClose} onMemoSaved={onMemoSaved} published={published} />
+    return <MemoWindow album={album} isOwner={isOwner} onClose={onClose} onMemoSaved={onMemoSaved} published={published} />
 
   // Non-writable surfaces (Spotify 라이브러리, 최근 들은, sample tracks) and the rare
   // writable-but-no-handle fallback keep the read-only/edit standard modal untouched
@@ -258,12 +257,23 @@ function memoDockWidth(contentWidth: number): number {
 	return Math.max(360, Math.min(600, contentWidth * 0.5))
 }
 
+/** The widest memo content whose dock still fits beside it in `outer`. */
+function memoContentWidth(outer: number): number {
+	return outer - memoDockWidth(outer / 1.5)
+}
+
+/** `width`, narrowed when memo and dock would not fit the viewport side by side. */
+function fitBesideDock(width: number): number {
+	const room = window.innerWidth - 64
+	return width + memoDockWidth(width) > room ? Math.min(width, Math.max(memoConstraints().minWidth, memoContentWidth(room))) : width
+}
+
 // The research note opens docked by default, so the default footprint is sized
 // for memo + dock together: the outer width stays at most 1120 and the memo
 // content gives up the dock's share instead of the window growing past it.
 function defaultMemoRect(withDock: boolean): Rect {
 	const outer = Math.min(window.innerWidth - 64, MEMO_DEFAULT_OUTER_WIDTH)
-	const width = withDock ? outer - memoDockWidth(outer / 1.5) : outer
+	const width = withDock ? memoContentWidth(outer) : outer
 	const height = Math.min(window.innerHeight - 96, 860)
 	return {
 		left: (window.innerWidth - outer) / 2,
@@ -692,7 +702,7 @@ function MemoRatingBlock({ albumId }: { albumId: string | undefined }) {
 	)
 }
 
-function MemoWindow({ album, onClose, onMemoSaved, published }: { album: DetailTarget, onClose: () => void, onMemoSaved?: (itemId: string, memo: { note: string | null, prepTonight: boolean }) => void, published?: MemberReview }) {
+function MemoWindow({ album, isOwner, onClose, onMemoSaved, published }: { album: DetailTarget, isOwner: boolean, onClose: () => void, onMemoSaved?: (itemId: string, memo: { note: string | null, prepTonight: boolean }) => void, published?: MemberReview }) {
   const cardRef = useRef<HTMLDivElement>(null)
   // ESC + focus trap + focus restore. autoFocus off so MemoBody's own autoFocus
   // owns initial focus (the textarea, not the ✕) — zero-friction 쓰레기통 intent.
@@ -703,22 +713,16 @@ function MemoWindow({ album, onClose, onMemoSaved, published }: { album: DetailT
   // The memo window owns one shared lyrics/research context panel. It opens in
   // the dock on desktop and floats on mobile; tab changes never remount panes.
   const mobile = useIsMobileHost()
-  // Owner-only affordance inside this window (the 전체 에디터 hand-off below).
-  // Fail-closed and resolved separately from "am I signed in?", because after
-  // FEAT-multi-user-accounts every member passes that check.
-  const [isOwner, setIsOwner] = useState(false)
-  useEffect(() => {
-    let alive = true
-    void isOwnerUser().then(v => alive && setIsOwner(v))
-    return () => {
-      alive = false
-    }
-  }, [])
+  // `isOwner` gates the 전체 에디터 hand-off and the research note, which the backend
+  // serves to the owner only. The dashboard already knows it before this window can
+  // open, and the first size below depends on it — never look it up again in here.
   // Research is open by default on desktop (docked). On a phone the panel is a
   // floating modal that would cover the memo, so it opens only on request there.
   // Read the media query synchronously: useIsMobileHost starts at false.
-  const [panelOpen, setPanelOpen] = useState(() => Boolean(album.focusResearch) || (Boolean(album.albumId) && !isMobileHostNow()))
+  const [panelRequested, setPanelOpen] = useState(() => Boolean(album.focusResearch) || (Boolean(album.albumId) && !isMobileHostNow()))
   const [tab, setTab] = useState<ContextPanelTab>('research')
+  // Lyrics are for everyone; the research tab does not exist for a member.
+  const panelOpen = panelRequested && (isOwner || tab === 'lyrics')
   // A panel opened by an explicit click takes focus; the default-open one must
   // leave it on the memo textarea.
   const panelFocus = useRef(album.focusResearch ?? false)
@@ -747,7 +751,11 @@ function MemoWindow({ album, onClose, onMemoSaved, published }: { album: DetailT
   const closePanel = () => setPanelOpen(false)
   const dockCapable = panelOpen && !mobile
   const slotReserved = dockCapable && (dock.docked || dock.dragging)
-  const [contentRect, setContentRect] = useState<Rect>(() => initialMemoRect(panelOpen))
+  // The size the user chose. What is shown (`contentRect`) is narrower while the dock
+  // needs the room, and returns to the chosen size when the dock goes away.
+  const [chosenRect, setChosenRect] = useState<Rect>(() => initialMemoRect(panelOpen))
+  const contentWidth = slotReserved ? fitBesideDock(chosenRect.width) : chosenRect.width
+  const contentRect = useMemo(() => ({ ...chosenRect, width: contentWidth }), [chosenRect, contentWidth])
   const [surfaceMounted, setSurfaceMounted] = useState(false)
   const dockWidth = memoDockWidth(contentRect.width)
   const outerWidth = contentRect.width + (slotReserved ? dockWidth : 0)
@@ -761,7 +769,7 @@ function MemoWindow({ album, onClose, onMemoSaved, published }: { album: DetailT
   useLayoutEffect(() => {
 	if (mobile)
 		return
-	setContentRect((current) => {
+	setChosenRect((current) => {
 		const position = clampSurfacePosition(current, { width: outerWidth, height: current.height }, { width: window.innerWidth, height: window.innerHeight })
 		return position.left === current.left && position.top === current.top ? current : { ...current, ...position }
 	})
@@ -771,9 +779,10 @@ function MemoWindow({ album, onClose, onMemoSaved, published }: { album: DetailT
 	if (mobile)
 		return
 	const onResize = () => {
-		setContentRect((current) => {
+		setChosenRect((current) => {
 			const fitted = resizeSurfaceRect(current, 'se', { dx: 0, dy: 0 }, memoConstraints(), { width: window.innerWidth, height: window.innerHeight })
-			const position = clampSurfacePosition(fitted, { width: fitted.width + (slotReserved ? memoDockWidth(fitted.width) : 0), height: fitted.height }, { width: window.innerWidth, height: window.innerHeight })
+			const shown = slotReserved ? fitBesideDock(fitted.width) : fitted.width
+			const position = clampSurfacePosition(fitted, { width: shown + (slotReserved ? memoDockWidth(shown) : 0), height: fitted.height }, { width: window.innerWidth, height: window.innerHeight })
 			const next = { ...fitted, ...position }
 			writeStoredRect(MEMO_GEOMETRY_KEY, next)
 			return next
@@ -785,9 +794,11 @@ function MemoWindow({ album, onClose, onMemoSaved, published }: { album: DetailT
 
   const getContentRect = useCallback(() => contentRect, [contentRect])
   const commitContentRect = useCallback((rect: Rect) => {
-	setContentRect(rect)
-	writeStoredRect(MEMO_GEOMETRY_KEY, rect)
-  }, [])
+	// An edge that leaves the width alone must not store the width the dock narrowed.
+	const next = rect.width === contentRect.width ? { ...rect, width: chosenRect.width } : rect
+	setChosenRect(next)
+	writeStoredRect(MEMO_GEOMETRY_KEY, next)
+  }, [chosenRect.width, contentRect.width])
   const resizeHandleProps = useResizableSurface({
 	panelRef: cardRef,
 	enabled: !mobile && surfaceMounted,
@@ -811,9 +822,8 @@ function MemoWindow({ album, onClose, onMemoSaved, published }: { album: DetailT
 	enabled: !mobile && surfaceMounted,
 	getRect: getOuterRect,
 	onCommit: (rect) => {
-		const next = { ...contentRect, left: rect.left, top: rect.top }
-		setContentRect(next)
-		writeStoredRect(MEMO_GEOMETRY_KEY, { left: next.left, top: next.top })
+		setChosenRect(current => ({ ...current, left: rect.left, top: rect.top }))
+		writeStoredRect(MEMO_GEOMETRY_KEY, { left: rect.left, top: rect.top })
 	},
   })
 
@@ -903,7 +913,7 @@ function MemoWindow({ album, onClose, onMemoSaved, published }: { album: DetailT
             <div className="memo-main-head">
               <span className="kicker">버킷 · 메모</span>
               <span className="memo-main-sub serif italic">떠오른 대로 던져두는 곳</span>
-              {album.albumId && (
+              {album.albumId && isOwner && (
                 <button type="button" className="memo-context-open mono" onClick={openResearch}>리서치 노트 열기</button>
               )}
             </div>
@@ -954,6 +964,7 @@ function MemoWindow({ album, onClose, onMemoSaved, published }: { album: DetailT
 	albumId={album.albumId}
 	track={track}
 	tab={tab}
+	showResearch={isOwner}
 	onTabChange={setTab}
 	onClose={closePanel}
 	hostRef={cardRef}

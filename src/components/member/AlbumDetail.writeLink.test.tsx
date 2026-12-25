@@ -9,10 +9,8 @@
 //
 // The memo itself stays theirs. Only the hand-off is gated, so the negative
 // assertion is paired with a positive one that the window still rendered.
-import { render, screen, waitFor } from '@testing-library/react'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
-
-const owner = vi.hoisted(() => ({ isOwnerUser: vi.fn() }))
+import { render, screen } from '@testing-library/react'
+import { describe, expect, it, vi } from 'vitest'
 
 const FIXTURE = {
 	album: { id: 'album-1', title: 'Kind of Blue', release_date: '1959-08-17', cover_url: null, album_type: 'album', label: null },
@@ -24,7 +22,6 @@ vi.mock('@lib/albumDetail', () => ({
 	getCachedAlbumDetail: () => FIXTURE,
 	fetchAlbumDetail: () => Promise.resolve(FIXTURE),
 }))
-vi.mock('@lib/owner', () => owner)
 vi.mock('./AlbumRatingBlock', () => ({ default: () => <div data-testid="rating-block" /> }))
 vi.mock('../album/AlbumRatingBlock', () => ({ default: () => <div data-testid="rating-block" /> }))
 vi.mock('./pocket/AddToBucketMenu', () => ({ AddToBucketMenu: () => <div /> }))
@@ -54,40 +51,20 @@ const BUCKET_ALBUM = {
 
 const EDITOR_LINK = /전체 에디터에서 작성/
 
-beforeEach(() => {
-	vi.clearAllMocks()
-})
-
 describe('the memo window\'s 전체 에디터 hand-off', () => {
 	it('is offered to the owner', async () => {
-		owner.isOwnerUser.mockResolvedValue(true)
-		render(<AlbumDetail album={BUCKET_ALBUM} reviews={[]} onClose={() => {}} />)
+		render(<AlbumDetail album={BUCKET_ALBUM} isOwner reviews={[]} onClose={() => {}} />)
 		const link = await screen.findByText(EDITOR_LINK)
 		expect(link.getAttribute('href')).toBe('/write?album=album-1')
 	})
 
-	it('is not offered to a member, whose memo window still opens', async () => {
-		owner.isOwnerUser.mockResolvedValue(false)
-		render(<AlbumDetail album={BUCKET_ALBUM} reviews={[]} onClose={() => {}} />)
+	// Without the prop the answer is "not the owner": a caller that forgets it must
+	// not paint the link.
+	it.each([[false], [undefined]])('is not offered when isOwner is %s, whose memo window still opens', async (isOwner) => {
+		render(<AlbumDetail album={BUCKET_ALBUM} isOwner={isOwner} reviews={[]} onClose={() => {}} />)
 		// The window itself is theirs — assert it rendered before concluding the
 		// link is absent, or a crash would read as a pass.
 		expect(await screen.findByText('떠오른 대로 던져두는 곳')).toBeTruthy()
-		await waitFor(() => expect(owner.isOwnerUser).toHaveBeenCalled())
 		expect(screen.queryByText(EDITOR_LINK)).toBeNull()
-	})
-
-	it('shows nothing while the owner probe is still in flight', async () => {
-		// Fail-closed on the way in as well: an unresolved probe must not paint the
-		// link and then remove it.
-		let settle: (v: boolean) => void = () => {}
-		const held = new Promise<boolean>((resolve) => {
-			settle = resolve
-		})
-		owner.isOwnerUser.mockReturnValue(held)
-		render(<AlbumDetail album={BUCKET_ALBUM} reviews={[]} onClose={() => {}} />)
-		expect(await screen.findByText('떠오른 대로 던져두는 곳')).toBeTruthy()
-		expect(screen.queryByText(EDITOR_LINK)).toBeNull()
-		settle(true)
-		expect(await screen.findByText(EDITOR_LINK)).toBeTruthy()
 	})
 })

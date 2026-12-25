@@ -715,3 +715,31 @@ describe('bucketBoard Spotify 라이브러리 owner boundary', () => {
 		expect(screen.getByRole('button', { name: '다시 동기화' })).toBeTruthy()
 	})
 })
+
+describe('auto-research controls', () => {
+	const researched = () => {
+		const b = bucket('mode-on', 'Mode on')
+		return { ...b, researchMode: 'selected' as const, albums: [{ ...album('item-1'), researchStatus: 'done' as const }] }
+	}
+
+	it('are the owner\'s', async () => {
+		bucketStore.setTree([researched()])
+		const { container } = render(<BucketBoard isOwner onOpen={vi.fn()} reviews={[]} />)
+		await waitFor(() => openBucket('Mode on'))
+		expect(within(bucketRegion('Mode on')).getByText(ALBUM_TITLE)).toBeInTheDocument()
+		fireEvent.click(screen.getByTitle('자동 조사 설정'))
+		expect(screen.getByRole('group', { name: '자동 조사 범위' })).toBeInTheDocument()
+		expect(screen.getByLabelText('자동 조사 대상으로 선택')).toBeInTheDocument()
+		expect(container.querySelector('.rsh-cover-badge')).not.toBeNull()
+	})
+
+	it('are absent for a member, even on a bucket whose mode is already on', async () => {
+		bucketStore.setTree([researched()])
+		const { container } = render(<BucketBoard isOwner={false} onOpen={vi.fn()} reviews={[]} />)
+		await waitFor(() => openBucket('Mode on'))
+		expect(within(bucketRegion('Mode on')).getByText(ALBUM_TITLE)).toBeInTheDocument()
+		expect(screen.queryByTitle('자동 조사 설정')).not.toBeInTheDocument()
+		expect(screen.queryByLabelText('자동 조사 대상으로 선택')).not.toBeInTheDocument()
+		expect(container.querySelector('.rsh-cover-badge')).toBeNull()
+	})
+})
