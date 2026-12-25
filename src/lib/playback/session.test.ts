@@ -4199,6 +4199,29 @@ describe('external watch (OPS-project-stabilization Step 2A, OQ2)', () => {
     expect(reads()).toBe(2)
   })
 
+  it('keeps watching the phone after the tab that owned playback closed', async () => {
+    // The owner had played in its own tab, then the sound moved to the phone: its rung
+    // still says in-page. Without the device beside it, the tab left behind believed
+    // the closed tab's player would report changes, and never asked.
+    onPhone({})
+    await playbackSession.syncFromLive()
+    const sent = mocks.ownershipPost.mock.calls.map(([m]) => m as OwnershipMessage).filter(m => m.type === 'state').at(-1) as Extract<OwnershipMessage, { type: 'state' }>
+    expect(sent.state).toMatchObject({ activeDeviceId: 'phone' })
+
+    playbackSession.__reset()
+    setOwnership({ isOwner: false, ownerTabId: 'other-tab', ownerPresent: true })
+    receiveOwnership({ type: 'state', from: 'other-tab', state: { ...(sent.state as object), rung: 'in-page' } })
+    watch()
+    expect(playbackSession.getSnapshot().activeDeviceId).toBe('phone')
+
+    setOwnership({ ownerTabId: null, ownerPresent: false })
+    mocks.readLivePlayback.mockClear()
+    onPhone({ trackId: 'track-b', baseMs: 0 })
+    await vi.advanceTimersByTimeAsync(TEN_S)
+    expect(reads()).toBe(1)
+    expect(playbackSession.getSnapshot().external?.spotifyTrackId).toBe('track-b')
+  })
+
   it('does not carry a stop across an account change', async () => {
     await watching()
     answer = () => ({ state: 'unavailable' })

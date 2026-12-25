@@ -217,31 +217,22 @@ type SessionCommand =
 	 */
 	{ kind: 'queue-jump', items: QueueEntry[], index: number, context: JumpContext | null }
 
-interface BroadcastSessionState {
-  currentItemId: string | null
-  /**
-   * Carried across tabs for the same reason `currentItemId` is: after #348 the
-   * session can be describing playback that matches no queue row, and that is the
-   * only field saying so. Leaving it out would make a mirror render "nothing is
-   * playing" while the owner is showing a track — worse than before mirroring,
-   * because the mirror looks confidently wrong rather than empty.
-   */
-  external: ExternalNowPlaying | null
-  playing: boolean
+/**
+ * What describes THIS TAB and is not sent to the others. Every other key describes
+ * Spotify and is shared: a new key of `PlaybackSessionState` that is neither listed
+ * here nor sent and applied below is a type error. `external` and `noActiveDevice`
+ * are shared so a mirror neither looks empty while the owner shows a song nor offers
+ * a transport the owner knows is dead; `activeDeviceId` so that a tab left alone
+ * still knows where the sound is.
+ */
+type TabOnlyKey =
+	'capabilityTier' | 'devices' | 'liked' | 'reconnect' | 'discoveryFailed' |
+	'busy' | 'pendingItemId' | 'pendingLabel' | 'transportBusy' |
+	'isOwner' | 'ownerPresent' | 'ownerRung'
+type SharedSessionState = Omit<PlaybackSessionState, TabOnlyKey>
+/** `performance.now()` differs per document, so the anchor crosses in epoch time. */
+type BroadcastSessionState = Omit<SharedSessionState, 'anchor'> & {
   anchor: { ms: number, anchorEpochMs: number } | null
-  durationMs: number | null
-  rung: PlayRung | null
-  degraded: boolean
-  device: PlaybackDevice | null
-  /**
-   * Carried across tabs because it describes SPOTIFY, not this tab: a mirror whose
-   * owner just learned there is no device must not keep offering a live transport.
-   */
-  noActiveDevice: boolean
-  shuffle: boolean | null
-  repeat: RepeatMode | null
-  volumePercent: number | null
-  notice: SessionNotice | null
 }
 
 const EMPTY: PlaybackSessionState = {
@@ -678,6 +669,7 @@ function broadcastState(): void {
     degraded: current.degraded,
     device: current.device,
     noActiveDevice: current.noActiveDevice,
+    activeDeviceId: current.activeDeviceId,
     shuffle: current.shuffle,
     repeat: current.repeat,
     volumePercent: current.volumePercent,
@@ -696,7 +688,7 @@ function applyBroadcastState(payload: unknown): void {
         wallMs: performance.now() - (Date.now() - state.anchor.anchorEpochMs),
       } :
     null
-  patch({
+  const shared: SharedSessionState = {
     currentItemId: state.currentItemId,
     external: state.external,
     playing: state.playing,
@@ -706,12 +698,13 @@ function applyBroadcastState(payload: unknown): void {
     degraded: state.degraded,
     device: state.device,
     noActiveDevice: state.noActiveDevice ?? false,
+    activeDeviceId: state.activeDeviceId ?? null,
     shuffle: state.shuffle,
     repeat: state.repeat,
     volumePercent: state.volumePercent,
     notice: state.notice,
-    ownerRung: state.rung,
-  })
+  }
+  patch({ ...shared, ownerRung: state.rung })
 }
 
 async function gate(command: SessionCommand): Promise<boolean> {
