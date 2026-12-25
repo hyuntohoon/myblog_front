@@ -2462,6 +2462,7 @@ export const playbackSession = {
     const rows = queueRows()
     const i = rows.findIndex(r => r.itemId === itemId)
     const { bucket } = playbackQueue()
+    const spotifyTrackId = currentSpotifyTrackId()
     // The DELETE endpoint does not mutate bucketStore. Remove the confirmed
     // membership here, while its old index is still knowable, so that index now
     // addresses the successor rather than replaying the deleted row.
@@ -2473,8 +2474,24 @@ export const playbackSession = {
       await playbackSession.playAt(after[nextIdx].itemId)
       return
     }
-    clearBoundaryCheck()
-    authoritativePatch({ currentItemId: null, playing: false, anchor: null, rung: null, degraded: false })
+    if (wasPlaying) {
+      if (!current.isOwner && !await gate({ kind: 'toggle-play' }))
+        return
+      // Still sounding, no longer a row of ours: keep it on the bar until the pause lands.
+      const row = rows[i]
+      authoritativePatch({
+        currentItemId: null,
+        external: {
+          title: row?.title ?? null,
+          artist: row?.artist ?? null,
+          albumCoverUrl: row?.cover ?? null,
+          spotifyTrackId,
+          spotifyAlbumId: null,
+          deviceName: current.device?.name ?? null,
+        },
+      })
+    }
+    await stopAtQueueEnd()
   },
 
   /** Warm the tail's URIs while the user is looking at the queue, so a tap costs no request. */
@@ -3148,6 +3165,27 @@ async function externalAdvance(cause: 'next' | 'previous'): Promise<void> {
     void syncFromLive()
 }
 
+function clearNowPlaying(): void {
+  clearBoundaryCheck()
+  authoritativePatch({ currentItemId: null, external: null, playing: false, anchor: null, rung: null, degraded: false })
+}
+
+/**
+ * Nothing follows the song the member left. Stop the sound before taking the bar
+ * away; if the pause fails, the bar and its controls stay with the song.
+ */
+async function stopAtQueueEnd(): Promise<void> {
+  if (current.playing) {
+    const r = await sendPlaying(false)
+    if (!r.ok) {
+      recordControlFailure(r)
+      authoritativePatch({ notice: noticeForCommand(r) })
+      return
+    }
+  }
+  clearNowPlaying()
+}
+
 /**
  * Move off the current row.
  *
@@ -3187,8 +3225,11 @@ async function advance(cause: 'completed' | 'skip'): Promise<void> {
   // After a skip it is still there, so the next track is `i + 1`.
   const nextIdx = cause === 'completed' ? i : i + 1
   if (nextIdx >= after.length) {
-    clearBoundaryCheck()
-    authoritativePatch({ currentItemId: null, playing: false, anchor: null, rung: null, degraded: false })
+    // A completed last song has already stopped by itself.
+    if (cause === 'completed')
+      clearNowPlaying()
+    else
+      await stopAtQueueEnd()
     return
   }
   await playFrom(nextIdx, { confirmRemote: false })

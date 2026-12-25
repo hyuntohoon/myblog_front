@@ -599,6 +599,72 @@ describe('queue-preserving transitions', () => {
     expect(playbackSession.getSnapshot()).toMatchObject({ busy: false, currentItemId: 'c', playing: true })
   })
 
+  describe('nothing follows the song that is left', () => {
+    const leave: Array<[string, string[], () => Promise<void>]> = [
+      ['⏭ on the last row', ['a', 'b'], () => playbackSession.next()],
+      ['removing the only row', ['b'], () => playbackSession.onRemoved('b')],
+      ['removing the last of several', ['a', 'b'], () => playbackSession.onRemoved('b')],
+    ]
+
+    it.each(leave)('%s sends one pause, then clears the player', async (_, ids, act) => {
+      setQueue(ids.map(row))
+      await startAt('b')
+
+      const acting = act()
+      await vi.advanceTimersByTimeAsync(PLAYBACK_LAG_MS - 1)
+      const during = playbackSession.getSnapshot()
+      expect(during.playing && (during.currentItemId ?? during.external?.title)).toBeTruthy()
+      await vi.advanceTimersByTimeAsync(1)
+      await acting
+
+      expect(mocks.sendPlayerCommand.mock.calls).toEqual([[{ kind: 'pause' }]])
+      expect(playbackSession.getSnapshot()).toMatchObject({ currentItemId: null, external: null, playing: false })
+    })
+
+    it.each(leave)('%s keeps the song and its controls when the pause fails', async (_, ids, act) => {
+      mocks.cachedUri.mockImplementation((trackId: string) => `spotify:track:${trackId}`)
+      setQueue(ids.map(row))
+      await startAt('b')
+      mocks.sendPlayerCommand.mockResolvedValue({ ok: false, reason: 'transient' })
+
+      await act()
+
+      const after = playbackSession.getSnapshot()
+      expect(after).toMatchObject({ playing: true, notice: { reason: 'transient' } })
+      expect(playbackSession.currentRow()?.title ?? after.external?.title).toBe('Title b')
+      expect(playbackSession.currentSpotifyTrackId()).toBe('track-b')
+      // ⏯ still reaches Spotify.
+      mocks.sendPlayerCommand.mockClear()
+      mocks.sendPlayerCommand.mockResolvedValue({ ok: true })
+      await playbackSession.togglePlay()
+      expect(mocks.sendPlayerCommand).toHaveBeenCalledWith({ kind: 'pause' })
+    })
+
+    it('sends nothing when the song was already paused', async () => {
+      setQueue([row('a')])
+      await startAt('a')
+      await finishPlayback(playbackSession.togglePlay())
+      mocks.sendPlayerCommand.mockClear()
+
+      await playbackSession.next()
+
+      expect(mocks.sendPlayerCommand).not.toHaveBeenCalled()
+      expect(playbackSession.getSnapshot().currentItemId).toBeNull()
+    })
+
+    it('a mirror asks the owner to stop instead of sending its own pause', async () => {
+      setQueue([row('a')])
+      await startAt('a')
+      setOwnership({ isOwner: false, ownerTabId: 'other-tab', ownerPresent: true })
+      mocks.ownershipPost.mockClear()
+
+      await playbackSession.onRemoved('a')
+
+      expect(mocks.sendPlayerCommand).not.toHaveBeenCalled()
+      expect(mocks.ownershipPost).toHaveBeenCalledWith({ type: 'command', cmd: { kind: 'toggle-play' } })
+    })
+  })
+
   it('play-from-n sends the whole tail and keeps the pre-ack state intermediate', async () => {
     setQueue([row('a'), row('b'), row('c'), row('d')])
 
