@@ -2873,6 +2873,38 @@ describe('a press made during a press is remembered, not swallowed (E2, E3)', ()
     expect(playbackSession.getSnapshot().volumePercent).toBe(70)
   })
 
+  describe('the volume thumb during a drag', () => {
+    const volume = () => playbackSession.getSnapshot().volumePercent
+    async function drag(...outcomes: Array<{ ok: boolean, reason?: string }>): Promise<Array<number | null>> {
+      mocks.readLivePlayback.mockResolvedValue({ ...liveTrack('track-x'), readAtMs: performance.now(), volumePercent: 60 })
+      await playbackSession.syncFromLive()
+      for (const outcome of outcomes) {
+        mocks.sendPlaybackMode.mockImplementationOnce(() =>
+          new Promise(resolve => window.setTimeout(() => resolve(outcome), PLAYBACK_LAG_MS)))
+      }
+      const seen: Array<number | null> = []
+      for (const percent of [50, 40, 30]) {
+        void playbackSession.setMode({ kind: 'volume', percent })
+        await vi.advanceTimersByTimeAsync(100)
+        seen.push(volume())
+      }
+      await vi.advanceTimersByTimeAsync(PLAYBACK_LAG_MS * 3)
+      return seen
+    }
+
+    it('stays where it was dragged while the first value is still being sent', async () => {
+      expect(await drag({ ok: true }, { ok: true })).toEqual([50, 40, 30])
+      expect(volume()).toBe(30)
+    })
+
+    it('goes back to the last volume the device really had when it refuses', async () => {
+      await drag({ ok: false, reason: 'unsupported-on-device' }, { ok: false, reason: 'unsupported-on-device' })
+      expect(volume()).toBe(60)
+      await drag({ ok: true }, { ok: false, reason: 'no-active-device' })
+      expect(volume()).toBe(50)
+    })
+  })
+
   it('coalesces per command family, so a drag cannot swallow a shuffle toggle', async () => {
     mocks.sendPlaybackMode.mockImplementation(() =>
       new Promise(resolve => window.setTimeout(() => resolve({ ok: true }), PLAYBACK_LAG_MS)))

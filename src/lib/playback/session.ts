@@ -1709,6 +1709,9 @@ async function toggleLiked(): Promise<SetTrackLikedOutcome | null> {
   }
 }
 
+/** The volume the device last had, for a rollback: during a drag the screen is ahead of it. */
+let deviceVolume: number | null = null
+
 async function setMode(cmd: PlaybackModeCommand): Promise<PlaybackModeOutcome | null> {
   if (getActiveProvider() === 'youtube')
     return { ok: false, reason: 'no-capability' }
@@ -1723,6 +1726,12 @@ async function setMode(cmd: PlaybackModeCommand): Promise<PlaybackModeOutcome | 
   // threw away every value a volume drag produced while one request was in
   // flight — the last one included, so the speaker settled on whichever value
   // happened to win the race rather than on where the member left the slider.
+  if (cmd.kind === 'volume') {
+    if (intentInFlight.has('mode:volume')) // remembered, not sent yet: the thumb must stay under the pointer
+      authoritativePatch({ volumePercent: cmd.percent })
+    else
+      deviceVolume = current.volumePercent
+  }
   return coalesced(`mode:${cmd.kind}` as const, () => runMode(cmd))
 }
 
@@ -1742,7 +1751,7 @@ async function runMode(cmd: PlaybackModeCommand): Promise<PlaybackModeOutcome> {
   const before = {
     shuffle: current.shuffle,
     repeat: current.repeat,
-    volumePercent: current.volumePercent,
+    volumePercent: cmd.kind === 'volume' ? deviceVolume : current.volumePercent,
   }
   let optimisticPatch: Partial<PlaybackSessionState>
   if (cmd.kind === 'shuffle')
@@ -1754,6 +1763,8 @@ async function runMode(cmd: PlaybackModeCommand): Promise<PlaybackModeOutcome> {
   authoritativePatch(optimisticPatch)
   const r = await sendPlaybackMode(cmd)
   if (r.ok) {
+    if (cmd.kind === 'volume')
+      deviceVolume = cmd.percent
     deviceSeen()
     return r
   }
