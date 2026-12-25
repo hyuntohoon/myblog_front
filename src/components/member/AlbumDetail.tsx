@@ -794,9 +794,11 @@ function MemoWindow({ album, isOwner, onClose, onMemoSaved, published }: { album
 
   const getContentRect = useCallback(() => contentRect, [contentRect])
   const commitContentRect = useCallback((rect: Rect) => {
-	setChosenRect(rect)
-	writeStoredRect(MEMO_GEOMETRY_KEY, rect)
-  }, [])
+	// An edge that leaves the width alone must not store the width the dock narrowed.
+	const next = rect.width === contentRect.width ? { ...rect, width: chosenRect.width } : rect
+	setChosenRect(next)
+	writeStoredRect(MEMO_GEOMETRY_KEY, next)
+  }, [chosenRect.width, contentRect.width])
   const resizeHandleProps = useResizableSurface({
 	panelRef: cardRef,
 	enabled: !mobile && surfaceMounted,

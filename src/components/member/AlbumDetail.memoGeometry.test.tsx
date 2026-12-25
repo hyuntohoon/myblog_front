@@ -123,6 +123,20 @@ describe('memoWindow surface geometry', () => {
 		expect(Number.parseFloat(modal.style.width)).toBeCloseTo(alone, 5)
 	})
 
+	it('keeps the chosen width when only the height is dragged beside a panel', () => {
+		setViewport(1280, 900)
+		const { container } = renderMemo(false)
+		const modal = container.querySelector('.memo-modal-lg') as HTMLElement
+		const alone = Number.parseFloat(modal.style.width)
+		fireEvent.click(screen.getByTitle('가사 보기'))
+		const handle = container.querySelector('[data-resize-edge="s"]') as HTMLElement
+		fireEvent.pointerDown(handle, { button: 0, pointerId: 4, clientX: 0, clientY: 0 })
+		fireEvent.pointerMove(handle, { pointerId: 4, clientX: 0, clientY: -60 })
+		fireEvent.pointerUp(handle, { pointerId: 4, clientX: 0, clientY: -60 })
+		fireEvent.click(screen.getByRole('button', { name: '테스트 분리' }))
+		expect(Number.parseFloat(modal.style.width)).toBeCloseTo(alone, 5)
+	})
+
 	it('pulls a stored position back inside the viewport when the dock widens the window', () => {
 		sessionStorage.setItem('lf_memo_geo', JSON.stringify({ left: 700, top: 70, width: 880, height: 860 }))
 		const { container } = renderMemo()
