@@ -91,7 +91,8 @@ let players: FakePlayer[]
  * websocket handshake plus a `check_scope` call). `never` is the 2026-10-07 shape:
  * `connect()` resolves `true` and `ready` simply never comes — no error event.
  */
-function fakeSdk(opts: { failWith?: string, readyAfterMs?: number, never?: boolean } = {}): void {
+function fakeSdk(opts: { failWith?: string, readyAfterMs?: number, never?: boolean, deviceId?: () => string } = {}): void {
+  const deviceId = opts.deviceId ?? (() => DEVICE_ID)
   ;(window as unknown as { Spotify: unknown }).Spotify = {
     Player: class implements FakePlayer {
       private listeners: Record<string, (p: unknown) => void> = {}
@@ -121,9 +122,9 @@ function fakeSdk(opts: { failWith?: string, readyAfterMs?: number, never?: boole
         if (opts.failWith)
           this.emit(opts.failWith, { message: opts.failWith })
         else if (opts.readyAfterMs)
-          setTimeout(() => this.emit('ready', { device_id: DEVICE_ID }), opts.readyAfterMs)
+          setTimeout(() => this.emit('ready', { device_id: deviceId() }), opts.readyAfterMs)
         else
-          this.emit('ready', { device_id: DEVICE_ID })
+          this.emit('ready', { device_id: deviceId() })
         return true
       }
     },
@@ -425,6 +426,93 @@ describe('rung 2 — cold start (the defect this step fixes)', () => {
       ok: false,
       reason: 'transient',
     })
+  })
+})
+
+describe('rung 2 — a device Spotify dropped after it worked', () => {
+  /** Rung 1 never finds a device; rung 2 plays only on ids Spotify still knows. */
+  function installDevices(known: Set<string>): void {
+    install({ playNoDevice: () => json({}, 404) })
+    const base = fetch
+    vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
+      const id = new URL(url).searchParams.get('device_id')
+      if (id === null && !(init?.method === 'PUT' && url === 'https://api.spotify.com/v1/me/player'))
+        return base(url, init)
+      calls.push({ url, init })
+      const target = id ?? (JSON.parse(String(init?.body)) as { device_ids: string[] }).device_ids[0]
+      return json({}, known.has(target) ? 204 : 404)
+    }))
+  }
+  const PLAY = { kind: 'uris', uris: ['spotify:track:a'] } as const
+  const playIt = () => play({ ...PLAY, uris: [...PLAY.uris] })
+
+  it('connects again once on a 404 for the old id, instead of blaming the track', async () => {
+    const known = new Set([DEVICE_ID])
+    installDevices(known)
+    let id = DEVICE_ID
+    fakeSdk({ deviceId: () => id })
+    await playIt()
+    known.clear()
+    id = 'device-new'
+    known.add(id)
+
+    await expect(playIt()).resolves.toMatchObject({ ok: true, rung: 'in-page' })
+    expect(players).toHaveLength(2)
+    // The old player must not return as a second 'Buckit' device.
+    expect(players[0].disconnected).toBe(true)
+  })
+
+  it('gives up after that one reconnect, still without blaming the track', async () => {
+    const known = new Set([DEVICE_ID])
+    installDevices(known)
+    fakeSdk()
+    await playIt()
+    known.clear()
+
+    const r = await playIt()
+    expect(r).toMatchObject({ ok: false, reason: 'transient' })
+    expect(r.message).toContain('재생기를 시작하지 못했어요')
+    expect(players).toHaveLength(2)
+  })
+
+  it('picking "이 브라우저" reconnects the same way', async () => {
+    const known = new Set([DEVICE_ID])
+    installDevices(known)
+    let id = DEVICE_ID
+    fakeSdk({ deviceId: () => id })
+    await playIt()
+    known.clear()
+    id = 'device-new'
+    known.add(id)
+
+    await expect(transferPlayback('', { raiseInPageFirst: true })).resolves.toEqual({ ok: true })
+    expect(players).toHaveLength(2)
+  })
+
+  it('a not_ready device is not asked again; a new one is raised', async () => {
+    installDevices(new Set([DEVICE_ID]))
+    fakeSdk()
+    await playIt()
+    players[0].emit('not_ready', { device_id: DEVICE_ID })
+    calls = []
+
+    await expect(playIt()).resolves.toMatchObject({ ok: true })
+    expect(players).toHaveLength(2)
+    expect(playCalls()).toHaveLength(2)
+  })
+
+  it('a player that comes back under a new id is used as it is', async () => {
+    const known = new Set([DEVICE_ID])
+    installDevices(known)
+    fakeSdk()
+    await playIt()
+    known.clear()
+    known.add('device-back')
+    players[0].emit('not_ready', { device_id: DEVICE_ID })
+    players[0].emit('ready', { device_id: 'device-back' })
+
+    await expect(playIt()).resolves.toMatchObject({ ok: true, rung: 'in-page' })
+    expect(players).toHaveLength(1)
   })
 })
 

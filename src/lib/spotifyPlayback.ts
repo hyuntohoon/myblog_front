@@ -376,6 +376,9 @@ function notifyPlaybackChanged(): void {
 async function ensureConnectedDevice(token: string): Promise<string> {
   if (deviceId)
     return deviceId
+  // A player whose device was lost must not come back beside the new one.
+  player?.disconnect()
+  player = null
   const startedAt = Date.now()
   const Spotify = await withDeadline(ensureSdk(), READY_TIMEOUT_MS)
   return new Promise<string>((resolve, reject) => {
@@ -408,13 +411,23 @@ async function ensureConnectedDevice(token: string): Promise<string> {
     }
     timer = setTimeout(() => fail('ready_timeout'), Math.max(0, READY_TIMEOUT_MS - (Date.now() - startedAt)))
     p.addListener('ready', ({ device_id }) => {
-      if (!device_id || settled)
+      if (!device_id)
         return
+      if (settled) {
+        // The SDK reconnected by itself, possibly under a new id.
+        if (player === p)
+          deviceId = device_id
+        return
+      }
       settled = true
       clearTimeout(timer)
       player = p
       deviceId = device_id
       resolve(device_id)
+    })
+    p.addListener('not_ready', () => {
+      if (player === p)
+        deviceId = null
     })
     p.addListener('initialization_error', () => fail('init_error'))
     p.addListener('authentication_error', () => fail('auth_error'))
@@ -791,27 +804,37 @@ export async function play(intent: PlayIntent, opts: PlayOptions = {}): Promise<
   if (!tok.ok)
     return { ok: false, reason: 'token', status: tok.status, httpStatus: tok.httpStatus, message: messageFor(tok.status) }
 
-  let device: string
-  try {
-    device = await ensureConnectedDevice(tok.token)
-  }
-  catch (e) {
-    // Only account_error (the SDK requires Premium) means "you cannot do this" —
-    // rung 3. auth_error / init_error / a failed SDK script load / no `ready` in
-    // time are transient, so a Premium listener on a flaky network is never wrongly
-    // told to upgrade.
-    const reason = e instanceof Error ? e.message : ''
-    if (reason === 'account_error')
-      return { ok: false, reason: 'no-capability', message: messageFor('unsupported') }
-    return { ok: false, reason: 'transient', message: inPageFailureMessage(reason) }
-  }
-
+  // Twice only when a device that worked before is gone (404): that is the device
+  // lost, not the track refused, so connect again once.
   let res: Response
-  try {
-    res = await putPlay(tok.token, body, device)
-  }
-  catch {
-    return { ok: false, reason: 'transient', message: messageFor('error') }
+  let reconnected = false
+  for (;;) {
+    const cached = deviceId !== null
+    let device: string
+    try {
+      device = await ensureConnectedDevice(tok.token)
+    }
+    catch (e) {
+      // Only account_error (the SDK requires Premium) means "you cannot do this" —
+      // rung 3. auth_error / init_error / a failed SDK script load / no `ready` in
+      // time are transient, so a Premium listener on a flaky network is never wrongly
+      // told to upgrade.
+      const reason = e instanceof Error ? e.message : ''
+      if (reason === 'account_error')
+        return { ok: false, reason: 'no-capability', message: messageFor('unsupported') }
+      return { ok: false, reason: 'transient', message: inPageFailureMessage(reason) }
+    }
+
+    try {
+      res = await putPlay(tok.token, body, device)
+    }
+    catch {
+      return { ok: false, reason: 'transient', message: messageFor('error') }
+    }
+    if (res.status !== 404 || !cached || reconnected)
+      break
+    deviceId = null
+    reconnected = true
   }
   if (res.ok) {
     activeRung = 'in-page'
@@ -819,6 +842,8 @@ export async function play(intent: PlayIntent, opts: PlayOptions = {}): Promise<
     notifyPlaybackChanged()
     return { ok: true, rung: 'in-page', degraded: true, message: IN_PAGE_MESSAGE }
   }
+  if (res.status === 404 && reconnected)
+    return { ok: false, reason: 'transient', message: inPageFailureMessage('') }
   // 403/404 here is a restriction or a market-unavailable item — never a false 'started'.
   if (res.status === 403 || res.status === 404)
     return { ok: false, reason: 'unavailable', message: '이 트랙은 현재 계정/지역에서 재생할 수 없어요.' }
@@ -1156,6 +1181,7 @@ export async function transferPlayback(targetDeviceId: string, opts?: { raiseInP
     return { ok: false, reason: 'token' }
 
   let id = targetDeviceId
+  const cached = deviceId !== null
   if (opts?.raiseInPageFirst) {
     try {
       id = await ensureConnectedDevice(first.token)
@@ -1193,6 +1219,11 @@ export async function transferPlayback(targetDeviceId: string, opts?: { raiseInP
     }
     if (res.status === 403)
       return { ok: false, reason: 'no-capability' }
+    // The lost device again (see `play`): drop it and raise a new one, once.
+    if (res.status === 404 && opts?.raiseInPageFirst && cached) {
+      deviceId = null
+      return transferPlayback(targetDeviceId, opts)
+    }
     return { ok: false, reason: 'transient' }
   }
   return { ok: false, reason: 'transient' }
