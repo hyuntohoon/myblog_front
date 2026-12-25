@@ -2736,7 +2736,10 @@ ids.push(a.albumId)
       // next reorder in this bucket once the temp id promotes to its real one.
       if (payload.some(b => b.item_ids.some(id => id.startsWith('temp:'))))
         return
-      api.reorderItems(payload).catch(() => void refresh())
+      api.reorderItems(payload).catch((e) => {
+        setFlash(e instanceof api.DuplicateItemError ? '이미 그 버킷에 있어요' : '옮긴 내용을 저장하지 못했어요')
+        void refresh()
+      })
     },
     moveBucketInto(bucketId, targetId) {
       endDrag()

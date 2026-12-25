@@ -369,6 +369,37 @@ describe('bucketBoard optimistic album copy', () => {
 	})
 })
 
+describe('bucketBoard refused move', () => {
+	async function moveToB(failure: Error) {
+		const a = bucket('bucket-a', 'A')
+		a.albums = [album('item-1')]
+		const initial = [a, bucket('bucket-b', 'B')]
+		vi.mocked(api.reorderItems).mockRejectedValue(failure)
+		vi.mocked(api.listBuckets).mockResolvedValue(structuredClone(initial))
+		bucketStore.setTree(initial)
+		render(<BucketBoard isOwner onOpen={vi.fn()} reviews={[]} />)
+		openBucket('A')
+		fireEvent.click(within(bucketRegion('A')).getByRole('button', { name: '앨범 동작' }))
+		fireEvent.click(within(screen.getByRole('dialog', { name: ALBUM_TITLE })).getByRole('button', { name: '다른 버킷으로 이동' }))
+		fireEvent.click(within(screen.getByRole('dialog', { name: '다른 버킷으로 이동' })).getByRole('button', { name: 'B' }))
+		expect(storedBucket('bucket-b').albums).toHaveLength(1)
+		// The refresh puts the album back where the server still has it.
+		await waitFor(() => expect(storedBucket('bucket-a').albums).toHaveLength(1))
+		expect(storedBucket('bucket-b').albums).toHaveLength(0)
+	}
+
+	it('says the album is already there on a 409', async () => {
+		await moveToB(new api.DuplicateItemError('HTTP 409'))
+		expect(screen.getByText('이미 그 버킷에 있어요')).toBeInTheDocument()
+	})
+
+	it('says the move was not saved on any other failure', async () => {
+		await moveToB(new Error('HTTP 500'))
+		expect(screen.getByText('옮긴 내용을 저장하지 못했어요')).toBeInTheDocument()
+		expect(screen.queryByText('이미 그 버킷에 있어요')).toBeNull()
+	})
+})
+
 describe('bucketBoard inline disclosure ownership', () => {
 	it('starts closed, keeps siblings independently open, and never writes bucket URL/history state', async () => {
 		bucketStore.setTree([bucket('bucket-a', 'A'), bucket('bucket-b', 'B')])

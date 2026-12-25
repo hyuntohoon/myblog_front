@@ -621,6 +621,9 @@ export async function deleteBucketItem(bucketId: string, itemId: string): Promis
   await expectNoContent(res)
 }
 
+/** A move the target bucket refused because it already holds that member (409). */
+export class DuplicateItemError extends Error {}
+
 /**
  * PUT /api/buckets/reorder — bulk item reassignment. Used to move an album
  * between buckets: list both affected buckets with their new item_ids order
@@ -631,6 +634,8 @@ export async function reorderItems(buckets: { id: string, item_ids: string[] }[]
     method: 'PUT',
     body: JSON.stringify({ buckets }),
   })
+  if (res && res.status === 409)
+    throw new DuplicateItemError('HTTP 409')
   await expectNoContent(res)
 }
 
