@@ -12,11 +12,28 @@ import { BucketAlbumCardAdapter, BucketBoard } from './BucketBoard'
 vi.mock('@lib/buckets', async importOriginal => ({
 	...(await importOriginal<typeof import('@lib/buckets')>()),
 	listBuckets: vi.fn(),
+	addBucketArtist: vi.fn(),
 	addBucketItem: vi.fn(),
 	createBucket: vi.fn(),
 	deleteBucket: vi.fn(),
 	moveBucket: vi.fn(),
 	reorderItems: vi.fn(),
+	setBucketColor: vi.fn(),
+}))
+
+// The add modals' search: one album and one artist hit, no network.
+vi.mock('@lib/useMusicSearch', () => ({
+	useMusicSearch: () => ({
+		query: '',
+		status: '',
+		loading: false,
+		loadingMore: null,
+		syncRequested: false,
+		spotifyCooldown: false,
+		hasMore: { album: 0, artist: 0, track: 0 },
+		albums: [{ kind: 'album', id: 'found-album', title: 'Found album', artist: null, cover: null, year: null, spotifyId: null, source: 'db' }],
+		artists: [{ kind: 'artist', id: 'found-artist', name: 'Found artist', cover: null, spotifyId: null, source: 'db' }],
+	}),
 }))
 
 vi.mock('../album/reviews.api', () => ({
@@ -143,6 +160,7 @@ beforeEach(() => {
 	vi.mocked(api.deleteBucket).mockResolvedValue()
 	vi.mocked(api.moveBucket).mockResolvedValue([])
 	vi.mocked(api.reorderItems).mockResolvedValue()
+	vi.mocked(api.setBucketColor).mockResolvedValue()
 	vi.mocked(spotifyApi.listRecentlyListened).mockResolvedValue({
 		items: [{
 			album_id: ALBUM_ID,
@@ -366,6 +384,82 @@ describe('bucketBoard optimistic album copy', () => {
 		expect(allItems(bucketStore.getTree()).some(a => a.itemId.startsWith('temp:'))).toBe(false)
 		expect(within(bucketRegion('B')).getByTitle(TILE_TITLE)).toBeInTheDocument()
 		expect(within(bucketRegion('A')).queryByTitle(TILE_TITLE)).not.toBeInTheDocument()
+	})
+})
+
+describe('bucketBoard refused move', () => {
+	async function moveToB(failure: Error) {
+		const a = bucket('bucket-a', 'A')
+		a.albums = [album('item-1')]
+		const initial = [a, bucket('bucket-b', 'B')]
+		vi.mocked(api.reorderItems).mockRejectedValue(failure)
+		vi.mocked(api.listBuckets).mockResolvedValue(structuredClone(initial))
+		bucketStore.setTree(initial)
+		render(<BucketBoard isOwner onOpen={vi.fn()} reviews={[]} />)
+		openBucket('A')
+		fireEvent.click(within(bucketRegion('A')).getByRole('button', { name: '앨범 동작' }))
+		fireEvent.click(within(screen.getByRole('dialog', { name: ALBUM_TITLE })).getByRole('button', { name: '다른 버킷으로 이동' }))
+		fireEvent.click(within(screen.getByRole('dialog', { name: '다른 버킷으로 이동' })).getByRole('button', { name: 'B' }))
+		expect(storedBucket('bucket-b').albums).toHaveLength(1)
+		// The refresh puts the album back where the server still has it.
+		await waitFor(() => expect(storedBucket('bucket-a').albums).toHaveLength(1))
+		expect(storedBucket('bucket-b').albums).toHaveLength(0)
+	}
+
+	it('says the album is already there on a 409', async () => {
+		await moveToB(new api.DuplicateItemError('HTTP 409'))
+		expect(screen.getByText('이미 그 버킷에 있어요')).toBeInTheDocument()
+	})
+
+	it('says the move was not saved on any other failure', async () => {
+		await moveToB(new Error('HTTP 500'))
+		expect(screen.getByText('옮긴 내용을 저장하지 못했어요')).toBeInTheDocument()
+		expect(screen.queryByText('이미 그 버킷에 있어요')).toBeNull()
+	})
+})
+
+describe('bucketBoard add from a modal', () => {
+	const cases = [
+		{ type: 'general', addTitle: '앨범 추가', hit: /Found album/, add: () => vi.mocked(api.addBucketItem) },
+		{ type: 'artist', addTitle: '아티스트 추가', hit: /Found artist/, add: () => vi.mocked(api.addBucketArtist) },
+	]
+
+	// Closes the modal while its add is still in flight, leaving the board usable.
+	async function startAdd({ type, addTitle, hit, add }: typeof cases[number]) {
+		const pending = deferred<AddItemOutcome>()
+		add().mockReturnValue(pending.promise)
+		const target = bucket('bucket-a', 'A')
+		target.type = type
+		bucketStore.setTree([target])
+		render(<BucketBoard isOwner onOpen={vi.fn()} reviews={[]} />)
+		openBucket('A')
+		fireEvent.click(within(bucketRegion('A')).getByTitle(addTitle))
+		fireEvent.click(screen.getByRole('button', { name: hit }))
+		await waitFor(() => expect(add()).toHaveBeenCalledTimes(1))
+		fireEvent.click(screen.getByRole('button', { name: '닫기' }))
+		return async () => act(async () => {
+			pending.resolve({ item: album('added-1'), conflict: false })
+			await pending.promise
+		})
+	}
+
+	it.each(cases)('keeps a change made during a $type add', async (c) => {
+		const finishAdd = await startAdd(c)
+		fireEvent.click(within(bucketRegion('A')).getByTitle('버킷 색상'))
+		fireEvent.click(screen.getByRole('button', { name: '버킷 색상 레드' }))
+		expect(storedBucket('bucket-a').color).toBe('#c8332b')
+
+		await finishAdd()
+		expect(storedBucket('bucket-a').albums.map(a => a.itemId)).toEqual(['added-1'])
+		expect(storedBucket('bucket-a').color).toBe('#c8332b')
+	})
+
+	it.each(cases)('does not show a $type add twice when a refresh already brought it', async (c) => {
+		const finishAdd = await startAdd(c)
+		act(() => bucketStore.setTree([{ ...storedBucket('bucket-a'), albums: [album('added-1')] }]))
+
+		await finishAdd()
+		expect(storedBucket('bucket-a').albums.map(a => a.itemId)).toEqual(['added-1'])
 	})
 })
 

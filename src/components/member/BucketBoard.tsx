@@ -2736,7 +2736,10 @@ ids.push(a.albumId)
       // next reorder in this bucket once the temp id promotes to its real one.
       if (payload.some(b => b.item_ids.some(id => id.startsWith('temp:'))))
         return
-      api.reorderItems(payload).catch(() => void refresh())
+      api.reorderItems(payload).catch((e) => {
+        setFlash(e instanceof api.DuplicateItemError ? '이미 그 버킷에 있어요' : '옮긴 내용을 저장하지 못했어요')
+        void refresh()
+      })
     },
     moveBucketInto(bucketId, targetId) {
       endDrag()
@@ -3077,6 +3080,21 @@ ids.push(a.albumId)
     )
   }
 
+  // Append the row an add returned to the LATEST tree: the modal can be closed and
+  // the board edited while the add is in flight. A refresh in between may already
+  // have brought the row.
+  function appendAdded(bucketId: string, item: BoardAlbum) {
+    setTree((prev) => {
+      if (prev == null)
+        return prev
+      const t = clone(prev)
+      const dst = findBucket(t, bucketId)
+      if (dst && !dst.albums.some(a => a.itemId === item.itemId))
+        dst.albums.push(item)
+      return t
+    })
+  }
+
   async function onAddAlbum(album: { id: string, title: string }): Promise<AddOutcome> {
     if (!addingTo)
       return { status: 'error', message: '버킷을 찾을 수 없습니다' }
@@ -3084,11 +3102,8 @@ ids.push(a.albumId)
       const { item, conflict } = await api.addBucketItem(addingTo.id, album.id)
       if (conflict)
         return { status: 'conflict' }
-      if (item && tree != null) {
-        const t = clone(tree)
-        findBucket(t, addingTo.id)?.albums.push(item)
-        setTree(t)
-      }
+      if (item)
+        appendAdded(addingTo.id, item)
       return { status: 'added', alreadyReviewed: item?.alreadyReviewed ?? false }
     }
     catch {
@@ -3106,11 +3121,8 @@ ids.push(a.albumId)
       const { item, conflict } = await api.addBucketArtist(addingTo.id, artist.id)
       if (conflict)
         return { status: 'conflict' }
-      if (item && tree != null) {
-        const t = clone(tree)
-        findBucket(t, addingTo.id)?.albums.push(item)
-        setTree(t)
-      }
+      if (item)
+        appendAdded(addingTo.id, item)
       return { status: 'added', alreadyReviewed: false }
     }
     catch {
@@ -3200,7 +3212,7 @@ ids.push(a.albumId)
         >
           <div style={{ display: 'flex', alignItems: 'center', gap: 9, padding: '12px 14px', borderBottom: '1px solid var(--color-border-soft)' }}>
             <span className="serif" style={{ fontSize: 16, fontWeight: 500, whiteSpace: 'nowrap' }}>최근 들은 앨범</span>
-            <span className="meta" style={{ color: 'var(--color-spotify)' }}>SPOTIFY 연동</span>
+            <span className="meta" style={{ color: 'color-mix(in srgb, var(--color-spotify) 45%, var(--color-text))' }}>SPOTIFY 연동</span>
           </div>
           <div style={{ display: 'flex', gap: 14, padding: 14, overflowX: 'auto', alignItems: 'flex-start' }}>
             {recent.map(a => (
@@ -3273,7 +3285,7 @@ ids.push(a.albumId)
           {isOwner && (
           <section className="bb-spotify-library-section" aria-label="Spotify 라이브러리">
             <div className="bb-inline-section-head">
-              <span className="meta" style={{ color: 'var(--color-spotify)' }}>Spotify 라이브러리</span>
+              <span className="meta" style={{ color: 'color-mix(in srgb, var(--color-spotify) 45%, var(--color-text))' }}>Spotify 라이브러리</span>
               {/* Syncs by itself on every entry (FEAT-spotify-library-autosync); the
                   button stays as a manual retry and shows the in-flight state. */}
               <button type="button" className="chip" disabled={syncing} onClick={() => void runLibrarySync()}>

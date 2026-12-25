@@ -745,7 +745,7 @@ export default function MemberProfile({ handle, displayName, avatarUrl }: { hand
 				<nav
 					ref={tabNavRef}
 					className="mono lf-tab-nav"
-					style={{ display: 'flex', gap: 2, borderBottom: '1px solid var(--color-text)', marginTop: 26, overflowX: 'auto', ['--fade-l' as any]: tabFade.l ? `${TAB_FADE_PX}px` : '0px', ['--fade-r' as any]: tabFade.r ? `${TAB_FADE_PX}px` : '0px' }}
+					style={{ display: 'flex', gap: 2, borderBottom: '1px solid var(--color-text)', marginTop: 26, overflowX: 'auto', overflowY: 'hidden', ['--fade-l' as any]: tabFade.l ? `${TAB_FADE_PX}px` : '0px', ['--fade-r' as any]: tabFade.r ? `${TAB_FADE_PX}px` : '0px' }}
 					data-fade-l={tabFade.l || undefined}
 					data-fade-r={tabFade.r || undefined}
 					aria-label="내 대시보드"

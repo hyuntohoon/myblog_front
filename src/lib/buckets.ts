@@ -621,6 +621,9 @@ export async function deleteBucketItem(bucketId: string, itemId: string): Promis
   await expectNoContent(res)
 }
 
+/** A move the target bucket refused because it already holds that item. */
+export class DuplicateItemError extends Error {}
+
 /**
  * PUT /api/buckets/reorder — bulk item reassignment. Used to move an album
  * between buckets: list both affected buckets with their new item_ids order
@@ -631,6 +634,9 @@ export async function reorderItems(buckets: { id: string, item_ids: string[] }[]
     method: 'PUT',
     body: JSON.stringify({ buckets }),
   })
+  // A system bucket refuses with 409 too; only this detail means a duplicate.
+  if (res && res.status === 409 && (await res.clone().json().catch(() => null))?.detail === 'Item already in this bucket')
+    throw new DuplicateItemError('HTTP 409')
   await expectNoContent(res)
 }
 
