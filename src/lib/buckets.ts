@@ -621,7 +621,7 @@ export async function deleteBucketItem(bucketId: string, itemId: string): Promis
   await expectNoContent(res)
 }
 
-/** A move the target bucket refused because it already holds that member (409). */
+/** A move the target bucket refused because it already holds that item. */
 export class DuplicateItemError extends Error {}
 
 /**
@@ -634,7 +634,8 @@ export async function reorderItems(buckets: { id: string, item_ids: string[] }[]
     method: 'PUT',
     body: JSON.stringify({ buckets }),
   })
-  if (res && res.status === 409)
+  // A system bucket refuses with 409 too; only this detail means a duplicate.
+  if (res && res.status === 409 && (await res.clone().json().catch(() => null))?.detail === 'Item already in this bucket')
     throw new DuplicateItemError('HTTP 409')
   await expectNoContent(res)
 }

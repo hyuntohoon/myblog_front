@@ -50,8 +50,13 @@ describe('reorderItems', () => {
   beforeEach(() => vi.mocked(apiFetch).mockReset())
 
   it('reports a 409 as a duplicate', async () => {
-    vi.mocked(apiFetch).mockResolvedValue(new Response(null, { status: 409 }))
+    vi.mocked(apiFetch).mockResolvedValue(new Response(JSON.stringify({ detail: 'Item already in this bucket' }), { status: 409 }))
     await expect(reorderItems([])).rejects.toBeInstanceOf(DuplicateItemError)
+  })
+
+  it('does not call a system bucket\'s 409 a duplicate', async () => {
+    vi.mocked(apiFetch).mockResolvedValue(new Response(JSON.stringify({ detail: 'System bucket' }), { status: 409 }))
+    await expect(reorderItems([])).rejects.not.toBeInstanceOf(DuplicateItemError)
   })
 
   it('does not call any other failure a duplicate', async () => {
