@@ -7,9 +7,10 @@
 // entirely on the tracked-artists contract that already exists.
 //
 // Signed-out readers still see the control — hiding it hides the feature from
-// exactly the people who have not found it yet — but it takes them to login
-// with returnTo captured, rather than pretending to work.
+// exactly the people who have not found it yet — but it opens the same
+// login-intent sheet as ＋ and 평가, and returns here after login.
 import { useEffect, useState } from 'react'
+import { LoginIntentSheet } from '@components/auth/LoginIntentSheet'
 import { goLogin, isLoggedIn } from '@lib/auth'
 import { listTrackedArtists, trackArtist, untrackArtist } from '@lib/trackedArtists'
 
@@ -19,6 +20,7 @@ export default function TrackArtistButton({ artistId, name }: { artistId: string
 	const [state, setState] = useState<State>(() => (isLoggedIn() ? 'loading' : 'anon'))
 	const [busy, setBusy] = useState(false)
 	const [note, setNote] = useState('')
+	const [loginOpen, setLoginOpen] = useState(false)
 
 	useEffect(() => {
 		if (!isLoggedIn())
@@ -40,9 +42,19 @@ export default function TrackArtistButton({ artistId, name }: { artistId: string
 
 	if (state === 'anon') {
 		return (
-			<button type="button" className="art-track mono" onClick={() => void goLogin(true)}>
-				레이더에 추가
-			</button>
+			<>
+				<button type="button" className="art-track mono" onClick={() => setLoginOpen(true)}>
+					레이더에 추가
+				</button>
+				<LoginIntentSheet
+					open={loginOpen}
+					heading="로그인하고 레이더에 추가"
+					onChoose={idp => void goLogin(false, idp)}
+					onClose={() => setLoginOpen(false)}
+				>
+					발매 레이더는 회원 기능이에요. 로그인하면 이 아티스트 페이지로 돌아와 레이더에 추가할 수 있어요.
+				</LoginIntentSheet>
+			</>
 		)
 	}
 

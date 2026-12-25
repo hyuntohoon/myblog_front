@@ -39,12 +39,15 @@ afterEach(() => {
 })
 
 describe('track-artist button', () => {
-	it('sends a signed-out reader to login instead of pretending to work', () => {
+	it('says why before sending a signed-out reader to login', () => {
 		auth.isLoggedIn.mockReturnValue(false)
 		renderButton()
 
 		fireEvent.click(screen.getByRole('button', { name: '레이더에 추가' }))
-		expect(auth.goLogin).toHaveBeenCalled()
+		expect(screen.getByRole('dialog', { name: '로그인하고 레이더에 추가' })).toBeInTheDocument()
+		expect(auth.goLogin).not.toHaveBeenCalled()
+		fireEvent.click(screen.getByRole('button', { name: '카카오로 계속하기' }))
+		expect(auth.goLogin).toHaveBeenCalledWith(false, 'Kakao')
 		expect(api.trackArtist).not.toHaveBeenCalled()
 	})
 
