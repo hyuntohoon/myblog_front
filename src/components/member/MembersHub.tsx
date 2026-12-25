@@ -18,6 +18,7 @@ import type { MemberSummary } from '../album/reviews.api'
 import { useEffect, useState } from 'react'
 import { goLogin, isLoggedIn } from '@lib/auth'
 import { isPlaceholderIdentity } from '@lib/member'
+import { replacePageUrl } from '@lib/pageHistory'
 import { fetchMembers } from '../album/reviews.api'
 import { getMe } from './me.api'
 import MemberProfile from './MemberProfile'
@@ -129,7 +130,7 @@ export default function MembersHub() {
 			const url = new URL(window.location.href)
 			url.searchParams.delete('me')
 			url.searchParams.set('u', me.handle)
-			window.history.replaceState(null, '', url)
+			replacePageUrl(url)
 			setView({ kind: 'profile', handle: me.handle })
 		})
 	}, [attempt])

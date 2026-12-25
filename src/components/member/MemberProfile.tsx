@@ -21,6 +21,7 @@ import { ENT_ALBUM_STATE_CHANGED, notifyAlbumStateChanged, openAlbum } from '@li
 import type { AlbumStateChangedDetail } from '@lib/entityEvents'
 import { artistHref } from '@lib/entityLinks'
 import { isPlaceholderIdentity, OWNER_HANDLE } from '@lib/member'
+import { replacePageUrl } from '@lib/pageHistory'
 import { RATING_SORTS, sortRatings } from '@lib/ratingStats'
 import HalfStarInput from '../album/HalfStarInput'
 import { cancelRerating, fetchMyReratings, startRerating } from '../album/reratings.api'
@@ -674,7 +675,7 @@ export default function MemberProfile({ handle, displayName, avatarUrl }: { hand
 			else
 				url.searchParams.set('tab', id)
 			url.hash = ''
-			window.history.replaceState(null, '', url)
+			replacePageUrl(url)
 		}
 		catch { /* ignore */ }
 	}

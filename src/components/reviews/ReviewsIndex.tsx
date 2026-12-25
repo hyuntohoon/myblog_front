@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import type { CSSProperties } from 'react'
 import { openAlbum, reviewHref } from '@lib/entityLinks'
+import { pushPageUrl, replacePageUrl, usePagePop } from '@lib/pageHistory'
 import { allTags, allYears, selectFeatured } from '@lib/reviews'
 import type { ReviewCard } from '@lib/reviews'
 import { CoverImage } from '@components/shared/CoverImage'
@@ -138,10 +139,7 @@ export default function ReviewsIndex({
     setVisible(PAGE)
   }, [])
 
-  useEffect(() => {
-    window.addEventListener('popstate', syncFromUrl)
-    return () => window.removeEventListener('popstate', syncFromUrl)
-  }, [syncFromUrl])
+  usePagePop(syncFromUrl)
 
   // Commit a filter change: update state, reset the load-more cursor, mirror to
   // the URL. `replace` (used for live search typing) avoids flooding history.
@@ -151,9 +149,9 @@ export default function ReviewsIndex({
     const qs = buildQuery(next)
     const url = qs ? `?${qs}` : window.location.pathname
     if (replace)
-      window.history.replaceState(null, '', url)
+      replacePageUrl(url)
     else
-      window.history.pushState(null, '', url)
+      pushPageUrl(url)
   }
 
   // View is a display preference, not a filter — don't reset the load-more cursor.
@@ -161,7 +159,7 @@ export default function ReviewsIndex({
     const next = { ...filters, view }
     setFilters(next)
     const qs = buildQuery(next)
-    window.history.replaceState(null, '', qs ? `?${qs}` : window.location.pathname)
+    replacePageUrl(qs ? `?${qs}` : window.location.pathname)
   }
 
   const tags = useMemo(() => allTags(reviews), [reviews])

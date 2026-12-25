@@ -24,6 +24,7 @@ import type { LyricsOpenTarget, NpStyle } from './NowPlaying'
 import type { LyricsSheetMeta } from './lyrics/LyricsSheet'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { OWNER_HANDLE } from '@lib/member'
+import { replacePageUrl } from '@lib/pageHistory'
 import { AlbumDetail } from './AlbumDetail'
 import { BucketBoard } from './BucketBoard'
 import { DENSITY_KEY, DENSITY_OPTS, NP_STYLE_KEY, NP_STYLE_OPTS, readPref, TabPanel } from './dashboardShared'
@@ -180,7 +181,7 @@ export default function SelfDashboard({ handle, publicReviews, tab, onSelectTab 
 		try {
 			const url = new URL(window.location.href)
 			url.searchParams.delete('lyrics')
-			window.history.replaceState(null, '', url)
+			replacePageUrl(url)
 		}
 		catch { /* ignore */ }
 	}
