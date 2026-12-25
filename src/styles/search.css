@@ -281,7 +281,7 @@ button.gs-trk:hover .gs-trk-title { color: var(--color-accent); }
 /* ════ header search field + instant dropdown ════════════════════ */
 /* Compact by default; expands on focus so the input lines up with its (wider)
    dropdown — the two used to mismatch (300px input vs 440px right-anchored drop). */
-.gs-search { position: relative; width: clamp(150px, 22vw, 300px); transition: width .18s cubic-bezier(.2, .7, .2, 1); }
+.gs-search { position: relative; width: clamp(150px, 22vw, 320px); transition: width .18s cubic-bezier(.2, .7, .2, 1); }
 .gs-search:focus-within { width: clamp(320px, 34vw, 420px); }
 .gs-field {
 	display: flex;
