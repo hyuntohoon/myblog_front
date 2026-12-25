@@ -83,8 +83,9 @@ export const RELEASE_BASE_CSS = `
 .rcal-day .d-num{font-size:44px;font-weight:400;line-height:.9;letter-spacing:-.02em;color:var(--color-text)}
 .rcal-day .d-dow{font-size:10px;letter-spacing:.14em;color:var(--color-faded);margin-top:7px;text-transform:uppercase}
 .rcal-wrap .fri{color:var(--color-accent)}
-.rcal-day.past{opacity:.45}
-.rcal-day.past .d-num{font-style:normal}
+.rcal-day.past .d-num{font-style:normal;color:var(--color-faded)}
+.rcal-day.past .ev-title{color:var(--color-subtle)}
+.rcal-day.past :is(.ev-artist,.confirmed,.fri),.rcal-day.past .tag.album{color:var(--color-faded)}
 .rcal-ev{padding:7px 0;display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px}
 .rcal-ev + .rcal-ev{border-top:1px dotted var(--color-border-soft)}
 .rcal-ev .ev-title{font-size:18px;font-weight:500;line-height:1.25;color:var(--color-text)}
@@ -110,8 +111,8 @@ export const RELEASE_BASE_CSS = `
 .rcal-cell{position:relative;min-height:74px;padding:8px 9px;border-right:1px solid var(--color-border-soft);border-bottom:1px solid var(--color-border-soft);display:flex;flex-direction:column;align-items:flex-start;gap:6px;background:none;border-top:0;border-left:0;text-align:left}
 .rcal-cell .c-num{font-size:15px;font-weight:400;line-height:1;color:var(--color-text)}
 .rcal-cell.blank .c-num{visibility:hidden}
-.rcal-cell.past{opacity:.45}
-.rcal-cell.past .c-num{font-style:normal}
+.rcal-cell.past .c-num{font-style:normal;color:var(--color-faded)}
+.rcal-cell.past .c-dot{background:var(--color-faded)}
 button.rcal-cell{cursor:pointer;transition:background-color .15s}
 button.rcal-cell:hover{background:var(--color-paper)}
 button.rcal-cell[aria-pressed=true]{background:var(--color-paper)}
