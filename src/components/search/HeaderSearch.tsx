@@ -10,6 +10,7 @@ import type { ReviewHit } from '@lib/reviewIndex'
 import type { AlbumHit, TrackHit } from '@lib/useMusicSearch'
 import { filterReviews, loadReviews } from '@lib/reviewIndex'
 import { useMusicSearch } from '@lib/useMusicSearch'
+import { isApplePlatform } from '@lib/platform'
 import { artistHref, openAlbum, openTrackAlbum, reviewHref } from '@lib/entityLinks'
 import { ResultRow } from './atoms'
 
@@ -74,6 +75,11 @@ export default function HeaderSearch() {
 		document.addEventListener('astro:after-swap', onSwap)
 		return () => document.removeEventListener('astro:after-swap', onSwap)
 	}, [])
+
+	// The hint names the key this keyboard has. Set after mount: the static HTML
+	// is one file for every platform.
+	const [apple, setApple] = useState(false)
+	useEffect(() => setApple(isApplePlatform()), [])
 
 	// ⌘K / Ctrl+K focuses the field (the single global owner, post-Pagefind)
 	useEffect(() => {
@@ -299,7 +305,7 @@ export default function HeaderSearch() {
 							✕
 						</button>
 					) :
-					<kbd className="gs-kbd mono">⌘K</kbd>}
+					<kbd className="gs-kbd mono">{apple ? '⌘K' : 'Ctrl K'}</kbd>}
 			</label>
 			{mobOpen && (
 				<button

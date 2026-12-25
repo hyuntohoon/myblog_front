@@ -44,7 +44,10 @@
 	/* Typography */
 	--font-sans:  var(--font-plex-sans);
 	--font-serif: 'Newsreader', 'Noto Serif KR', 'Noto Serif KR Fallback', 'Noto Serif KR Fallback Android', Georgia, serif;
-	--font-mono:  'IBM Plex Mono', ui-monospace, monospace;
+	/* IBM Plex Mono has no Hangul, and on Windows the generic `monospace` draws it
+	   in GulimChe hairlines. Name a Korean sans per OS (macOS, Windows, Android)
+	   after the Latin fallbacks and before the generic. */
+	--font-mono:  'IBM Plex Mono', ui-monospace, Menlo, Consolas, 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', 'Noto Sans CJK KR', monospace;
 
 	/* Light — warm cream editorial palette (Lowfreq-inspired) */
 	--color-bg:        #f5f3ee;
@@ -52,7 +55,7 @@
 	--color-text:      #1a1a1a;
 	--color-highlight: #000000;
 	--color-subtle:    #5a5651;
-	--color-faded:     #6e6960;  /* a11y: AA 4.5:1 on light bg (was #918a80, 3.08) */
+	--color-faded:     #69645b;  /* a11y: AA 4.5:1 on light bg (5.30) and paper (4.76) */
 	--color-border:    rgba(26, 26, 26, 0.18);
 	--color-border-soft: rgba(26, 26, 26, 0.10);
 	--color-accent:    #c8332b;
@@ -158,6 +161,23 @@
 	--leading-snug:    1.2;   /* card titles */
 	--leading-normal:  1.5;   /* body copy */
 	--leading-relaxed: 1.6;   /* reading prose */
+}
+
+/* ─── Accent choices (footer picker) ───
+   lib/accent.ts points --color-accent at one of these, so a choice changes with
+   the theme. Dark values sit at the default dark accent's contrast (4.8:1 on bg,
+   3.8:1 under white --on-accent text). */
+:root {
+	--accent-red:    #c8332b;
+	--accent-blue:   #1f3fa8;
+	--accent-green:  #1f7a4a;
+	--accent-purple: #7746e0;
+}
+:root[data-theme='dark'] {
+	--accent-red:    #df524a;
+	--accent-blue:   #5f7ddd;
+	--accent-green:  #31935f;
+	--accent-purple: #9367f2;
 }
 
 /* ─── Dark-mode overrides ─── */

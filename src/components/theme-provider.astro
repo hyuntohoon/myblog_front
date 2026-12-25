@@ -44,6 +44,8 @@ select.value = theme
 </template>
 
 <script>
+	import { accentValue } from '@lib/accent'
+
 	// FEAT-mobile-web-app Step 3: ClientRouter's swap adopts the incoming
 	// document's <html> attributes, which wipes the client-applied data-theme
 	// and --color-accent inline style (the static HTML ships without them).
@@ -55,6 +57,6 @@ select.value = theme
 		document.documentElement.dataset.theme = theme === 'light' ? 'light' : 'dark'
 		const accent = localStorage.getItem('atmb-accent') || ''
 		if (accent)
-			document.documentElement.style.setProperty('--color-accent', accent)
+			document.documentElement.style.setProperty('--color-accent', accentValue(accent))
 	})
 </script>

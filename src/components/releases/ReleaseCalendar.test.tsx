@@ -132,3 +132,18 @@ describe('releaseCalendar filters (audit #16)', () => {
 		expect(screen.getByText('Single One')).toBeInTheDocument()
 	})
 })
+
+describe('store suffix beside a type tag', () => {
+	const one = (title: string, type: string) => ({ ...DATA, total: 1, days: [{ date: `${MONTH}-10`, events: [ev(title, type, 'announced')] }] })
+
+	it('shows the title without " - EP" when the row is tagged EP', async () => {
+		mount('', one('DOOM DACA - EP', 'ep'))
+		expect(await screen.findByText('DOOM DACA')).toBeInTheDocument()
+		expect(screen.queryByText('DOOM DACA - EP')).not.toBeInTheDocument()
+	})
+
+	it('keeps it when the tag says something else', async () => {
+		mount('', one('DOOM DACA - EP', 'single'))
+		expect(await screen.findByText('DOOM DACA - EP')).toBeInTheDocument()
+	})
+})
