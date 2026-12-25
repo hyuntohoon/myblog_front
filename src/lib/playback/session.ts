@@ -29,7 +29,7 @@ import type { OwnershipMessage } from './ownership'
 import { captureAuthEpoch, isAuthEpochCurrent, subscribeAuthIdentity } from '@lib/authIdentity'
 import { deleteBucketItem, replacePlaybackQueue } from '@lib/buckets'
 import { bucketStore } from '@lib/pocketBuckit/bucketStore'
-import { getInPageDeviceId, getStreamingToken, IN_PAGE_MESSAGE, MYBLOG_PLAYBACK_CHANGED } from '@lib/spotifyPlayback'
+import { getInPageDeviceId, getStreamingToken, IN_PAGE_MESSAGE, MYBLOG_PLAYBACK_CHANGED, noteActiveDevice } from '@lib/spotifyPlayback'
 import { closeYouTubePlayer, getActiveProvider, getTrackLiked, getYouTubeNowPlaying, listDevices, play, providerStore, sendPlaybackMode, sendPlayerCommand, setTrackLiked, transferPlayback, tryPlayYouTubeTrack } from './provider'
 import { rememberSpotifyLibraryProbe, rememberSpotifyTransportProbe } from '@lib/spotifyCapability'
 import { readLivePlayback } from '@components/member/lyrics/playback.api'
@@ -1389,6 +1389,7 @@ async function adoptLive(seen?: LivePlayback): Promise<LivePlayback | null> {
   // A read that got this far carries a device and a track, whatever else it says:
   // the recoverable half of the capability split is over (E1).
   deviceSeen()
+  noteActiveDevice(live.deviceId ?? null)
   const device: PlaybackDevice | null = live.deviceId ?
 {
     id: live.deviceId,
@@ -3004,8 +3005,12 @@ async function readExternal(): Promise<boolean> {
     await confirmCompletion(currentSpotifyUri(), i < 0 ? null : queueRows()[i] ?? null)
     return true
   }
-  if (!externalChange(live))
+  if (!externalChange(live)) {
+    // Same song, but it still says where the sound is and that a device exists.
+    noteActiveDevice(live.deviceId ?? null)
+    deviceSeen()
     return false
+  }
   await adoptWithPrefetch(live)
   return true
 }

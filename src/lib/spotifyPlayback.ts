@@ -341,12 +341,17 @@ const EPOCH_RESTART_MS = 5_000
 /**
  * Which rung last produced sound, or null before any play this session.
  *
- * Only meaningful as "where the last successful play went" — Spotify may move
- * playback elsewhere without telling us (D28: no polling, so we do not watch for
- * it). Transport commands use it to decide whether to address our own device
- * explicitly; a stale value costs one 404, never a wrong device.
+ * Only meaningful as "where the last successful play went" — the member may move
+ * playback elsewhere in the Spotify app. `readDeviceId` is what says where it is now.
  */
 let activeRung: PlayRung | null = null
+/** The active device in the last player read; undefined = none since sound was last put here. */
+let readDeviceId: string | null | undefined
+
+/** A player read named the active device: transport stops addressing this tab once that is another one. */
+export function noteActiveDevice(id: string | null): void {
+  readDeviceId = id
+}
 
 /** The in-page device id, or null if this tab has never been raised as a device. */
 export function getInPageDeviceId(): string | null {
@@ -810,6 +815,7 @@ export async function play(intent: PlayIntent, opts: PlayOptions = {}): Promise<
   }
   if (res.ok) {
     activeRung = 'in-page'
+    readDeviceId = undefined
     notifyPlaybackChanged()
     return { ok: true, rung: 'in-page', degraded: true, message: IN_PAGE_MESSAGE }
   }
@@ -879,8 +885,9 @@ export async function sendPlayerCommand(cmd: PlayerCommand): Promise<PlayerComma
   // Address our own device explicitly while rung 2 owns the sound. Spotify treats
   // the in-page device as active once played to, so this is belt-and-braces — but
   // without it, a transport command racing a device change 404s and the bar reads
-  // as "no capability" when the real answer is "wrong device".
-  const own = activeRung === 'in-page' && deviceId ? deviceId : null
+  // as "no capability" when the real answer is "wrong device". Once a read names
+  // another device the sound has left, and addressing this tab would miss it.
+  const own = activeRung === 'in-page' && deviceId && (readDeviceId === undefined || readDeviceId === deviceId) ? deviceId : null
   const q = own ? `device_id=${encodeURIComponent(own)}` : ''
   const withQ = (base: string, existing?: string) => {
     const parts = [existing, q].filter(Boolean)
@@ -1176,6 +1183,7 @@ export async function transferPlayback(targetDeviceId: string, opts?: { raiseInP
     }
     if (res.ok) {
       activeRung = deviceId && id === deviceId ? 'in-page' : 'remote'
+      readDeviceId = undefined
       notifyPlaybackChanged()
       return { ok: true }
     }
@@ -1275,6 +1283,7 @@ export function __resetPlaybackState(): void {
   player = null
   deviceId = null
   activeRung = null
+  readDeviceId = undefined
   sdkPromise = null
   lastSdkTrackId = null
   remoteConfirmAtMs = REMOTE_CONFIRM_AT_MS

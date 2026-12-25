@@ -12,7 +12,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import * as authLib from '@lib/auth'
 import { syncAuthIdentity } from '@lib/authIdentity'
-import { __resetPlaybackState, __setRemoteConfirmSchedule, getStreamingToken, getTrackLiked, isSdkLoaded, listDevices, play, queueTrack, sendPlayerCommand, setTrackLiked, transferPlayback } from '@lib/spotifyPlayback'
+import { __resetPlaybackState, __setRemoteConfirmSchedule, getStreamingToken, getTrackLiked, isSdkLoaded, listDevices, noteActiveDevice, play, queueTrack, sendPlayerCommand, setTrackLiked, transferPlayback } from '@lib/spotifyPlayback'
 
 vi.mock('@lib/auth', () => ({
   isLoggedIn: vi.fn(() => true),
@@ -44,6 +44,8 @@ interface Routes {
   playWithDevice?: () => Response
   /** rung 1's read-back of what its 204 did (`GET /me/player`). */
   player?: () => Response
+  /** Any other transport request. */
+  command?: () => Response
 }
 
 function install(routes: Routes): void {
@@ -66,6 +68,8 @@ function install(routes: Routes): void {
       return url.includes('device_id=') ? r.playWithDevice() : r.playNoDevice()
     if (url === PLAYER_URL)
       return r.player()
+    if (r.command && url.startsWith('https://api.spotify.com/v1/me/player/'))
+      return r.command()
     throw new Error(`unstubbed fetch: ${url}`)
   }))
 }
@@ -421,6 +425,27 @@ describe('rung 2 — cold start (the defect this step fixes)', () => {
       ok: false,
       reason: 'transient',
     })
+  })
+})
+
+describe('which device a transport command addresses', () => {
+  async function pausedAt(): Promise<string> {
+    calls = []
+    await sendPlayerCommand({ kind: 'pause' })
+    return calls.find(c => c.url.includes('/pause'))!.url
+  }
+
+  it('addresses this tab only while the last read names it', async () => {
+    install({ playNoDevice: () => json({}, 404), command: () => json({}, 204) })
+    fakeSdk()
+    await play({ kind: 'album', albumId: 'alb1' })
+    expect(await pausedAt()).toContain(`device_id=${DEVICE_ID}`)
+
+    noteActiveDevice('phone')
+    expect(await pausedAt()).not.toContain('device_id=')
+
+    noteActiveDevice(DEVICE_ID)
+    expect(await pausedAt()).toContain(`device_id=${DEVICE_ID}`)
   })
 })
 

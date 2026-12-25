@@ -37,6 +37,7 @@ vi.mock('@lib/spotifyPlayback', () => ({
   IN_PAGE_MESSAGE: '이 브라우저에서 재생 중 (음질 제한)',
   getInPageDeviceId: () => null,
   MYBLOG_PLAYBACK_CHANGED: 'myblog:playback-changed',
+  noteActiveDevice: vi.fn(),
   play: mocks.spotifyPlay,
   sendPlayerCommand: mocks.spotifyCommand,
   getStreamingToken: vi.fn(async () => ({ ok: true, token: 'test', expiresAt: Date.now() + 60_000 })),

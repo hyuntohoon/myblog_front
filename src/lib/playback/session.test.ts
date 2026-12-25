@@ -30,6 +30,7 @@ const mocks = vi.hoisted(() => ({
   rememberSpotifyUri: vi.fn(),
   readLivePlayback: vi.fn(),
   inPageDeviceId: null as string | null,
+  noteActiveDevice: vi.fn(),
   ownershipState: {
     tabId: 'test-tab',
     isOwner: true,
@@ -61,6 +62,7 @@ vi.mock('@lib/buckets', async (importOriginal) => {
 vi.mock('@lib/spotifyPlayback', () => ({
   IN_PAGE_MESSAGE: '이 브라우저에서 재생 중 (음질 제한)',
   getInPageDeviceId: () => mocks.inPageDeviceId ?? null,
+  noteActiveDevice: mocks.noteActiveDevice,
   MYBLOG_PLAYBACK_CHANGED: 'myblog:playback-changed',
   play: mocks.play,
   sendPlayerCommand: mocks.sendPlayerCommand,
@@ -3176,6 +3178,13 @@ describe('home entry discovery', () => {
       expect(playbackSession.boundaryConfirmationPending()).toBe(true)
     })
 
+    it('tells the player where the adopted song sounds, so commands follow it', async () => {
+      ownerless()
+      reads({ ...onPhone(ON_PHONE, 5_000), deviceId: 'phone' })
+      await playbackSession.syncFromLive()
+      expect(mocks.noteActiveDevice).toHaveBeenLastCalledWith('phone')
+    })
+
     it('leaves the end to the SDK while the adopted device is this tab', async () => {
       mocks.inPageDeviceId = 'this-tab'
       ownerless()
@@ -3602,6 +3611,19 @@ describe('external watch (OPS-project-stabilization Step 2A, OQ2)', () => {
     await vi.advanceTimersByTimeAsync(3 * TEN_S)
 
     expect(reads()).toBe(0)
+  })
+
+  it('an agreeing read still says where the sound is, and lifts "no device"', async () => {
+    await watching()
+    mocks.sendPlayerCommand.mockResolvedValue({ ok: false, reason: 'no-active-device' })
+    await playbackSession.togglePlay()
+    expect(playbackSession.getSnapshot().noActiveDevice).toBe(true)
+    mocks.noteActiveDevice.mockClear()
+
+    await vi.advanceTimersByTimeAsync(TEN_S)
+
+    expect(mocks.noteActiveDevice).toHaveBeenLastCalledWith('phone')
+    expect(playbackSession.getSnapshot().noActiveDevice).toBe(false)
   })
 
   it('stops when the surface closes', async () => {
