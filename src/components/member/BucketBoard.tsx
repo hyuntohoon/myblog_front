@@ -3080,6 +3080,21 @@ ids.push(a.albumId)
     )
   }
 
+  // Append the row an add returned to the LATEST tree: the modal can be closed and
+  // the board edited while the add is in flight. A refresh in between may already
+  // have brought the row.
+  function appendAdded(bucketId: string, item: BoardAlbum) {
+    setTree((prev) => {
+      if (prev == null)
+        return prev
+      const t = clone(prev)
+      const dst = findBucket(t, bucketId)
+      if (dst && !dst.albums.some(a => a.itemId === item.itemId))
+        dst.albums.push(item)
+      return t
+    })
+  }
+
   async function onAddAlbum(album: { id: string, title: string }): Promise<AddOutcome> {
     if (!addingTo)
       return { status: 'error', message: '버킷을 찾을 수 없습니다' }
@@ -3087,11 +3102,8 @@ ids.push(a.albumId)
       const { item, conflict } = await api.addBucketItem(addingTo.id, album.id)
       if (conflict)
         return { status: 'conflict' }
-      if (item && tree != null) {
-        const t = clone(tree)
-        findBucket(t, addingTo.id)?.albums.push(item)
-        setTree(t)
-      }
+      if (item)
+        appendAdded(addingTo.id, item)
       return { status: 'added', alreadyReviewed: item?.alreadyReviewed ?? false }
     }
     catch {
@@ -3109,11 +3121,8 @@ ids.push(a.albumId)
       const { item, conflict } = await api.addBucketArtist(addingTo.id, artist.id)
       if (conflict)
         return { status: 'conflict' }
-      if (item && tree != null) {
-        const t = clone(tree)
-        findBucket(t, addingTo.id)?.albums.push(item)
-        setTree(t)
-      }
+      if (item)
+        appendAdded(addingTo.id, item)
       return { status: 'added', alreadyReviewed: false }
     }
     catch {
