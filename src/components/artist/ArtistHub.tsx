@@ -18,6 +18,7 @@ import { CatalogAlbumCardAdapter } from '@components/shared/CatalogAlbumCardAdap
 import { CoverImage } from '@components/shared/CoverImage'
 import { SectionTitle, Stars } from '../home/ui'
 import TrackArtistButton from './TrackArtistButton'
+import '../../styles/notfound.css'
 
 interface Props {
 	artistId: string
@@ -171,6 +172,10 @@ export default function ArtistHub({ artistId, name, reviews, reviewedAlbumIds }:
 			<div className="art-pending">
 				<p className="art-cov-empty-lead">아티스트를 찾을 수 없습니다.</p>
 				<p className="art-cov-empty-sub">{name}</p>
+				<nav className="nf-actions">
+					<a href="/">홈으로</a>
+					<a href="/search/">앨범·아티스트 검색</a>
+				</nav>
 			</div>
 		)
 	}
