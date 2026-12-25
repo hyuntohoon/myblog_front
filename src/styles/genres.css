@@ -214,6 +214,7 @@
 	cursor: pointer;
 	position: relative;
 	transition: background 0.12s;
+	scroll-margin-top: 88px; /* a ?g= link scrolls here, clear of the fixed header */
 }
 .gm-a-row:hover { background: color-mix(in srgb, var(--color-text) 3.5%, transparent); }
 .gm-a-row:focus-visible { outline: 2px solid var(--color-accent); outline-offset: -2px; }
