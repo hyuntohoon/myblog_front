@@ -542,30 +542,35 @@ export default function WriterApp() {
     return mine?.id ?? null
   }, [dbPostId, headline])
 
+  // What the post is linked to, sent by 임시저장 and by both publish writes.
+  // FEAT-writer-lowfreq-redesign Step 4: when the subject is an artist
+  // (drill-in "이 아티스트를 리뷰 →"), send album_ids=[] + artist_ids=[id].
+  const postLinks = () => {
+    const isArtistSubject = subject?.kind === 'artist'
+    return {
+      category: section || null,
+      album_ids: subject && !isArtistSubject ? [subject.id] : [],
+      artist_ids: isArtistSubject ?
+        [subject.id] :
+        (subject?.artists.map(a => a.id).filter(Boolean) ?? []),
+    }
+  }
+
   const onSaveDraft = async () => {
     if (!headline.trim()) {
       flash('제목을 입력하세요.')
       return
     }
-    // FEAT-writer-lowfreq-redesign Step 4: when the subject is an artist
-    // (drill-in "이 아티스트를 리뷰 →"), send album_ids=[] + artist_ids=[id].
-    // For album subjects (the common path), behavior is unchanged.
     const isArtistSubject = subject?.kind === 'artist'
-    const artistIds = isArtistSubject ?
-      (subject ? [subject.id] : []) :
-      (subject?.artists.map(a => a.id).filter(Boolean) ?? [])
-    const albumIds = subject && !isArtistSubject ? [subject.id] : []
     const payload = {
       title: headline,
       description: dek,
       body_mdx: body || null,
       posted_date: publishDate,
       status: 'draft' as const,
-      category: section || null,
+      ...postLinks(),
       tags,
       genre_ids: genreIds,
-      album_ids: albumIds,
-      artist_ids: artistIds,
       rating: score > 0 ? score : null,
       recommended_track_ids: recommendedTrackIds,
       // FEAT-writer-lowfreq-redesign Step 6: send only when there's an album
@@ -646,10 +651,7 @@ export default function WriterApp() {
       return
     }
     const isArtistSubject = subject.kind === 'artist'
-    const artistIds = isArtistSubject ?
-      [subject.id] :
-      subject.artists.map(a => a.id).filter(Boolean)
-    const albumIds = isArtistSubject ? [] : [subject.id]
+    const links = postLinks()
     // If a draft was saved first (dbPostId set), upgrade that row to
     // status="published" instead of creating a new one — otherwise the second
     // row collides on the unique slug and the backend returns 409 (BUG-9).
@@ -659,8 +661,7 @@ export default function WriterApp() {
       body_mdx: body,
       posted_date: publishDate,
       status: 'published' as const,
-      album_ids: albumIds,
-      artist_ids: artistIds,
+      ...links,
       rating: score,
       tags,
       genre_ids: genreIds,
@@ -676,6 +677,7 @@ export default function WriterApp() {
         body_mdx: body,
         posted_date: publishDate,
         status: 'published',
+        ...links,
         rating: score,
         tags,
         genre_ids: genreIds,
@@ -712,8 +714,8 @@ export default function WriterApp() {
       categoryName: section,
       description: dek,
       posted_date: publishDate,
-      album_ids: albumIds,
-      artist_ids: artistIds,
+      album_ids: links.album_ids,
+      artist_ids: links.artist_ids,
       post_id: postId,
       album_cover_url: subject.cover_url,
       rating: score,
