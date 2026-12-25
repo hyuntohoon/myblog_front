@@ -1889,6 +1889,8 @@ async function runSeek(target: number, onReanchored?: () => void): Promise<Playe
   if (!result.ok) {
     recordControlFailure(result)
     authoritativePatch({ notice: noticeForCommand(result) })
+    if (isRestricted(result))
+      void syncFromLive()
     return result
   }
 
@@ -2126,6 +2128,24 @@ async function jumpToSpotifyQueue(items: QueueEntry[], index: number, context: J
   return { ok: false, reason: 'unconfirmed' }
 }
 
+function isRestricted(r: PlayerCommandOutcome): boolean {
+  return !r.ok && r.reason === 'transient' && r.restricted === true
+}
+
+/**
+ * Pause or resume. A restriction usually means Spotify is already there — paused on
+ * the phone a moment ago — so read once, and call it done when that is the case.
+ */
+async function sendPlaying(playing: boolean): Promise<PlayerCommandOutcome> {
+  const r = await sendPlayerCommand({ kind: playing ? 'play' : 'pause' })
+  if (isRestricted(r)) {
+    await syncFromLive()
+    if (current.playing === playing)
+      return { ok: true }
+  }
+  return r
+}
+
 async function runTogglePlay(): Promise<void> {
   // Anything we can SEE, we can control. Gating this on `currentItemId` was the
   // shipped bug: a track playing from an album page or a phone showed up nowhere
@@ -2151,14 +2171,14 @@ async function runTogglePlay(): Promise<void> {
     // applied would be a worse failure than the stale order it is protecting.
   }
   // No `busy` here either — see `runSeek`. ⏯⏯ is the same double-press ⏭⏭ is.
-  const r = await sendPlayerCommand({ kind: current.playing ? 'pause' : 'play' })
+  const nowPlaying = !current.playing
+  const r = await sendPlaying(nowPlaying)
   if (!r.ok) {
     recordControlFailure(r)
     authoritativePatch({ notice: noticeForCommand(r) })
     return
   }
   deviceSeen()
-  const nowPlaying = !current.playing
   // AUTHORITATIVE — this is exactly the RFC's own recorded bug ("start playback
   // and the panel shows ▶, pause and it snaps back to Ⅱ"): `sendPlayerCommand`
   // already dispatched `MYBLOG_PLAYBACK_CHANGED` before returning here, which may
@@ -3124,6 +3144,8 @@ async function externalAdvance(cause: 'next' | 'previous'): Promise<void> {
   else
     recordControlFailure(r)
   authoritativePatch({ notice: r.ok ? null : noticeForCommand(r) })
+  if (isRestricted(r))
+    void syncFromLive()
 }
 
 /**

@@ -903,7 +903,28 @@ export type PlayerCommandOutcome =
    */
 	{ ok: false, reason: 'no-active-device' } |
 	{ ok: false, reason: 'token', status: Exclude<StreamingStatus, 'ready'>, httpStatus?: number } |
-	{ ok: false, reason: 'transient' }
+  /**
+   * `restricted`: a 403 about this moment, not the account — already paused, no
+   * next track. The caller's picture of the player is out of date; read it again.
+   */
+	{ ok: false, reason: 'transient', restricted?: true }
+
+/** The reasons Spotify gives for a refusal that depends on what the player is doing now. */
+const RESTRICTION_REASONS = new Set(['ALREADY_PAUSED', 'NOT_PAUSED', 'ALREADY_PLAYING', 'NO_NEXT_TRACK', 'NO_PREV_TRACK'])
+
+/**
+ * Anything not recognised stays a capability refusal (owner decision 5). Spotify often
+ * sends `reason: "UNKNOWN"` with "Restriction violated", so the sentence counts too.
+ */
+async function isRestriction(res: Response): Promise<boolean> {
+  try {
+    const { error } = (await res.json()) as { error?: { reason?: string, message?: string } }
+    return RESTRICTION_REASONS.has(error?.reason ?? '') || /restriction violated/i.test(error?.message ?? '')
+  }
+  catch {
+    return false
+  }
+}
 
 /** One transport command to the member's active device. Never throws. */
 export async function sendPlayerCommand(cmd: PlayerCommand): Promise<PlayerCommandOutcome> {
@@ -978,6 +999,9 @@ export async function sendPlayerCommand(cmd: PlayerCommand): Promise<PlayerComma
     // one reason until now, and the comment 100 lines up already said why that
     // was wrong ("a transport command racing a device change 404s and the bar
     // reads as 'no capability' when the real answer is 'wrong device'").
+    // A volume 403 is the device's own limit whatever it says (`sendPlaybackMode`).
+    if (res.status === 403 && cmd.kind !== 'volume' && await isRestriction(res))
+      return { ok: false, reason: 'transient', restricted: true }
     if (res.status === 403)
       return { ok: false, reason: 'no-capability' }
     if (res.status === 404)

@@ -2596,6 +2596,51 @@ describe('capability splits into a durable half and a recoverable one (E1)', () 
     expect(after.notice?.reason).toBe('no-capability')
   })
 
+  describe('a 403 that is only a restriction', () => {
+    const RESTRICTED = { ok: false, reason: 'transient', restricted: true } as const
+
+    it('⏸ on a song already paused elsewhere reads once and shows it paused, with no error', async () => {
+      await playbackSession.resolveCapability()
+      await playingExternal()
+      mocks.readLivePlayback.mockClear()
+      mocks.readLivePlayback.mockResolvedValue(liveTrack('track-x', 'paused'))
+      mocks.sendPlayerCommand.mockResolvedValue(RESTRICTED)
+
+      await playbackSession.togglePlay()
+
+      expect(mocks.readLivePlayback).toHaveBeenCalledTimes(1)
+      expect(mocks.rememberSpotifyTransportProbe).not.toHaveBeenCalledWith('no-capability')
+      expect(playbackSession.getSnapshot()).toMatchObject({ playing: false, capabilityTier: 'full', notice: null })
+      expect(playbackSession.getSnapshot().external?.spotifyTrackId).toBe('track-x')
+    })
+
+    it('says it failed when the read shows nothing changed', async () => {
+      await playbackSession.resolveCapability()
+      await playingExternal()
+      mocks.sendPlayerCommand.mockResolvedValue(RESTRICTED)
+
+      await playbackSession.togglePlay()
+
+      expect(playbackSession.getSnapshot()).toMatchObject({ playing: true, capabilityTier: 'full', notice: { reason: 'transient' } })
+    })
+
+    it.each([
+      ['⏭', () => playbackSession.next()],
+      ['seek', () => playbackSession.seekTo(1_000)],
+    ])('%s reads again', async (_, press) => {
+      await playingExternal()
+      mocks.readLivePlayback.mockClear()
+      mocks.readLivePlayback.mockResolvedValue(liveTrack('track-y'))
+      mocks.sendPlayerCommand.mockResolvedValue(RESTRICTED)
+
+      await press()
+      await vi.advanceTimersByTimeAsync(1)
+
+      expect(mocks.readLivePlayback).toHaveBeenCalledTimes(1)
+      expect(playbackSession.getSnapshot().external?.spotifyTrackId).toBe('track-y')
+    })
+  })
+
   it('an empty device list does NOT clear it — nothing appeared', async () => {
     await playingExternal()
     mocks.sendPlayerCommand.mockResolvedValue({ ok: false, reason: 'no-active-device' })
