@@ -2634,6 +2634,25 @@ describe('a press made during a press is remembered, not swallowed (E2, E3)', ()
     expect(playbackSession.getSnapshot().currentItemId).toBe('c')
   })
 
+  it('a ⏭ remembered behind a command that stalled to its timeout is dropped, and says so', async () => {
+    // The timed-out pause answers 8 s later; running the ⏭ then would skip a song
+    // long after the press.
+    setQueue([row('a'), row('b')])
+    await startAt('a')
+    mocks.play.mockClear()
+    mocks.sendPlayerCommand.mockImplementation(() =>
+      new Promise(resolve => window.setTimeout(() => resolve({ ok: false, reason: 'transient' }), 8_000)))
+
+    const pause = playbackSession.togglePlay()
+    await vi.advanceTimersByTimeAsync(1_000)
+    await playbackSession.next()
+    await vi.advanceTimersByTimeAsync(20_000)
+    await pause
+
+    expect(mocks.play).not.toHaveBeenCalled()
+    expect(playbackSession.getSnapshot()).toMatchObject({ currentItemId: 'a', transportBusy: false, notice: { tone: 'error', reason: 'transient' } })
+  })
+
   it('a volume drag issues the FIRST and the LAST value, and nothing in between', async () => {
     await playbackSession.resolveCapability()
     // The stub has to LAG. An instant resolve erases the very window the coalescer

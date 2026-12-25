@@ -509,11 +509,18 @@ let playbackChangeAdoption: Promise<LivePlayback | null> | null = null
  */
 type IntentKey = 'transport' | 'seek' | 'mode:shuffle' | 'mode:repeat' | 'mode:volume'
 const intentInFlight = new Set<IntentKey>()
-const intentPending = new Map<IntentKey, () => Promise<unknown>>()
+const intentPending = new Map<IntentKey, { run: () => Promise<unknown>, atMs: number }>()
+
+/**
+ * A remembered ⏮ ⏯ ⏭ or seek older than this is dropped, with the failure sentence:
+ * behind a command that stalled until its timeout, it would move the player seconds
+ * after the press. Modes are exempt — a late volume is still the volume asked for.
+ */
+const PENDING_INTENT_MAX_AGE_MS = 3_000
 
 async function coalesced<T>(key: IntentKey, run: () => Promise<T>): Promise<T | null> {
   if (intentInFlight.has(key)) {
-    intentPending.set(key, run)
+    intentPending.set(key, { run, atMs: performance.now() })
     return null
   }
   intentInFlight.add(key)
@@ -527,10 +534,14 @@ async function coalesced<T>(key: IntentKey, run: () => Promise<T>): Promise<T | 
       if (!next)
         return result
       intentPending.delete(key)
+      if (!key.startsWith('mode:') && performance.now() - next.atMs > PENDING_INTENT_MAX_AGE_MS) {
+        authoritativePatch({ notice: noticeForCommand({ ok: false, reason: 'transient' }) })
+        return result
+      }
       // Deliberately NOT returned to this caller — its own intent already ran and
       // its outcome is what it asked about. The drained one belongs to the press
       // that was pended, which was told `null` at the time.
-      await next()
+      await next.run()
     }
   }
   finally {

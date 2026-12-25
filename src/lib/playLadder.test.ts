@@ -12,7 +12,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import * as authLib from '@lib/auth'
 import { syncAuthIdentity } from '@lib/authIdentity'
-import { __resetPlaybackState, __setRemoteConfirmSchedule, getStreamingToken, isSdkLoaded, play } from '@lib/spotifyPlayback'
+import { __resetPlaybackState, __setRemoteConfirmSchedule, getStreamingToken, getTrackLiked, isSdkLoaded, listDevices, play, queueTrack, sendPlayerCommand, setTrackLiked, transferPlayback } from '@lib/spotifyPlayback'
 
 vi.mock('@lib/auth', () => ({
   isLoggedIn: vi.fn(() => true),
@@ -323,6 +323,41 @@ describe('a play PUT that hangs', () => {
       expect(settled).toBe(false)
       await vi.advanceTimersByTimeAsync(1)
       await expect(result).resolves.toMatchObject({ ok: false, reason: 'transient' })
+    }
+    finally {
+      vi.useRealTimers()
+    }
+  })
+})
+
+describe('every other Spotify request that hangs', () => {
+  const HANGS: Array<[string, () => Promise<{ ok: boolean }>, string]> = [
+    ['a transport command', () => sendPlayerCommand({ kind: 'pause' }), 'transient'],
+    ['a queue append', () => queueTrack({ trackId: 't1' }), 'transient'],
+    ['the device list', () => listDevices(), 'transient'],
+    ['a device transfer', () => transferPlayback('speaker'), 'transient'],
+    ['a like read', () => getTrackLiked('t1'), 'transient'],
+    ['a like write', () => setTrackLiked('t1', true), 'transient'],
+    ['the catalog resolve', () => play({ kind: 'album', albumId: 'alb1' }), 'unresolvable'],
+  ]
+  it.each(HANGS)('%s gives up at the same 8 s', async (name, run, reason) => {
+    vi.useFakeTimers()
+    try {
+      vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
+        if (url.startsWith(TOKEN_URL))
+          return json({ access_token: 'tok', expires_in: 3600 })
+        if (url.startsWith(RESOLVE_URL) && name !== 'the catalog resolve')
+          return json({ uri: 'spotify:track:t1' })
+        return new Promise<Response>((_, reject) => {
+          init?.signal?.addEventListener('abort', () => reject(new DOMException('aborted', 'AbortError')))
+        })
+      }))
+      const settled = vi.fn()
+      void run().then(settled)
+      await vi.advanceTimersByTimeAsync(7_999)
+      expect(settled).not.toHaveBeenCalled()
+      await vi.advanceTimersByTimeAsync(1)
+      expect(settled).toHaveBeenCalledWith(expect.objectContaining({ ok: false, reason }))
     }
     finally {
       vi.useRealTimers()

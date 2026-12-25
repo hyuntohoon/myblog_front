@@ -79,6 +79,24 @@ type TokenResult =
 	| { ok: true, token: string, expiresAt: number } |
 	{ ok: false, status: Exclude<StreamingStatus, 'ready'>, httpStatus?: number }
 
+/**
+ * How long one request may hang. A healthy one answers in well under a second;
+ * unbounded, a stalled one held the press behind it — and with it every transport
+ * control — until the browser gave up on the connection.
+ */
+const REQUEST_TIMEOUT_MS = 8_000
+
+/**
+ * `fetch` that rejects after `REQUEST_TIMEOUT_MS`. The timer is left running once the
+ * headers are in, so it bounds reading the body too; aborting a finished request does
+ * nothing.
+ */
+function fetchWithTimeout(url: string, init: RequestInit): Promise<Response> {
+  const ctrl = new AbortController()
+  setTimeout(() => ctrl.abort(), REQUEST_TIMEOUT_MS)
+  return fetch(url, { ...init, signal: ctrl.signal })
+}
+
 // ── token seam (the single swappable source) ──────────────────────────────────
 let cachedToken: { token: string, expiresAt: number, epoch: AuthEpoch } | null = null
 let inflightMint: { request: Promise<TokenResult>, epoch: AuthEpoch } | null = null
@@ -443,7 +461,7 @@ async function resolveProviderUri(target: PlaybackTarget): Promise<string> {
     throw new Error('resolve-no-base')
   const id = target.kind === 'album' ? target.albumId : target.trackId
   const url = `${BASE}${RESOLVE_PATH}?type=${target.kind}&id=${encodeURIComponent(id)}`
-  const res = await fetch(url, { headers: { ...getAuthHeader() } })
+  const res = await fetchWithTimeout(url, { headers: { ...getAuthHeader() } })
   if (!res.ok)
     throw new Error(`resolve-failed-${res.status}`)
   const body = (await res.json()) as PlaybackResolveResponse
@@ -545,32 +563,16 @@ async function playBodyFor(intent: PlayIntent): Promise<object> {
   return intent.kind === 'album' ? { context_uri: uri } : { uris: [uri] }
 }
 
-/**
- * How long one play PUT may hang. A healthy one answers in well under a second;
- * unbounded, a stalled request held the press's pending state — and with it every
- * transport control, which is refused while a ▶ is starting — until the browser
- * gave up on the connection.
- */
-const PUT_PLAY_TIMEOUT_MS = 8_000
-
 /** One PUT /me/player/play. `deviceId` omitted = rung 1, present = rung 2. Throws on timeout. */
 async function putPlay(token: string, body: object, deviceId?: string): Promise<Response> {
   const url = deviceId ?
     `${PLAYER_BASE}/play?device_id=${encodeURIComponent(deviceId)}` :
     `${PLAYER_BASE}/play`
-  const ctrl = new AbortController()
-  const timer = setTimeout(() => ctrl.abort(), PUT_PLAY_TIMEOUT_MS)
-  try {
-    return await fetch(url, {
-      method: 'PUT',
-      headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify(body),
-      signal: ctrl.signal,
-    })
-  }
-  finally {
-    clearTimeout(timer)
-  }
+  return fetchWithTimeout(url, {
+    method: 'PUT',
+    headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  })
 }
 
 /**
@@ -920,7 +922,7 @@ export async function sendPlayerCommand(cmd: PlayerCommand): Promise<PlayerComma
       return { ok: false, reason: 'token', status: tok.status, httpStatus: tok.httpStatus }
     let res: Response
     try {
-      res = await fetch(url, body ?
+      res = await fetchWithTimeout(url, body ?
         {
           method,
           body,
@@ -1037,7 +1039,7 @@ export async function queueTrack(target: { trackId: string, title?: string }): P
       return { ok: false, reason: 'token', message: messageFor(tok.status) }
     let res: Response
     try {
-      res = await fetch(`${PLAYER_BASE}/queue?uri=${encodeURIComponent(uri)}`, {
+      res = await fetchWithTimeout(`${PLAYER_BASE}/queue?uri=${encodeURIComponent(uri)}`, {
         method: 'POST',
         headers: { Authorization: `Bearer ${tok.token}` },
       })
@@ -1089,7 +1091,7 @@ export async function listDevices(): Promise<DeviceListOutcome> {
       return { ok: false, reason: 'token' }
     let res: Response
     try {
-      res = await fetch(`${PLAYER_BASE}/devices`, { headers: { Authorization: `Bearer ${tok.token}` }, signal: AbortSignal.timeout(PUT_PLAY_TIMEOUT_MS) })
+      res = await fetchWithTimeout(`${PLAYER_BASE}/devices`, { headers: { Authorization: `Bearer ${tok.token}` } })
     }
     catch {
       return { ok: false, reason: 'transient' }
@@ -1163,7 +1165,7 @@ export async function transferPlayback(targetDeviceId: string, opts?: { raiseInP
       return { ok: false, reason: 'token' }
     let res: Response
     try {
-      res = await fetch(PLAYER_BASE, {
+      res = await fetchWithTimeout(PLAYER_BASE, {
         method: 'PUT',
         headers: { 'Authorization': `Bearer ${tok.token}`, 'Content-Type': 'application/json' },
         body: JSON.stringify({ device_ids: [id], play: !opts?.keepPaused }),
@@ -1210,7 +1212,7 @@ export async function getTrackLiked(trackId: string): Promise<TrackLikedOutcome>
       return { ok: false, reason: 'token', status: tok.status, httpStatus: tok.httpStatus }
     let res: Response
     try {
-      res = await fetch(url, { headers: { Authorization: `Bearer ${tok.token}` } })
+      res = await fetchWithTimeout(url, { headers: { Authorization: `Bearer ${tok.token}` } })
     }
     catch {
       return { ok: false, reason: 'transient' }
@@ -1244,7 +1246,7 @@ export async function setTrackLiked(trackId: string, liked: boolean): Promise<Se
       return { ok: false, reason: 'token', status: tok.status, httpStatus: tok.httpStatus }
     let res: Response
     try {
-      res = await fetch(url, {
+      res = await fetchWithTimeout(url, {
         method: liked ? 'PUT' : 'DELETE',
         headers: { Authorization: `Bearer ${tok.token}` },
       })
