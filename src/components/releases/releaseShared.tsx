@@ -15,6 +15,7 @@
  * assembly stays in ReleaseRadar.
  */
 import { prefetchAlbumDetail } from '@lib/albumDetail'
+import { withoutReleaseSuffix } from '@lib/displayTitle'
 import { artistHref, openAlbum, openAlbumUnresolved } from '@lib/entityLinks'
 import { resolveDbAlbumId } from '@lib/spotifyCatalog'
 
@@ -245,6 +246,7 @@ export function EventMeta({ ev }: { ev: ReleaseEventLike }) {
 
 export function EventRow({ ev }: { ev: ReleaseEventLike }) {
 	const sm = ev.release_type !== 'album'
+	const title = withoutReleaseSuffix(ev.title, ev.release_type)
 	return (
 		<div className="rcal-ev">
 			{isOpenable(ev) ?
@@ -257,10 +259,10 @@ export function EventRow({ ev }: { ev: ReleaseEventLike }) {
 						onFocus={() => warmReleased(ev)}
 						onClick={() => void openReleased(ev)}
 					>
-						{ev.title}
+						{title}
 					</button>
 				) :
-				<span className={`ev-title serif italic${sm ? ' sm' : ''}`}>{ev.title}</span>}
+				<span className={`ev-title serif italic${sm ? ' sm' : ''}`}>{title}</span>}
 			<a className="ev-artist mono" href={artistHref(ev.artist_id)} title={`${ev.artist_name} 아티스트`}>
 				{ev.trust ? `추적: ${ev.artist_name}` : ev.artist_name}
 			</a>
@@ -273,6 +275,7 @@ export function EventCard({ ev, showDate = false }: { ev: ReleaseEventLike, show
 	// showDate: the calendar renders cards under a day panel (date is context);
 	// the radar's upcoming strip has no such context, so the card carries it.
 	const dow = dowIndex(ev.release_date)
+	const title = withoutReleaseSuffix(ev.title, ev.release_type)
 	return (
 		<article className="rcal-card">
 			{showDate && (
@@ -291,10 +294,10 @@ export function EventCard({ ev, showDate = false }: { ev: ReleaseEventLike, show
 						onFocus={() => warmReleased(ev)}
 						onClick={() => void openReleased(ev)}
 					>
-						{ev.title}
+						{title}
 					</button>
 				) :
-				<span className="c-title serif italic">{ev.title}</span>}
+				<span className="c-title serif italic">{title}</span>}
 			<a className="c-artist mono" href={artistHref(ev.artist_id)} title={`${ev.artist_name} 아티스트`}>
 				{ev.trust ? `추적: ${ev.artist_name}` : ev.artist_name}
 			</a>

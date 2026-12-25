@@ -13,6 +13,7 @@ import type { AlbumDetail as AlbumDetailResp, MusicArtist, MusicTrack } from '@l
 import type { ReactNode } from 'react'
 import { useEffect, useState } from 'react'
 import { fetchAlbumDetail, getCachedAlbumDetail } from '@lib/albumDetail'
+import { creditsGuests } from '@lib/displayTitle'
 import { memberRef } from '@lib/entityDrag'
 import { artistHref } from '@lib/entityLinks'
 import { TrackRow } from '../shared/TrackRow'
@@ -95,7 +96,7 @@ export function Tracklist({ tracks, onOpenLyrics, onAddTrack, onPlayTrack, album
 	as="li"
 	no={t.track_no ?? '·'}
 	title={t.title}
-	titleSuffix={t.feat_artist_names.length > 0 ?
+	titleSuffix={t.feat_artist_names.length > 0 && !creditsGuests(t.title) ?
                 <span className="sans" style={{ fontSize: 11.5, color: 'var(--color-faded)' }}>{` feat. ${t.feat_artist_names.join(', ')}`}</span> :
                 undefined}
 	cells={t.duration_sec != null ?
