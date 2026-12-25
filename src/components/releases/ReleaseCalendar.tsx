@@ -130,7 +130,7 @@ const FILTER_CSS = `
 .rcal-frow button{background:none;border:1px solid var(--color-border);border-radius:999px;padding:4px 12px;cursor:pointer;color:var(--color-faded);transition:color .15s,border-color .15s}
 .rcal-frow button:hover{color:var(--color-text);border-color:var(--color-text)}
 .rcal-frow button[aria-pressed=true]{background:var(--color-text);border-color:var(--color-text);color:var(--color-bg)}
-.rcal-frow .f-n{margin-left:6px;opacity:.7}
+.rcal-frow .f-n{margin-left:6px}
 @media (max-width:640px){
   .rcal-frow button{min-height:44px;padding:0 14px}
 }
