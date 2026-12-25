@@ -12,17 +12,32 @@ const BASE = import.meta.env.PUBLIC_API_URL as string
 
 const albumCache = new Map<string, Promise<string | null>>()
 
-/** Catalog album id for a Spotify album id, or null when not in the catalog. */
-export function resolveDbAlbumId(spotifyId: string): Promise<string | null> {
+/**
+ * Catalog album id for a Spotify album id; null means the catalog answered that
+ * it has no such album. Rejects when the lookup itself failed (and forgets it,
+ * so the next call asks again) — for callers that say which of the two it was.
+ */
+export function lookupCatalogAlbumId(spotifyId: string): Promise<string | null> {
   const hit = albumCache.get(spotifyId)
   if (hit)
     return hit
   const p = fetch(`${BASE}/api/music/albums/by-spotify/${encodeURIComponent(spotifyId)}`)
-    .then(r => (r.ok ? r.json() as Promise<{ album?: { id?: string } }> : null))
+    .then((r) => {
+      if (r.status === 404)
+        return null
+      if (!r.ok)
+        throw new Error(`by-spotify ${r.status}`)
+      return r.json() as Promise<{ album?: { id?: string } }>
+    })
     .then(j => j?.album?.id ?? null)
-    .catch(() => null)
   albumCache.set(spotifyId, p)
+  p.catch(() => albumCache.delete(spotifyId))
   return p
+}
+
+/** `lookupCatalogAlbumId` for callers that degrade the same way on a miss and on a failure. */
+export function resolveDbAlbumId(spotifyId: string): Promise<string | null> {
+  return lookupCatalogAlbumId(spotifyId).catch(() => null)
 }
 
 /** One uncached by-spotify read — the absorb poll must see a fresh 404→200. */

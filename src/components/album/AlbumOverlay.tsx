@@ -292,6 +292,7 @@ function OverlayCard({ target, onClose }: { target: OpenAlbumDetail, onClose: ()
 	cover={target.cover}
 	year={target.year}
 	interactive={!target.unresolved}
+	notInCatalog={target.notInCatalog}
 	openRating={target.openRating && !target.unresolved}
 	onPlayTrack={isLoggedIn() && !target.unresolved ? playTrack : undefined}
 	headerActions={isLoggedIn() && !target.unresolved ?

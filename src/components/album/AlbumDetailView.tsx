@@ -178,6 +178,8 @@ export interface AlbumDetailViewProps {
    * Defaults to true (every other caller passes a genuine DB id).
    */
   interactive?: boolean
+  /** Set when the catalog does not have this album (see OpenAlbumDetail.notInCatalog). */
+  notInCatalog?: { artistId?: string | null }
   /**
    * FIX-auth-identity-lifecycle Step 2 — open the rating editor as soon as the
    * block has loaded my current 평가. Set only by the post-login resume; ignored
@@ -188,7 +190,7 @@ export interface AlbumDetailViewProps {
 
 // Fetch DB metadata (cover/tracklist/artists) then render header + artists +
 // tracklist. On fetch failure it degrades to header + a release-year line.
-export function AlbumDetailView({ albumId, title, artist, cover, year, onOpenLyrics, onAddTrack, onPlayTrack, enableDrag, hideArtists, topSlot, headerActions, interactive = true, openRating = false }: AlbumDetailViewProps) {
+export function AlbumDetailView({ albumId, title, artist, cover, year, onOpenLyrics, onAddTrack, onPlayTrack, enableDrag, hideArtists, topSlot, headerActions, interactive = true, notInCatalog, openRating = false }: AlbumDetailViewProps) {
   const seed = getCachedAlbumDetail(albumId)
   const [data, setData] = useState<AlbumDetailResp | null>(seed)
   const [state, setState] = useState<'loading' | 'ok' | 'error'>(seed ? 'ok' : 'loading')
@@ -254,7 +256,18 @@ export function AlbumDetailView({ albumId, title, artist, cover, year, onOpenLyr
         (state === 'error' || !data) ?
           (
             <div className="album-modal__state">
-              <div className="sans">{year ? `${year}년 발매` : '상세 정보를 불러오지 못했습니다'}</div>
+              {!notInCatalog ?
+                <div className="sans">{year ? `${year}년 발매` : '상세 정보를 불러오지 못했습니다'}</div> :
+                (
+                  <>
+                    <div className="sans">아직 카탈로그에 없는 앨범이에요</div>
+                    {notInCatalog.artistId && (
+                      <a className="sans" href={artistHref(notInCatalog.artistId)} style={{ display: 'inline-block', padding: '12px 0', color: 'inherit', textDecoration: 'underline', textUnderlineOffset: 3 }}>
+                        {`${artist ?? '아티스트'}의 다른 앨범 보기 →`}
+                      </a>
+                    )}
+                  </>
+                )}
             </div>
           ) :
           (
