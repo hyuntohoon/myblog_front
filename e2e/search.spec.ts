@@ -9,6 +9,8 @@ test('header search on the home page lands on /search with the query\'s results'
 
 	// Desktop viewport: the header field is inline (the 검색 열기 trigger is the mobile entry).
 	const field = page.getByRole('combobox', { name: '검색' })
+	// Astro drops `ssr` once the island is live; text typed before that is reset by React.
+	await expect(page.locator('astro-island', { has: field })).not.toHaveAttribute('ssr')
 	await field.fill('miles')
 	await field.press('Enter')
 

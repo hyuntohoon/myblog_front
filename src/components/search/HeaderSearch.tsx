@@ -108,6 +108,13 @@ export default function HeaderSearch() {
 		return () => window.removeEventListener('mousedown', onDown)
 	}, [open, mobOpen])
 
+	// A closed dropdown has no active row: Enter after Escape searches instead of
+	// opening the row the arrows had reached.
+	useEffect(() => {
+		if (!open)
+			setActiveIdx(-1)
+	}, [open])
+
 	// focus the field as soon as the mobile overlay opens
 	useEffect(() => {
 		if (mobOpen)
@@ -256,13 +263,32 @@ export default function HeaderSearch() {
 		submitAll(q)
 	}
 
+	// Tab moved focus out of the search. A null relatedTarget is a pointer press on
+	// something unfocusable (or a button, in Safari) and is left to the outside-press
+	// handler, so pressing a result never closes the list under it.
+	function onBlur(e: React.FocusEvent) {
+		const to = e.relatedTarget as Node | null
+		if (!to || wrapRef.current?.contains(to))
+			return
+		setOpen(false)
+		setMobOpen(false)
+	}
+
+	// Escape from a row or button inside the list; the field handles its own.
+	function onWrapKeyDown(e: React.KeyboardEvent) {
+		if (e.key !== 'Escape' || e.target === inputRef.current)
+			return
+		inputRef.current?.focus()
+		setOpen(false)
+	}
+
 	function onMobClose() {
 		setMobOpen(false)
 		setOpen(false)
 	}
 
 	return (
-		<div className={`gs-search${mobOpen ? ' gs-mob-open' : ''}`} ref={wrapRef}>
+		<div className={`gs-search${mobOpen ? ' gs-mob-open' : ''}`} ref={wrapRef} onBlur={onBlur} onKeyDown={onWrapKeyDown}>
 			<button
 				type="button"
 				className="gs-mob-trigger"

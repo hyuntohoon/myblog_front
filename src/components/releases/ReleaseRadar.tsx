@@ -24,6 +24,7 @@
 import type { components } from '@lib/api.gen'
 import { Fragment, useCallback, useEffect, useMemo, useState } from 'react'
 import { apiFetch } from '@lib/api'
+import { LoginIntentSheet } from '@components/auth/LoginIntentSheet'
 import { goLogin, isLoggedIn } from '@lib/auth'
 import { listBuckets } from '@lib/buckets'
 import { artistHref } from '@lib/entityLinks'
@@ -397,6 +398,7 @@ function ManagePanel({ tracked, onChanged }: {
 export default function ReleaseRadar() {
 	// null until the client checks localStorage — SSR renders the chrome only.
 	const [authed, setAuthed] = useState<boolean | null>(null)
+	const [loginOpen, setLoginOpen] = useState(false)
 	const [feed, setFeed] = useState<FeedResponse | null>(null)
 	const [feedStatus, setFeedStatus] = useState<'loading' | 'ok' | 'error'>('loading')
 	const [tracked, setTracked] = useState<TrackedArtist[] | null>(null)
@@ -480,7 +482,15 @@ export default function ReleaseRadar() {
 						<br />
 						로그인하면 이 페이지로 바로 돌아와요.
 					</p>
-					<button type="button" className="mono" onClick={() => void goLogin(true)}>로그인</button>
+					<button type="button" className="mono" onClick={() => setLoginOpen(true)}>로그인</button>
+					<LoginIntentSheet
+						open={loginOpen}
+						heading="로그인하고 발매 레이더 보기"
+						onChoose={idp => void goLogin(false, idp)}
+						onClose={() => setLoginOpen(false)}
+					>
+						발매 레이더는 회원 기능이에요. 로그인하면 이 페이지로 돌아와요.
+					</LoginIntentSheet>
 				</div>
 			)}
 

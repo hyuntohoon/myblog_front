@@ -29,6 +29,12 @@ export interface OpenAlbumDetail {
    */
   unresolved?: boolean
   /**
+   * The catalog answered that it does not have this (`unresolved`) album, so the
+   * overlay says so and links the artist when the id is known. Left out when the
+   * lookup itself failed: that is a load failure, not a missing album.
+   */
+  notInCatalog?: { artistId?: string | null }
+  /**
    * FIX-auth-identity-lifecycle Step 2 — open the album's rating editor as well
    * as the overlay. Set only by the post-login resume, which is completing a
    * "로그인하고 평가 남기기" the visitor started while logged out.

@@ -11,6 +11,7 @@ import { unresolvedAlbumCardData } from '@components/shared/AlbumCard'
 import { CatalogAlbumCardAdapter } from '@components/shared/CatalogAlbumCardAdapter'
 import { openAlbum, openTrackAlbum } from '@lib/entityEvents'
 import { artistHref, reviewHref } from '@lib/entityLinks'
+import { pushPageUrl, replacePageUrl, usePagePop } from '@lib/pageHistory'
 import { useMusicSearch } from '@lib/useMusicSearch'
 import type { ReviewHit } from '@lib/reviewIndex'
 import { filterReviews, loadReviews } from '@lib/reviewIndex'
@@ -289,9 +290,9 @@ export default function SearchPage() {
 		const url = trimmed ? `/search?q=${encodeURIComponent(trimmed)}` : '/search'
 		const current = `${window.location.pathname}${window.location.search}`
 		if (mode === 'push' && url !== current)
-			window.history.pushState(null, '', url)
+			pushPageUrl(url)
 		else
-			window.history.replaceState(null, '', url)
+			replacePageUrl(url)
 	}
 
 	// Commit a typed query to the search core + URL.
@@ -315,16 +316,13 @@ export default function SearchPage() {
 	}
 
 	// back/forward between queries re-reads the URL
-	useEffect(() => {
-		const onPop = () => {
-			const next = getQuery()
-			setQ(next)
-			setInput(next)
-			entryIsArrival.current = true
-		}
-		window.addEventListener('popstate', onPop)
-		return () => window.removeEventListener('popstate', onPop)
-	}, [])
+	usePagePop(() => {
+		clearTimeout(debounceRef.current)
+		const next = getQuery()
+		setQ(next)
+		setInput(next)
+		entryIsArrival.current = true
+	})
 
 	// push the committed query into the search core + the review filter
 	useEffect(() => {

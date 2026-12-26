@@ -17,7 +17,7 @@
 import { prefetchAlbumDetail } from '@lib/albumDetail'
 import { withoutReleaseSuffix } from '@lib/displayTitle'
 import { artistHref, openAlbum, openAlbumUnresolved } from '@lib/entityLinks'
-import { resolveDbAlbumId } from '@lib/spotifyCatalog'
+import { lookupCatalogAlbumId, resolveDbAlbumId } from '@lib/spotifyCatalog'
 
 /**
  * Structural event shape both data sources satisfy: the public calendar's
@@ -211,12 +211,16 @@ export function warmReleased(ev: ReleaseEventLike): void {
 export async function openReleased(ev: ReleaseEventLike): Promise<void> {
 	if (!isOpenable(ev))
 		return
-	const dbId = await resolveDbAlbumId(ev.spotify_album_id!)
+	let lookupFailed = false
+	const dbId = await lookupCatalogAlbumId(ev.spotify_album_id!).catch(() => {
+		lookupFailed = true
+		return null
+	})
 	const year = Number(ev.release_date.slice(0, 4)) || null
 	const display = { title: ev.title, artist: ev.artist_name, year }
 	openAlbum(dbId ?
 		{ albumId: dbId, ...display } :
-		openAlbumUnresolved(ev.spotify_album_id!, display))
+		openAlbumUnresolved(ev.spotify_album_id!, lookupFailed ? display : { ...display, notInCatalog: { artistId: ev.artist_id } }))
 }
 
 // ── shared row/card pieces ──────────────────────────────────────────────────

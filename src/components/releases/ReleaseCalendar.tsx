@@ -36,6 +36,7 @@
 import type { components } from '@lib/api.gen'
 import type { ReactNode } from 'react'
 import { useEffect, useRef, useState } from 'react'
+import { pushPageUrl, replacePageUrl, usePagePop } from '@lib/pageHistory'
 import type { ReleaseEventLike } from './releaseShared'
 import {
 	DOW_KO,
@@ -116,6 +117,34 @@ function monthRange(ym: string): { from: string, to: string } {
 	const m = Number(ym.slice(5, 7))
 	const last = new Date(y, m, 0).getDate()
 	return { from: `${ym}-01`, to: `${ym}-${pad(last)}` }
+}
+
+interface CalendarUrlState { view: View, month: string, type: TypeFilter, status: StatusFilter }
+
+/** ?view=grid&month=YYYY-MM&type=…&status=…; defaults = ledger + current month + 전체/전체. */
+function readUrl(): CalendarUrlState {
+	const sp = new URLSearchParams(window.location.search)
+	const t = sp.get('type')
+	const s = sp.get('status')
+	const m = sp.get('month')
+	return {
+		view: sp.get('view') === 'grid' ? 'grid' : 'ledger',
+		month: isYm(m) ? m : currentYm(),
+		type: t === 'album' || t === 'single' ? t : 'all',
+		status: s === 'released' || s === 'announced' ? s : 'all',
+	}
+}
+
+/** The query string for a state; defaults omitted → clean URLs, other params kept. */
+function urlFor({ view, month, type, status }: CalendarUrlState): string {
+	const sp = new URLSearchParams(window.location.search)
+	const put = (key: string, value: string, isDefault: boolean) => isDefault ? sp.delete(key) : sp.set(key, value)
+	put('view', view, view === 'ledger')
+	put('month', month, month === currentYm())
+	put('type', type, type === 'all')
+	put('status', status, status === 'all')
+	const qs = sp.toString()
+	return `${window.location.pathname}${qs ? `?${qs}` : ''}`
 }
 
 function EmptyMonth({ filtered }: { filtered: boolean }) {
@@ -295,38 +324,25 @@ export default function ReleaseCalendar() {
 	const [retryTick, setRetryTick] = useState(0)
 	const cacheRef = useRef(new Map<string, CalendarResult>())
 
-	// Init from the URL (?view=grid&month=YYYY-MM&type=…&status=…); defaults =
-	// ledger + current month + 전체/전체.
-	useEffect(() => {
-		const sp = new URLSearchParams(window.location.search)
-		setView(sp.get('view') === 'grid' ? 'grid' : 'ledger')
-		const t = sp.get('type')
-		setTypeF(t === 'album' || t === 'single' ? t : 'all')
-		const s = sp.get('status')
-		setStatusF(s === 'released' || s === 'announced' ? s : 'all')
-		const m = sp.get('month')
-		setMonth(isYm(m) ? m : currentYm())
-	}, [])
+	const applyUrl = () => {
+		const u = readUrl()
+		setView(u.view)
+		setTypeF(u.type)
+		setStatusF(u.status)
+		setMonth(u.month)
+	}
+	useEffect(applyUrl, [])
+	// Back/Forward between months (each month change is its own entry).
+	usePagePop(() => {
+		applyUrl()
+		setSelectedDay(null)
+	})
 
-	// Reflect state back into the query string (defaults omitted → clean URLs).
+	// Reflect state back into the query string. A month change has already
+	// written its own entry in nav(), so this only ever refines the current one.
 	useEffect(() => {
-		if (!view || !month)
-			return
-		const sp = new URLSearchParams(window.location.search)
-		if (view === 'grid')
-			sp.set('view', 'grid')
-		else sp.delete('view')
-		if (month !== currentYm())
-			sp.set('month', month)
-		else sp.delete('month')
-		if (typeF !== 'all')
-			sp.set('type', typeF)
-		else sp.delete('type')
-		if (statusF !== 'all')
-			sp.set('status', statusF)
-		else sp.delete('status')
-		const qs = sp.toString()
-		window.history.replaceState(null, '', `${window.location.pathname}${qs ? `?${qs}` : ''}`)
+		if (view && month)
+			replacePageUrl(urlFor({ view, month, type: typeF, status: statusF }))
 	}, [view, month, typeF, statusF])
 
 	// Fetch one month per navigation (well under the API's 93-day window cap).
@@ -362,9 +378,11 @@ export default function ReleaseCalendar() {
 	}, [month, retryTick])
 
 	const nav = (delta: number) => {
-		if (!month)
+		if (!month || !view)
 			return
-		setMonth(addMonths(month, delta))
+		const next = addMonths(month, delta)
+		pushPageUrl(urlFor({ view, month: next, type: typeF, status: statusF }))
+		setMonth(next)
 		setSelectedDay(null)
 	}
 

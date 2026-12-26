@@ -68,6 +68,8 @@ export default function GenreMap() {
 	const effLayout: LayoutId = isMobile ? 'A' : layout
 	const [selId, setSelId] = useState<string | null>(() => readStored('lfq-genremap-sel', '') || null)
 
+	const [linkedId, setLinkedId] = useState<string | null>(null)
+
 	// peek modal — explore a relationship neighbour without losing your place
 	const [peekId, setPeekId] = useState<string | null>(null)
 	const [peekStack, setPeekStack] = useState<string[]>([])
@@ -114,9 +116,21 @@ export default function GenreMap() {
 		if (!slug)
 			return
 		const match = Object.values(doc.nodes).find(node => node.slug === slug)
-		if (match)
+		if (match) {
 			onSelect(match.id)
+			setLinkedId(match.id)
+		}
 	}, [doc, onSelect])
+
+	// A ?g= link opens a row that can sit below the fold — bring it up. Only the
+	// outliner is a long page; the other two layouts scroll inside their own frame.
+	useEffect(() => {
+		if (!linkedId)
+			return
+		const row = document.querySelector(`[data-gm-row="${linkedId}"]`)
+		if (row && row.getBoundingClientRect().top > window.innerHeight / 2)
+			row.scrollIntoView({ block: 'start' })
+	}, [linkedId])
 
 	const openPeek = useCallback((id: string) => {
 		setPeekId((cur) => {

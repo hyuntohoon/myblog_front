@@ -1,8 +1,10 @@
 // Audit #16 filters on /releases: type (전체 · 앨범·EP · 싱글) and status
 // (전체 · ★ 확정 · 예고) chips narrow the fetched month in both views, carry
 // faceted counts, and round-trip through the query string (defaults omitted).
-import { fireEvent, render, screen, within } from '@testing-library/react'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { POPSTATE_CLAIM } from '@lib/entityEvents'
+import { replacePageUrl } from '@lib/pageHistory'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import ReleaseCalendar, { filterDays } from './ReleaseCalendar'
 
 vi.mock('@lib/albumDetail', () => ({ prefetchAlbumDetail: vi.fn() }))
@@ -145,5 +147,36 @@ describe('store suffix beside a type tag', () => {
 	it('keeps it when the tag says something else', async () => {
 		mount('', one('DOOM DACA - EP', 'single'))
 		expect(await screen.findByText('DOOM DACA - EP')).toBeInTheDocument()
+	})
+})
+
+describe('releaseCalendar months are Back steps (UX audit 2026-12-25)', () => {
+	const claim = () => window.dispatchEvent(new CustomEvent(POPSTATE_CLAIM, { cancelable: true }))
+	beforeEach(() => {
+		vi.stubGlobal('scrollTo', vi.fn())
+		window.addEventListener('popstate', claim)
+	})
+	afterEach(() => window.removeEventListener('popstate', claim))
+
+	it('goes back to the previous month and forward again, on one entry per change', async () => {
+		window.history.replaceState({ index: 5, scrollX: 0, scrollY: 0 }, '', '/releases/')
+		replacePageUrl(`/releases/?month=${MONTH}`)
+		vi.stubGlobal('fetch', vi.fn(() => Promise.resolve({ ok: true, json: () => Promise.resolve(DATA) })))
+		render(<ReleaseCalendar />)
+		await screen.findByText('Odd One')
+		const length = window.history.length
+
+		fireEvent.click(screen.getByRole('button', { name: /다음/ }))
+		await screen.findByText(/^APRIL ·/)
+		expect(window.location.search).toBe('?month=2026-04')
+		expect(window.history.length).toBe(length + 1)
+		expect(window.history.state.index).toBeGreaterThan(5)
+
+		act(() => window.history.back())
+		await waitFor(() => expect(screen.getByText(/^MARCH ·/)).toBeInTheDocument())
+		expect(window.location.search).toBe(`?month=${MONTH}`)
+
+		act(() => window.history.forward())
+		await waitFor(() => expect(screen.getByText(/^APRIL ·/)).toBeInTheDocument())
 	})
 })

@@ -12,6 +12,8 @@
 //     user got silence on every search — /search never navigates and the heading
 //     is just the query they typed back at them.
 import type { ArtistHit, UseMusicSearch } from '@lib/useMusicSearch'
+import { POPSTATE_CLAIM } from '@lib/entityEvents'
+import { replacePageUrl } from '@lib/pageHistory'
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import SearchPage from './SearchPage'
@@ -149,7 +151,7 @@ describe('/search pagination', () => {
 
 describe('/search result announcement', () => {
 	it('announces the result summary from a region that predates the results', async () => {
-		window.history.replaceState(null, '', '/search')
+		replacePageUrl('/search')
 		searchState = baseState({ query: '' })
 		const { rerender } = render(<SearchPage />)
 
@@ -161,7 +163,7 @@ describe('/search result announcement', () => {
 		// does not depend on the type-debounce
 		window.history.replaceState(null, '', '/search?q=blue')
 		act(() => {
-			window.dispatchEvent(new PopStateEvent('popstate'))
+			window.dispatchEvent(new CustomEvent(POPSTATE_CLAIM, { cancelable: true }))
 		})
 		searchState = baseState({ artists: [ARTIST] })
 		rerender(<SearchPage />)
@@ -256,7 +258,7 @@ describe('/search query history', () => {
 		// land on an earlier entry the way Back does
 		window.history.replaceState(null, '', '/search?q=miles')
 		act(() => {
-			window.dispatchEvent(new PopStateEvent('popstate'))
+			window.dispatchEvent(new CustomEvent(POPSTATE_CLAIM, { cancelable: true }))
 		})
 		await act(async () => {})
 

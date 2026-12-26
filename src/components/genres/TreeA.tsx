@@ -51,7 +51,7 @@ function TreeARow({ node, idx, depth, parentId, ctx }: { node: GmNode, idx: numb
 
 	return (
 		<div className={`gm-a-item depth-${depth}${open ? ' open' : ''}`}>
-			<div className="gm-a-row" role="button" tabIndex={0} aria-expanded={open} onClick={() => ctx.toggle(node.id)} onKeyDown={rowKey}>
+			<div className="gm-a-row" data-gm-row={node.id} role="button" tabIndex={0} aria-expanded={open} onClick={() => ctx.toggle(node.id)} onKeyDown={rowKey}>
 				<span className="gm-a-chevcol"><Chevron open={open} /></span>
 				{num ?
 					<span className="mono gm-a-num">{num}</span> :

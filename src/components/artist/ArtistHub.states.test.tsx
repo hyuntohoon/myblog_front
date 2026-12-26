@@ -62,6 +62,9 @@ describe('artist hub load failure', () => {
 
 		await screen.findByText('아티스트를 찾을 수 없습니다.')
 		expect(screen.queryByText('아티스트 정보를 불러오지 못했습니다.')).toBeNull()
+		// ...and offers the 404 page's two ways on
+		expect(screen.getByRole('link', { name: '홈으로' })).toHaveAttribute('href', '/')
+		expect(screen.getByRole('link', { name: '앨범·아티스트 검색' })).toHaveAttribute('href', '/search/')
 	})
 
 	it('says the load failed on a server error', async () => {
