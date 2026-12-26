@@ -213,8 +213,8 @@
   }
   .view-toggle button { padding: 0 14px; min-height: 40px; }
 }
-/* The ⌘K hint is meaningless without a physical keyboard. */
+/* The Ctrl+K hint is meaningless without a physical keyboard. */
 @media (pointer: coarse) {
-  .chrome-kbd,
+  .chrome-kbd { display: none; }
 }
 
