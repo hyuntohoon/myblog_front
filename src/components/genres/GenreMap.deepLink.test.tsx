@@ -3,10 +3,10 @@ import { render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import GenreMap from './GenreMap'
 
-const node = (id: string) => ({ id, slug: id, label: id, parentId: null, definitionMd: '', position: 0, albumCount: 1, children: [] })
+const node = (id: string, parentId: string | null = null, children: unknown[] = []) => ({ id, slug: id, label: id, parentId, definitionMd: '', position: 0, albumCount: 1, children })
 vi.mock('@lib/genres', async importOriginal => ({
 	...await importOriginal<typeof import('@lib/genres')>(),
-	fetchGenreMap: () => Promise.resolve({ genres: [node('rock'), node('world-other')], edges: [] }),
+	fetchGenreMap: () => Promise.resolve({ genres: [node('rock'), node('blues', null, [node('rnb', 'blues', [node('doo-wop', 'rnb')])]), node('world-other')], edges: [] }),
 	fetchGenreTree: () => Promise.resolve([node('rock'), node('world-other')]),
 }))
 
@@ -39,4 +39,12 @@ it('does not move the page when the row is already near the top', async () => {
 	await waitFor(() => expect(document.querySelector('[data-gm-row="world-other"]')).toHaveAttribute('aria-expanded', 'true'))
 	expect(scrolled).not.toHaveBeenCalled()
 	expect(screen.getAllByRole('button').length).toBeGreaterThan(0)
+})
+
+it('opens the parents of a linked sub-genre and brings its row into view', async () => {
+	top = 1100
+	window.history.replaceState(null, '', '/genres/?g=doo-wop')
+	render(<GenreMap />)
+	await waitFor(() => expect(scrolled).toHaveBeenCalledWith('doo-wop'))
+	expect(document.querySelector('[data-gm-row="blues"]')).toHaveAttribute('aria-expanded', 'true')
 })

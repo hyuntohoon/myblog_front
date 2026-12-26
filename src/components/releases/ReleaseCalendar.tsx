@@ -10,7 +10,8 @@
  * current month — are omitted from the query string):
  *   · 장부 (default): month divider, big serif-italic date numerals + mono dow
  *     (금 FRI accented), ledger event rows, a red '오늘' hairline rule between
- *     past and future, past days faded.
+ *     past and future, past days faded. The current month starts at 오늘: its
+ *     past days sit behind one 지난 발매 button (not in the URL).
  *   · 달력: 7-col month grid (일 first, KR convention); day cells with events
  *     are buttons that open that day's events as CARDS in an inline panel.
  *
@@ -36,6 +37,7 @@
 import type { components } from '@lib/api.gen'
 import type { ReactNode } from 'react'
 import { useEffect, useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
 import { pushPageUrl, replacePageUrl, usePagePop } from '@lib/pageHistory'
 import type { ReleaseEventLike } from './releaseShared'
 import {
@@ -165,6 +167,12 @@ const FILTER_CSS = `
 }
 `
 
+// Calendar-only: the button the current month's past days are folded behind.
+const FOLD_CSS = `
+.rcal-wrap .rcal-fold{display:block;width:100%;min-height:44px;margin:14px 0;background:var(--color-paper);border:1px solid var(--color-border);border-radius:6px;font-family:var(--font-mono);font-size:12px;color:var(--color-subtle);cursor:pointer;transition:border-color .15s}
+.rcal-wrap .rcal-fold:hover{border-color:var(--color-text)}
+`
+
 function FilterRow<K extends string>({ label, chips, value, counts, onChange }: {
 	label: string
 	chips: { key: K, label: string }[]
@@ -194,29 +202,51 @@ function FilterRow<K extends string>({ label, chips, value, counts, onChange }: 
 
 // ── 장부 (ledger) view ──────────────────────────────────────────────────────
 
-function LedgerView({ month, days, today, unfiltered }: { month: string, days: CalendarDay[], today: string, unfiltered: number }) {
+function LedgerView({ month, days, today, unfiltered, pastOpen, onTogglePast }: {
+	month: string
+	days: CalendarDay[]
+	today: string
+	unfiltered: number
+	pastOpen: boolean
+	onTogglePast: () => void
+}) {
 	const total = countEvents(days)
 	const filtered = total !== unfiltered
 	const m = Number(month.slice(5, 7))
 	const inThisMonth = today.slice(0, 7) === month
-	const rows: ReactNode[] = []
-	let ruleShown = !inThisMonth
-	for (const day of days) {
-		if (!ruleShown && day.date >= today) {
-			rows.push(<TodayRule key="today-rule" today={today} />)
-			ruleShown = true
-		}
-		rows.push(<LedgerDay key={day.date} day={{ date: day.date, events: (day.events ?? []) as ReleaseEventLike[] }} past={day.date < today} />)
+	const past = days.filter(day => day.date < today)
+	const coming = days.filter(day => day.date >= today)
+	// Only the current month can have both.
+	const foldable = past.length > 0 && coming.length > 0
+	const row = (day: CalendarDay) => <LedgerDay key={day.date} day={{ date: day.date, events: (day.events ?? []) as ReleaseEventLike[] }} past={day.date < today} />
+
+	// The past days open above the button; scroll by what they add so that the
+	// button and 오늘 right under it stay where they were on screen.
+	const togglePast = (button: HTMLElement) => {
+		const top = button.getBoundingClientRect().top
+		flushSync(onTogglePast)
+		window.scrollBy(0, button.getBoundingClientRect().top - top)
 	}
-	if (!ruleShown)
-		rows.push(<TodayRule key="today-rule" today={today} />)
 	return (
 		<section aria-label={`${m}월 발매 목록`}>
 			<div className="rcal-month">
 				<span className="m-num serif italic">{`${m}월`}</span>
 				<span className="m-meta mono">{`${MONTH_EN[m - 1]} · ${filtered ? `${total} / ${unfiltered}` : total} RELEASES`}</span>
 			</div>
-			{total === 0 ? <EmptyMonth filtered={unfiltered > 0} /> : rows}
+			{total === 0 ?
+				<EmptyMonth filtered={unfiltered > 0} /> :
+				(
+					<>
+						{(!foldable || pastOpen) && past.map(row)}
+						{foldable && (
+							<button type="button" className="rcal-fold" aria-expanded={pastOpen} onClick={e => togglePast(e.currentTarget)}>
+								{pastOpen ? '지난 발매 접기' : `지난 발매 ${countEvents(past)}건 보기`}
+							</button>
+						)}
+						{inThisMonth && <TodayRule today={today} />}
+						{coming.map(row)}
+					</>
+				)}
 		</section>
 	)
 }
@@ -319,6 +349,7 @@ export default function ReleaseCalendar() {
 	const [data, setData] = useState<CalendarResult | null>(null)
 	const [status, setStatus] = useState<'loading' | 'ok' | 'error'>('loading')
 	const [selectedDay, setSelectedDay] = useState<string | null>(null)
+	const [pastOpen, setPastOpen] = useState(false)
 	const [typeF, setTypeF] = useState<TypeFilter>('all')
 	const [statusF, setStatusF] = useState<StatusFilter>('all')
 	const [retryTick, setRetryTick] = useState(0)
@@ -408,7 +439,7 @@ export default function ReleaseCalendar() {
 
 	return (
 		<div className="rcal-wrap">
-			<style>{RELEASE_BASE_CSS + FILTER_CSS}</style>
+			<style>{RELEASE_BASE_CSS + FILTER_CSS + FOLD_CSS}</style>
 			<p className="rcal-kicker mono">Release Calendar</p>
 			<h1 className="rcal-h1 serif italic">발매 캘린더</h1>
 			<p className="rcal-lede mono">
@@ -449,7 +480,7 @@ export default function ReleaseCalendar() {
 			)}
 			{status === 'ok' && data && view && month && (
 				view === 'ledger' ?
-					<LedgerView month={month} days={shownDays} today={today} unfiltered={unfiltered} /> :
+					<LedgerView month={month} days={shownDays} today={today} unfiltered={unfiltered} pastOpen={pastOpen} onTogglePast={() => setPastOpen(o => !o)} /> :
 					<GridView month={month} days={shownDays} today={today} unfiltered={unfiltered} selected={selectedDay} onSelect={setSelectedDay} />
 			)}
 
