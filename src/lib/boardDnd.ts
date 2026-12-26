@@ -88,9 +88,9 @@ export function memberAcceptsLabel(bucket: BoardBucket): string | null {
   if (bucket.kind === SLIB_KIND)
     return '앨범'
   if (bucket.type === PLAYBACK_TYPE)
-    return '트랙 · 앨범'
+    return '곡, 앨범'
   if (bucket.type === 'artist')
-    return '아티스트 · 앨범 · 트랙'
+    return '아티스트, 앨범, 곡'
   return null
 }
 

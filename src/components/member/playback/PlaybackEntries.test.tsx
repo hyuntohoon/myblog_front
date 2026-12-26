@@ -1,6 +1,6 @@
 // ARCH-playback-authority-convergence Step 4 — G2.
 //
-// `트랙 정보` sat on two playback surfaces (the desktop panel's entry row and the
+// `곡 정보` sat on two playback surfaces (the desktop panel's entry row and the
 // mobile sheet's entry strip) wired, at BOTH of its call sites, to
 // `NOOP_PLAYBACK_ENTRY` — a handler whose body was `{}`. Pressing it did
 // nothing, said nothing, and had done nothing for as long as it had existed.
@@ -26,14 +26,14 @@ describe('the playback entry row only offers what it can reach (G2)', () => {
     // not "nothing rendered".
     expect(screen.getByText('가사')).toBeTruthy()
     expect(screen.getByText('앨범 정보')).toBeTruthy()
-    expect(screen.queryByText('트랙 정보')).toBeNull()
+    expect(screen.queryByText('곡 정보')).toBeNull()
   })
 
   it('renders it, and wires it, the moment a destination is passed', () => {
     const onOpenTrackInfo = vi.fn()
     render(<PlaybackEntries current={ROW} state={STATE} onOpenLyrics={() => {}} onOpenTrackInfo={onOpenTrackInfo} />)
 
-    fireEvent.click(screen.getByText('트랙 정보'))
+    fireEvent.click(screen.getByText('곡 정보'))
 
     expect(onOpenTrackInfo).toHaveBeenCalledWith(ROW, STATE)
   })

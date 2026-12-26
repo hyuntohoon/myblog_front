@@ -43,7 +43,7 @@ export default function TitleBar({ picking, onPick, queueOpen, onQueue, onClose 
       <span className="mini-bar-name" data-tauri-drag-region>Buckit</span>
       <span className="mini-bar-drag" data-tauri-drag-region />
       {onPick && <button type="button" aria-label="버킷" aria-pressed={picking} onClick={onPick}><NoteIcon /></button>}
-      {onQueue && <button type="button" aria-label="재생 대기열" aria-pressed={queueOpen} onClick={onQueue}><PailIcon /></button>}
+      {onQueue && <button type="button" aria-label="대기열" aria-pressed={queueOpen} onClick={onQueue}><PailIcon /></button>}
       <button type="button" aria-label="항상 위" aria-pressed={pinned} onClick={togglePin}><PinIcon /></button>
       <button type="button" aria-label="최소화" onClick={() => void windowCommand('minimize')}><MinimizeIcon /></button>
       <button

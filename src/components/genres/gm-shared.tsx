@@ -12,7 +12,6 @@ import { GenreAlbums } from './GenreAlbums'
 import type { GmDoc, GmNode, RelType } from './gm-model'
 import {
 	GM_RELS,
-	gmChildren,
 	gmCount,
 	gmInbound,
 	gmNode,
@@ -130,18 +129,18 @@ function RelLegend() {
 		<div className="gm-rellegend">
 			<span className="gm-rellegend-item">
 				<svg width="26" height="10" aria-hidden="true"><line x1="1" y1="5" x2="25" y2="5" className="gm-leg-solid" /></svg>
-				상위(is-a)
+				상위
 			</span>
 			<span className="gm-rellegend-item">
 				<svg width="28" height="10" aria-hidden="true">
 <line x1="1" y1="5" x2="20" y2="5" className="gm-leg-arrow" />
 <path d="M19 1 L25 5 L19 9" className="gm-leg-arrowhead" />
     </svg>
-				영향(influenced)
+				영향
 			</span>
 			<span className="gm-rellegend-item">
 				<svg width="26" height="10" aria-hidden="true"><line x1="1" y1="5" x2="25" y2="5" className="gm-leg-dotted" /></svg>
-				관련(see-also)
+				관련
 			</span>
 		</div>
 	)
@@ -197,7 +196,7 @@ function RelDiagram({ doc, nodeId, onNavigate }: { doc: GmDoc, nodeId: string, o
 				{inbound.length ?
 					(
 						<div className="gm-ego-group">
-							<div className="mono gm-ego-grouplabel">참조됨 · referenced by</div>
+							<div className="mono gm-ego-grouplabel">이 장르에서 나온 장르</div>
 							<div className="gm-ego-chips">
 								{inbound.map(({ node: n, rel }) => (
 									<button type="button" key={n.id} className="gm-ego-chip" data-rel={rel === 'child' ? 'parent' : rel} onClick={() => onNavigate(n.id)}>
@@ -208,7 +207,7 @@ function RelDiagram({ doc, nodeId, onNavigate }: { doc: GmDoc, nodeId: string, o
 							</div>
 						</div>
 					) :
-					<div className="gm-ego-none mono">연결된 관계가 없습니다</div>}
+					<div className="gm-ego-none mono">관련 장르가 없어요</div>}
 			</div>
 		)
 	}
@@ -316,24 +315,19 @@ export function EgoBody({ doc, node, onNavigate }: { doc: GmDoc, node: GmNode | 
 		return null
 	const hasDef = node.def.trim().length > 0
 	const hasRelLayer = node.tier === 1
-	const childCount = node.tier === 0 ? gmChildren(doc, node.id).length : 0
 	return (
 		<>
 			{hasDef ?
 				<Markdown text={node.def} /> :
-				<p className="gm-a-noempty">정의 준비 중입니다.</p>}
+				<p className="gm-a-noempty">아직 설명이 없어요.</p>}
 
 			{node.count > 0 && <GenreAlbums key={node.slug} slug={node.slug} count={node.count} />}
-
-			{node.tier === 0 && childCount > 0 ?
-				<p className="gm-ego-containsnote mono">{`이 장르는 ${childCount}개의 하위 장르를 포함합니다 — 트리에서 펼쳐 보세요`}</p> :
-				null}
 
 			{hasRelLayer ?
 				(
 					<div className="gm-ego">
 						<div className="gm-ego-head">
-							<span className="mono gm-ego-title">관계 보기 · Ego view</span>
+							<span className="mono gm-ego-title">관련 장르</span>
 							<RelLegend />
 						</div>
 						<RelDiagram doc={doc} nodeId={node.id} onNavigate={onNavigate} />
@@ -367,7 +361,7 @@ export function Peek({ doc, nodeId, onNavigate, onBack, onClose, hasBack }: {
 	const tierLabel = node.tier === 0 ? '최상위 장르' : '하위 장르'
 	return (
 		<div className="gm-peek-scrim" onClick={onClose}>
-			<div ref={peekRef} className="gm-peek" onClick={e => e.stopPropagation()} role="dialog" aria-label={`${node.label} 관계 보기`}>
+			<div ref={peekRef} className="gm-peek" onClick={e => e.stopPropagation()} role="dialog" aria-label={`${node.label} 관련 장르`}>
 				<div className="gm-peek-top">
 					<div className="gm-peek-nav">
 						{hasBack ? <button type="button" className="gm-peek-back" onClick={onBack}>← 이전</button> : null}

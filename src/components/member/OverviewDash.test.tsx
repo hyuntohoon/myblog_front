@@ -1,7 +1,10 @@
-import { fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen } from '@testing-library/react'
+import type { BoardBucket } from '@lib/buckets'
 import type { MemberReview } from '@lib/member'
 import { describe, expect, it, vi } from 'vitest'
-import { MiniReview, RecentAlbumsModal, RecentTracksModal } from './OverviewDash'
+import { SLIB_KIND } from '@lib/buckets'
+import { bucketStore } from '@lib/pocketBuckit/bucketStore'
+import { BucketWidget, MiniReview, RecentAlbumsModal, RecentTracksModal } from './OverviewDash'
 
 vi.mock('@lib/auth', () => ({ isLoggedIn: () => true, goLogin: vi.fn() }))
 
@@ -25,7 +28,7 @@ describe('recentTracksModal', () => {
   it('renders and closes through the button, scrim, and Escape but not the dialog body', () => {
     const onClose = vi.fn()
     render(<RecentTracksModal items={[]} view="list" onOpen={vi.fn()} onClose={onClose} />)
-    const dialog = screen.getByRole('dialog', { name: '최근 재생 트랙 전체' })
+    const dialog = screen.getByRole('dialog', { name: '최근 들은 곡 전체' })
 
     fireEvent.click(dialog)
     expect(onClose).not.toHaveBeenCalled()
@@ -57,6 +60,22 @@ describe('recentTracksModal', () => {
   })
 })
 
+describe('bucketWidget', () => {
+  const node = (kind: string, types: string[], children: BoardBucket[] = []) => ({ kind, albums: types.map(itemType => ({ itemType })), children }) as unknown as BoardBucket
+
+  it('shows no number before the buckets load, then the member\'s own albums', () => {
+    render(<BucketWidget onGo={vi.fn()} />)
+    expect(screen.getByRole('button')).toHaveTextContent(/^담은 앨범$/)
+
+    act(() => bucketStore.setTree([
+      node('review', ['album', 'album', 'track'], [node('review', ['album'])]),
+      node(SLIB_KIND, ['album', 'album']),
+      node('playback_queue', ['playback']),
+    ]))
+    expect(screen.getByRole('button')).toHaveTextContent(/^담은 앨범3$/)
+  })
+})
+
 describe('miniReview', () => {
   const base: MemberReview = { slug: '', type: '평가', album: 'Kind of Blue', artist: 'Miles Davis', genre: '', year: null, rating: 4.5, date: '2026-10-01T00:00:00Z', excerpt: '', cover: null, albumIds: ['album-1'] }
 
@@ -82,7 +101,7 @@ describe('miniReview', () => {
 
     expect(container.querySelector('.album-card')).toBeNull()
     expect(container.querySelector('.cover[data-cover-state="fallback"]')).not.toBeNull()
-    expect(screen.queryByText(/카탈로그 ID 없음/)).toBeNull()
+    expect(screen.queryByText(/아직 담을 수 없는/)).toBeNull()
 
     fireEvent.click(screen.getByRole('button', { name: /On Listening/ }))
     expect(onOpen).toHaveBeenCalledWith(expect.objectContaining({ album: 'On Listening', albumId: undefined }))

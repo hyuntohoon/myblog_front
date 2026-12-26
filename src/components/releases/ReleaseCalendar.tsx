@@ -1,5 +1,5 @@
 /**
- * 발매 캘린더 — FEAT-release-calendar Step 7 (owner mockup gate: "발매 장부"
+ * 발매 달력 — FEAT-release-calendar Step 7 (owner mockup gate: "발매 장부"
  * ledger variant approved 2026-07-13, plus a month-grid 달력 view toggle).
  *
  * Public read of GET /api/music/releases/calendar (myblog_music, DB-only,
@@ -31,7 +31,7 @@
  * dedicated page: empty months and fetch failures get honest states.
  *
  * The event-level display pieces + the rcal-* stylesheet live in
- * releaseShared.tsx, SHARED with the personal 발매 레이더 (/radar) — edits
+ * releaseShared.tsx, SHARED with the personal 내 발매 page (/radar) — edits
  * there restyle both pages (owner decision, personal-release-tracking Step 5).
  */
 import type { components } from '@lib/api.gen'
@@ -45,7 +45,6 @@ import {
 	dowIndex,
 	EventCard,
 	LedgerDay,
-	MONTH_EN,
 	pad,
 	RELEASE_BASE_CSS,
 	todayIso,
@@ -150,7 +149,7 @@ function urlFor({ view, month, type, status }: CalendarUrlState): string {
 }
 
 function EmptyMonth({ filtered }: { filtered: boolean }) {
-	return <p className="rcal-note mono">{filtered ? '이 달엔 고른 조건에 맞는 발매가 없습니다.' : '이 달엔 알려진 발매가 없습니다.'}</p>
+	return <p className="rcal-note mono">{filtered ? '조건에 맞는 발매가 없어요.' : '아직 알려진 발매가 없어요.'}</p>
 }
 
 // Calendar-only: the filter chip rows (same pill language as .rcal-toggle).
@@ -233,7 +232,7 @@ function LedgerView({ month, days, today, unfiltered, pastOpen, onTogglePast }: 
 		<section aria-label={`${m}월 발매 목록`}>
 			<div className="rcal-month">
 				<span className="m-num serif italic">{`${m}월`}</span>
-				<span className="m-meta mono">{`${MONTH_EN[m - 1]} · ${filtered ? `${total} / ${unfiltered}` : total} RELEASES`}</span>
+				<span className="m-meta mono">{`${filtered ? `${total} / ${unfiltered}` : total}건`}</span>
 			</div>
 			{total === 0 ?
 				<EmptyMonth filtered={unfiltered > 0} /> :
@@ -442,14 +441,11 @@ export default function ReleaseCalendar() {
 	return (
 		<div className="rcal-wrap">
 			<style>{RELEASE_BASE_CSS + FILTER_CSS + FOLD_CSS}</style>
-			<p className="rcal-kicker mono">Release Calendar</p>
-			<h1 className="rcal-h1 serif italic">발매 캘린더</h1>
+			<h1 className="rcal-h1 serif italic">발매 달력</h1>
 			<p className="rcal-lede mono">
-				곧 나올 앨범 소식과 이미 나온 앨범을 한 곳에.
+				예고는 바뀔 수 있어요.
 				<br />
-				발매 전 정보는 예고 기준이라 바뀔 수 있어요. 발매가 확인되면 ★ 확정으로 표시합니다.
-				<br />
-				<a href="/radar/">내가 추적하는 아티스트만 보려면 → 발매 레이더</a>
+				<a href="/radar/">내 발매 →</a>
 			</p>
 
 			{view && month && (
@@ -476,7 +472,7 @@ export default function ReleaseCalendar() {
 			{status === 'loading' && <p className="rcal-note mono">불러오는 중…</p>}
 			{status === 'error' && (
 				<div className="rcal-err">
-					<p className="mono">발매 목록을 불러오지 못했습니다. 네트워크 상태를 확인한 뒤 다시 시도해 주세요.</p>
+					<p className="mono">불러오지 못했어요. 인터넷 연결을 확인해 주세요.</p>
 					<button type="button" className="mono" onClick={() => setRetryTick(t => t + 1)}>다시 시도</button>
 				</div>
 			)}
@@ -486,11 +482,7 @@ export default function ReleaseCalendar() {
 					<GridView month={month} days={shownDays} today={today} unfiltered={unfiltered} selected={selectedDay} onSelect={setSelectedDay} />
 			)}
 
-			<p className="rcal-foot mono">
-				출처 — MusicBrainz · iTunes 예약 판매 · Spotify(발매 확정)
-				<br />
-				★ 확정은 카탈로그 확인 상태이며, 연결된 항목은 앨범 상세로 열립니다. 아티스트명은 아티스트 허브로 이동합니다.
-			</p>
+			<p className="rcal-foot mono">출처: MusicBrainz · iTunes · Spotify</p>
 		</div>
 	)
 }

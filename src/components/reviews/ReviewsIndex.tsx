@@ -203,12 +203,12 @@ export default function ReviewsIndex({
   const heroLead = isEditorial && !narrowed ? lead : undefined
   const gridSource = heroLead != null ? filtered.filter(r => r.slug !== heroLead.slug) : filtered
   const shown = gridSource.slice(0, visible)
-  const title = narrowed ? '검색 결과' : '최신 리뷰'
+  const title = narrowed ? '검색 결과' : '최신 평론'
 
   return (
     <>
       {isEditorial && heroLead != null && (
-        <section className="rev-c-hero" aria-label="주요 리뷰">
+        <section className="rev-c-hero" aria-label="주요 평론">
           {heroLead.albumIds[0] ?
             (
               <button
@@ -242,7 +242,7 @@ export default function ReviewsIndex({
       )}
 
       {!isEditorial && lead != null && (
-        <section className="rev-featured" aria-label="주요 리뷰">
+        <section className="rev-featured" aria-label="주요 평론">
           <div className="rev-lead">
             {lead.albumIds[0] ?
               (
@@ -310,7 +310,7 @@ export default function ReviewsIndex({
 	onChange={e => commit({ ...filters, sort: e.target.value as SortKey })}
           >
             <option value="date">최신순</option>
-            <option value="score">평점순</option>
+            <option value="score">별점순</option>
             <option value="artist">가나다순</option>
           </select>
           <select
@@ -332,7 +332,7 @@ export default function ReviewsIndex({
 	aria-pressed={filters.bnm}
 	onClick={() => commit({ ...filters, bnm: !filters.bnm })}
           >
-            BEST NEW만
+            추천만
           </button>
           <div className="rev-viewtoggle" role="group" aria-label="보기 방식">
             <button
@@ -340,21 +340,21 @@ export default function ReviewsIndex({
 	aria-pressed={filters.view === 'grid'}
 	onClick={() => setView('grid')}
             >
-              그리드
+              표지
             </button>
             <button
 	type="button"
 	aria-pressed={filters.view === 'list'}
 	onClick={() => setView('list')}
             >
-              리스트
+              목록
             </button>
           </div>
         </div>
       </div>
 
       {tags.length > 0 && (
-        <nav className="rev-chips rev-chips-tags" aria-label="리뷰 태그 필터">
+        <nav className="rev-chips rev-chips-tags" aria-label="평론 태그 필터">
           <button
 	type="button"
 	className={`rev-chip${filters.tag === 'all' ? ' is-active' : ''}`}
@@ -378,8 +378,7 @@ export default function ReviewsIndex({
       {filtered.length === 0 ?
         (
             <div className="rev-empty">
-              <p className="rev-empty-title">검색 결과가 없습니다</p>
-              <p className="rev-empty-sub">다른 조건으로 다시 시도해 보세요.</p>
+              <p className="rev-empty-title">결과가 없어요.</p>
               <button
 	type="button"
 	className="rev-loadmore"
@@ -432,7 +431,7 @@ export default function ReviewsIndex({
                         <h3 className="rev-card-album">{r.album}</h3>
                         {!isEditorial && r.excerpt && <p className="rev-excerpt">{r.excerpt}</p>}
                         {!isEditorial && r.tags.length > 0 && (
-                          <ul className="rev-card-tags" aria-label="리뷰 태그">
+                          <ul className="rev-card-tags" aria-label="평론 태그">
                             {r.tags.map(t => <li key={t} className="rev-card-tag">{t}</li>)}
                           </ul>
                         )}

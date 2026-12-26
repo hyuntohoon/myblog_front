@@ -28,7 +28,7 @@ export function fmtTime(sec: number): string {
 /** Partial-fill stars from a 0–5 score. */
 export function Stars({ score, size = 16 }: { score: number | null, size?: number }) {
   if (score == null)
-    return <span className="unrated">미평가</span>
+    return <span className="unrated">평가 전</span>
   return (
     <span
 	className="stars"
@@ -163,7 +163,7 @@ export function Seg({ value, options, onChange }: { value: string, options: { v:
 }
 
 /** Bucket shortcut card (accent left rail). */
-export function BucketShortcut({ count, onGo }: { count: number, onGo: () => void }) {
+export function BucketShortcut({ count, onGo }: { /** null while the buckets are still loading. */ count: number | null, onGo: () => void }) {
   return (
     <button
 	type="button"
@@ -174,12 +174,7 @@ export function BucketShortcut({ count, onGo }: { count: number, onGo: () => voi
       <span style={{ width: 4, background: 'var(--color-accent)', flex: '0 0 auto' }} />
       <span style={{ display: 'flex', alignItems: 'center', gap: 16, padding: 18, flex: 1 }}>
         <span style={{ flex: 1 }}>
-          <span className="kicker" style={{ color: 'var(--color-accent)', display: 'block', marginBottom: 6 }}>담아 둔 앨범</span>
-          <span className="serif" style={{ fontSize: 21, fontWeight: 500, display: 'block' }}>My Buckit으로 이동</span>
-          <span className="sans" style={{ fontSize: 12.5, color: 'var(--color-subtle)' }}>
-{count}
-장이 기다리고 있어요
-          </span>
+          <span className="serif" style={{ fontSize: 21, fontWeight: 500, display: 'block' }}>담은 앨범</span>
         </span>
         <span className="serif" style={{ fontSize: 40, fontWeight: 500, color: 'var(--color-accent)', lineHeight: 1 }}>{count}</span>
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--color-text)" strokeWidth="1.6" strokeLinecap="round"><path d="M9 6l6 6-6 6" /></svg>

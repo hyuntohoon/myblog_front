@@ -72,7 +72,7 @@ describe('releaseCalendar filters (audit #16)', () => {
 		expect(chip(typeGroup(), /싱글/)).toHaveTextContent('싱글2')
 		expect(chip(statusGroup(), /확정/)).toHaveTextContent('★ 확정2')
 		expect(chip(statusGroup(), /예고/)).toHaveTextContent('예고3')
-		expect(screen.getByText('MARCH · 5 RELEASES')).toBeInTheDocument()
+		expect(screen.getByText('5건')).toBeInTheDocument()
 		expect(screen.getByRole('button', { name: '싱글 2건' })).toBeInTheDocument()
 	})
 
@@ -84,7 +84,7 @@ describe('releaseCalendar filters (audit #16)', () => {
 		expect(screen.getByText('Single Two')).toBeInTheDocument()
 		expect(screen.queryByText('LP One')).toBeNull()
 		expect(screen.queryByText('Odd One')).toBeNull()
-		expect(screen.getByText('MARCH · 2 / 5 RELEASES')).toBeInTheDocument()
+		expect(screen.getByText('2 / 5건')).toBeInTheDocument()
 		// status counts now reflect singles only
 		expect(chip(statusGroup(), /확정/)).toHaveTextContent('★ 확정1')
 		expect(chip(statusGroup(), /예고/)).toHaveTextContent('예고1')
@@ -129,8 +129,8 @@ describe('releaseCalendar filters (audit #16)', () => {
 
 	it('says the filter, not the month, is empty', async () => {
 		mount('&type=album', { ...DATA, days: [{ date: `${MONTH}-10`, events: [ev('Single One', 'single', 'released')] }] })
-		expect(await screen.findByText('이 달엔 고른 조건에 맞는 발매가 없습니다.')).toBeInTheDocument()
-		expect(screen.queryByText('이 달엔 알려진 발매가 없습니다.')).toBeNull()
+		expect(await screen.findByText('조건에 맞는 발매가 없어요.')).toBeInTheDocument()
+		expect(screen.queryByText('아직 알려진 발매가 없어요.')).toBeNull()
 		fireEvent.click(chip(typeGroup(), /^전체/))
 		expect(screen.getByText('Single One')).toBeInTheDocument()
 	})
@@ -168,17 +168,17 @@ describe('releaseCalendar months are Back steps (UX audit 2026-12-25)', () => {
 		const length = window.history.length
 
 		fireEvent.click(screen.getByRole('button', { name: /다음/ }))
-		await screen.findByText(/^APRIL ·/)
+		await screen.findByText('4월')
 		expect(window.location.search).toBe('?month=2026-04')
 		expect(window.history.length).toBe(length + 1)
 		expect(window.history.state.index).toBeGreaterThan(5)
 
 		act(() => window.history.back())
-		await waitFor(() => expect(screen.getByText(/^MARCH ·/)).toBeInTheDocument())
+		await waitFor(() => expect(screen.getByText('3월')).toBeInTheDocument())
 		expect(window.location.search).toBe(`?month=${MONTH}`)
 
 		act(() => window.history.forward())
-		await waitFor(() => expect(screen.getByText(/^APRIL ·/)).toBeInTheDocument())
+		await waitFor(() => expect(screen.getByText('4월')).toBeInTheDocument())
 	})
 })
 
@@ -323,7 +323,7 @@ describe('the current month starts at today', () => {
 
 	it('puts no date in the built HTML', () => {
 		const html = renderToString(<ReleaseCalendar />)
-		expect(html).toContain('발매 캘린더')
+		expect(html).toContain('발매 달력')
 		expect(html).not.toMatch(/오늘|\d+월|지난 발매/)
 	})
 })

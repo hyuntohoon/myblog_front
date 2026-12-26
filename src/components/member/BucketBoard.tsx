@@ -41,7 +41,6 @@ import type { ResearchStatus } from '@lib/research'
 import { RESEARCH_STATUS_LABEL, researchStatusColor, useResearchStatusMap } from '@lib/research'
 import { useDismissable } from '@lib/useDismissable'
 import { BucketPickerSheet } from './BucketPickerSheet'
-import { BUCKETS_KEY } from '@lib/member'
 import AddAlbumModal from './AddAlbumModal'
 import AddArtistModal from './AddArtistModal'
 import { ActionSheet } from './ActionSheet'
@@ -108,11 +107,11 @@ const BUCKET_COLORS: { key: string, label: string, color: string | null }[] = [
 // membership kinds (FEAT-pocket-buckit Step 5). Mirrors PocketTray's table.
 const ITEM_TYPE_LABEL: Record<string, string> = {
   album: '앨범',
-  track: '트랙',
+  track: '곡',
   artist: '아티스트',
   review: '평론',
   playback: '재생',
-  snapshot: '스냅샷',
+  snapshot: '통계',
 }
 
 // Read a cached array seed from localStorage (SWR first paint). Returns null on
@@ -407,8 +406,8 @@ function displayOrder(albums: BoardAlbum[], view: BucketView): string[] {
 function deleteBlockedMessage(target: BoardBucket, blockedKind: string): string {
   const label = systemBucketLabel(blockedKind)
   return target.kind === blockedKind ?
-    `${label}은(는) 시스템 버킷이라 삭제할 수 없어요` :
-    `이 버킷 안에 ${label}이(가) 있어서 삭제할 수 없어요 · 먼저 밖으로 옮겨주세요`
+    '기본 버킷은 삭제할 수 없어요' :
+    `안에 있는 ${label}부터 밖으로 옮겨 주세요`
 }
 
 // Effective accent color: an explicit user color wins, else the neutral ink (top
@@ -422,6 +421,8 @@ function crColor(b: BoardBucket, depth: number): string {
 
 function CrStatus({ b }: { b: BoardBucket }) {
   const m = crMeta(b)
+  if (m.tag == null)
+    return null
   const ink = b.color || 'var(--color-faded)'
   return (
     <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, whiteSpace: 'nowrap' }}>
@@ -451,7 +452,7 @@ function slibStateColor(state: string): string {
 function SlibBadges({ row }: { row: SpotifyLibraryAlbumState }) {
   return (
     <span
-	title={`상태: ${row.state}${row.last_error ? ` · ${row.last_error}` : ''}`}
+	title={row.state === 'failed' ? 'Spotify에 반영하지 못했어요' : row.state === 'needs_attention' ? 'Spotify를 다시 연결해 주세요' : undefined}
 	style={{ position: 'absolute', top: 6, right: 6, width: 10, height: 10, borderRadius: 10, background: slibStateColor(row.state), border: '1.5px solid var(--color-bg)' }}
     />
   )
@@ -465,7 +466,7 @@ function SlibBadges({ row }: { row: SpotifyLibraryAlbumState }) {
 function CoverResearchBadge({ status, active, onOpen }: { status: ResearchStatus | null, active: boolean, onOpen: () => void }) {
   const show = active || status != null
   const color = show ? researchStatusColor(status) : 'var(--color-bg)'
-  const title = show && status ? `리서치: ${RESEARCH_STATUS_LABEL[status]}` : '조사 노트'
+  const title = show && status ? `조사 노트: ${RESEARCH_STATUS_LABEL[status]}` : '조사 노트'
   return (
     <button
 	type="button"
@@ -577,12 +578,9 @@ function BucketAlbumBadges({ album, rated, score, copySource, libRow, listened, 
     <>
       {isNew && (
         <span
-	aria-label="새로 추가됨"
+	aria-label="새로 담음"
 	style={{ position: 'absolute', top: -4, right: -4, width: 10, height: 10, borderRadius: '50%', background: 'var(--color-accent)', boxShadow: '0 0 0 2px var(--color-bg)' }}
         />
-      )}
-      {copySource && (
-        <span className="mono" style={{ position: 'absolute', left: 6, top: 6, fontSize: 'var(--text-3xs)', letterSpacing: '0.06em', color: '#fff', background: 'rgba(11,61,31,0.82)', padding: '2px 5px', borderRadius: 3 }}>복사</span>
       )}
       {libRow && <SlibBadges row={libRow} />}
       {/* ARCH-bucket-album-modal-unification Step 1 — the numeric score badge now
@@ -591,13 +589,13 @@ function BucketAlbumBadges({ album, rated, score, copySource, libRow, listened, 
           zero visible trace). 평론함/미평가 gate on `score == null` instead of
           `!rated`/`rated` respectively so exactly one top-right badge ever shows. */}
       {!copySource && !libRow && score == null && album.alreadyReviewed && (
-        <span className="mono" style={{ position: 'absolute', top: 0, left: 0, fontSize: 'var(--text-3xs)', letterSpacing: '0.06em', color: '#fff', background: 'var(--color-accent)', padding: '3px 6px' }}>평론함</span>
+        <span className="mono" style={{ position: 'absolute', top: 0, left: 0, fontSize: 'var(--text-3xs)', letterSpacing: '0.06em', color: '#fff', background: 'var(--color-accent)', padding: '3px 6px' }}>평론 있음</span>
       )}
       {score != null && (
         <span className="mono" style={{ position: 'absolute', top: 6, right: 6, fontSize: 'var(--text-xs)', fontWeight: 600, color: 'var(--color-bg)', background: 'var(--color-text)', padding: '2px 6px', borderRadius: 3 }}>{score.toFixed(1)}</span>
       )}
       {score == null && rated && (
-        <span className="mono" style={{ position: 'absolute', top: 6, right: 6, fontSize: 'var(--text-3xs)', letterSpacing: '0.05em', color: 'var(--color-subtle)', background: 'var(--color-bg)', border: '1px solid var(--color-border-soft)', padding: '2px 5px', borderRadius: 3 }}>미평가</span>
+        <span className="mono" style={{ position: 'absolute', top: 6, right: 6, fontSize: 'var(--text-3xs)', letterSpacing: '0.05em', color: 'var(--color-subtle)', background: 'var(--color-bg)', border: '1px solid var(--color-border-soft)', padding: '2px 5px', borderRadius: 3 }}>평가 전</span>
       )}
       {listened && (
         <span
@@ -614,8 +612,8 @@ function BucketAlbumBadges({ album, rated, score, copySource, libRow, listened, 
 	type="checkbox"
 	className="rsh-cover-check"
 	checked={research.selected}
-	title="자동 조사 대상"
-	aria-label="자동 조사 대상으로 선택"
+	title="자동 조사"
+	aria-label="자동 조사 선택"
 	onClick={e => e.stopPropagation()}
 	onChange={e => research.onToggleSelected(e.target.checked)}
         />
@@ -624,8 +622,8 @@ function BucketAlbumBadges({ album, rated, score, copySource, libRow, listened, 
         <button
 	type="button"
 	className={`bb-tile-mark${marked ? ' is-marked' : ''}`}
-	title={marked ? '평론 쓸 것 — 표시 해제' : '평론 쓸 것으로 표시 (나만 봅니다)'}
-	aria-label={marked ? '평론 쓸 것 표시 해제' : '평론 쓸 것으로 표시'}
+	title={marked ? '평론 쓸 앨범 표시 해제' : '평론 쓸 앨범으로 표시 (나만 보여요)'}
+	aria-label={marked ? '평론 쓸 앨범 표시 해제' : '평론 쓸 앨범으로 표시'}
 	aria-pressed={marked}
 	draggable={false}
 	onClick={(e) => {
@@ -652,7 +650,7 @@ export function BucketAlbumCardAdapter({ album, bucketId, rated, score, onOpen, 
   const capabilities: AlbumCardCapabilities = albumId && onTouchActions ?
     {
       ...(open ? { open } : {}),
-      add: { fire: onTouchActions, label: '앨범 동작', content: '⋯', className: 'bb-tile-kebab' },
+      add: { fire: onTouchActions, label: '앨범 메뉴', content: '⋯', className: 'bb-tile-kebab' },
       drag: albumChipDrag(album, bucketId, copySource, fromLib, libRow?.source),
     } :
     (open ? { open } : {})
@@ -898,7 +896,7 @@ function AlbumChipRenderer({ album, bucketId, bucketType, rated, score, onOpen, 
           <AlbumArt url={album.cover} label={album.title} />
           {isNew && (
             <span
-	aria-label="새로 추가됨"
+	aria-label="새로 담음"
 	style={{ position: 'absolute', top: -4, right: -4, width: 10, height: 10, borderRadius: '50%', background: 'var(--color-accent)', boxShadow: '0 0 0 2px var(--color-bg)' }}
             />
           )}
@@ -907,8 +905,8 @@ function AlbumChipRenderer({ album, bucketId, bucketType, rated, score, onOpen, 
             <button
 	type="button"
 	className="bb-tile-kebab"
-	title="동작"
-	aria-label="앨범 동작"
+	title="메뉴"
+	aria-label="앨범 메뉴"
 	draggable={false}
 	onClick={(e) => {
                 e.stopPropagation()
@@ -1079,7 +1077,7 @@ function useBucketDropTarget(bucket: BoardBucket, ops: Ops, shared: BucketDropSh
     if (it.kind === 'member') {
       const label = memberAcceptsLabel(bucket)
       if (label)
-        setDropReject({ id: bucket.id, reason: `${label}만 받아요` })
+        setDropReject({ id: bucket.id, reason: `${label}만 담을 수 있어요` })
     }
     // Inline descendants sit inside their parent's content drop surface. A child
     // rejection belongs to that child; never let it bubble and paint/route an
@@ -1224,7 +1222,7 @@ function BucketInlineContent(props: InlineContentProps & { dropSurface: ReturnTy
 	onClick={() => ops.requestAdd(bucket.id, bucket.name, bucket.type)}
 	style={{ aspectRatio: '1 / 1', display: 'grid', placeItems: 'center', fontFamily: 'var(--font-mono)', fontSize: 'var(--text-xs)', letterSpacing: '0.06em', textTransform: 'uppercase', color: 'var(--color-faded)', background: 'none', border: '1px dashed var(--color-border)', borderRadius: 4, cursor: 'pointer' }}
     >
-      ＋ 추가
+      ＋ 담기
     </button>
   )
   // This bucket's albums under its view: genre-filter, then either a flat sorted
@@ -1325,7 +1323,7 @@ function BucketInlineContent(props: InlineContentProps & { dropSurface: ReturnTy
                 }}
 	className="serif"
 	style={{ fontSize: 17, fontWeight: 500, letterSpacing: '-0.01em', color: bucket.color || 'var(--color-text)', background: 'none', border: 'none', padding: 0, cursor: 'text', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', minWidth: 0 }}
-	title="클릭하여 이름 변경"
+	title="이름 변경"
               >
                 {bucket.name}
               </button>
@@ -1342,7 +1340,7 @@ function BucketInlineContent(props: InlineContentProps & { dropSurface: ReturnTy
             <button
 	type="button"
 	className="iconbtn"
-	title="정렬 · 그룹 · 장르 필터"
+	title="정렬과 필터"
 	aria-pressed={viewActive}
 	onClick={() => setViewing(v => !v)}
 	style={viewActive ? { color: 'var(--color-accent)' } : undefined}
@@ -1353,7 +1351,7 @@ function BucketInlineContent(props: InlineContentProps & { dropSurface: ReturnTy
             <button
 	type="button"
 	className="iconbtn"
-	title="자동 조사 설정"
+	title="자동 조사"
 	aria-pressed={bucket.researchMode !== 'off'}
 	onClick={() => setResearching(v => !v)}
 	style={bucket.researchMode !== 'off' ? { color: 'var(--color-accent)' } : undefined}
@@ -1365,7 +1363,7 @@ function BucketInlineContent(props: InlineContentProps & { dropSurface: ReturnTy
             <button
 	type="button"
 	className="iconbtn"
-	title={bucket.isPublic ? '공개됨 — 공개 설정' : '비공개 — 공개 설정'}
+	title={bucket.isPublic ? '공개 중' : '비공개'}
 	aria-pressed={bucket.isPublic}
 	onClick={() => setPublicizing(v => !v)}
 	style={bucket.isPublic ? { color: 'var(--color-accent)' } : undefined}
@@ -1373,8 +1371,8 @@ function BucketInlineContent(props: InlineContentProps & { dropSurface: ReturnTy
               🌐
             </button>
           )}
-          <button type="button" className="iconbtn" title={bucket.type === 'artist' ? '아티스트 추가' : '앨범 추가'} onClick={() => ops.requestAdd(bucket.id, bucket.name, bucket.type)}>＋</button>
-          <button type="button" className="iconbtn" title="하위 버킷 추가" onClick={() => ops.addBucket(bucket.id)}>⊞</button>
+          <button type="button" className="iconbtn" title={bucket.type === 'artist' ? '아티스트 담기' : '앨범 담기'} onClick={() => ops.requestAdd(bucket.id, bucket.name, bucket.type)}>＋</button>
+          <button type="button" className="iconbtn" title="하위 버킷 만들기" onClick={() => ops.addBucket(bucket.id)}>⊞</button>
           {!isLib && (
             // Explicit rename — complements the click-the-title gesture so the
             // action is discoverable, not just an unlabeled title click.
@@ -1395,7 +1393,7 @@ function BucketInlineContent(props: InlineContentProps & { dropSurface: ReturnTy
             // The 버킷 동작 menu (이동/중첩 + 삭제) — now visible on every viewport
             // (was touch-only), so those actions aren't discoverable only via the
             // drag-to-trash / header-drag gestures. See .bb-bucket-actions CSS.
-            <button type="button" className="iconbtn bb-bucket-actions" title="버킷 동작" aria-label="버킷 동작" onClick={() => openBucketSheet(bucket)}>⋯</button>
+            <button type="button" className="iconbtn bb-bucket-actions" title="버킷 메뉴" aria-label="버킷 동작" onClick={() => openBucketSheet(bucket)}>⋯</button>
           )}
         </div>
       </div>
@@ -1442,11 +1440,11 @@ function BucketInlineContent(props: InlineContentProps & { dropSurface: ReturnTy
               </button>
             ))}
           </div>
-          <span className="rsh-mode-hint">
-            {bucket.researchMode === 'all' ?
-              '담는 앨범을 자동으로 조사합니다' :
-              (bucket.researchMode === 'selected' ? '체크한 앨범만 조사합니다' : '자동 조사가 꺼져 있습니다')}
-          </span>
+          {(bucket.researchMode === 'all' || bucket.researchMode === 'selected') && (
+            <span className="rsh-mode-hint">
+              {bucket.researchMode === 'all' ? '담는 앨범을 자동으로 조사해요' : '체크한 앨범만 조사해요'}
+            </span>
+          )}
         </div>
       )}
 
@@ -1458,11 +1456,7 @@ function BucketInlineContent(props: InlineContentProps & { dropSurface: ReturnTy
             <button type="button" className="rsh-seg-btn" aria-pressed={!bucket.isPublic} onClick={() => ops.setIsPublic(bucket.id, false)}>비공개</button>
             <button type="button" className="rsh-seg-btn" aria-pressed={bucket.isPublic} onClick={() => ops.setIsPublic(bucket.id, true)}>공개</button>
           </div>
-          <span className="rsh-mode-hint">
-            {bucket.isPublic ?
-              '이 버킷이 공개됩니다 — 누구나 컬렉션에서 볼 수 있어요' :
-              '비공개 버킷입니다'}
-          </span>
+          {bucket.isPublic && <span className="rsh-mode-hint">누구나 컬렉션에서 볼 수 있어요</span>}
         </div>
       )}
 
@@ -1558,7 +1552,7 @@ function BucketInlineContent(props: InlineContentProps & { dropSurface: ReturnTy
               <div className="mono" style={{ gridColumn: '1 / -1', fontSize: 'var(--text-xs)', color: 'var(--color-faded)', border: '1px dashed var(--color-border)', borderRadius: 4, padding: 18, textAlign: 'center', letterSpacing: '0.04em' }}>비어 있음</div>
             )}
             {filteredEmpty && (
-              <div className="mono" style={{ gridColumn: '1 / -1', fontSize: 'var(--text-xs)', color: 'var(--color-faded)', padding: '4px 0', letterSpacing: '0.04em' }}>이 필터에 해당하는 항목이 없습니다</div>
+              <div className="mono" style={{ gridColumn: '1 / -1', fontSize: 'var(--text-xs)', color: 'var(--color-faded)', padding: '4px 0', letterSpacing: '0.04em' }}>맞는 항목이 없어요</div>
             )}
             {addBtn}
           </>
@@ -1620,7 +1614,7 @@ function TrashDock({ trashCount, onTrashAlbum, onTrashBucket }: { trashCount: nu
     if (!it || it.kind !== 'member' || accepts())
       return null
     if (it.copy)
-      return '복사한 항목은 휴지통에 넣을 수 없어요'
+      return '이 항목은 휴지통에 넣을 수 없어요'
     if (it.fromLib && it.source === 'preexisting')
       return '기존 라이브러리 앨범은 휴지통에 넣을 수 없어요'
     return '앨범만 휴지통에 넣을 수 있어요'
@@ -1671,8 +1665,6 @@ function TrashDock({ trashCount, onTrashAlbum, onTrashBucket }: { trashCount: nu
             trashCount > 0 && (
               <div className="mono" style={{ marginTop: 7, display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: 'var(--text-3xs)', letterSpacing: '0.06em', whiteSpace: 'nowrap', color: hot ? 'var(--color-accent)' : 'var(--color-faded)' }}>
                 <span style={{ width: 5, height: 5, borderRadius: 5, background: 'currentColor' }} />
-                보관
-                {' '}
                 {trashCount}
                 개
               </div>
@@ -1883,12 +1875,12 @@ export function TrashDrawer({ trash, onRestore, onPurge, onEmpty, onClose }: { t
         <div className="kicker" style={{ marginBottom: 6 }}>휴지통</div>
         <h2 className="serif" style={{ fontSize: 24, fontWeight: 500 }}>
           {trash.length}
-          개 항목
+          개
         </h2>
-        <p className="serif italic" style={{ color: 'var(--color-subtle)', fontSize: 14, marginTop: 6, marginBottom: 22 }}>버킷에서 뺀 앨범이 보관됩니다. 원래 버킷으로 복원하거나 완전히 비울 수 있어요.</p>
+        <p className="serif italic" style={{ color: 'var(--color-subtle)', fontSize: 14, marginTop: 6, marginBottom: 22 }}>이 기기에만 보관돼요. 비우면 되돌릴 수 없어요.</p>
 
         {trash.length === 0 && (
-          <div className="mono" style={{ fontSize: 'var(--text-xs)', color: 'var(--color-faded)', border: '1px dashed var(--color-border)', borderRadius: 6, padding: 28, textAlign: 'center' }}>휴지통이 비어 있습니다</div>
+          <div className="mono" style={{ fontSize: 'var(--text-xs)', color: 'var(--color-faded)', border: '1px dashed var(--color-border)', borderRadius: 6, padding: 28, textAlign: 'center' }}>비어 있어요</div>
         )}
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
@@ -2368,10 +2360,10 @@ export function BucketBoard({ isOwner, onOpen, reviews, active = true }: { isOwn
     const result = await startRerating(albumId)
     if (result === 'ok') {
       setReratings(await fetchMyReratings())
-      setFlash('재평가를 시작했습니다 · 별점이 지워졌어요')
+      setFlash('별점을 지웠어요. 다시 듣고 평가해 주세요.')
       return
     }
-    setFlash(result === 'conflict' ? '아직 평가하지 않은 앨범입니다' : '재평가를 시작하지 못했습니다')
+    setFlash(result === 'conflict' ? '아직 평가하지 않은 앨범이에요' : '재평가를 시작하지 못했어요')
   }
 
   const markRatedPlanned = async (albumId: string) => {
@@ -2481,17 +2473,6 @@ ids.push(a.albumId)
     }
   }, [])
 
-  // Mirror the album count to localStorage so the overview's bucket shortcut
-  // (lib/member.ts bucketCount(), read synchronously) matches the live board.
-  useEffect(() => {
-    if (tree == null)
-      return
-    try {
-      localStorage.setItem(BUCKETS_KEY, JSON.stringify(tree))
-    }
-    catch { /* ignore */ }
-  }, [tree])
-
   useEffect(() => {
     try {
       localStorage.setItem(TRASH_KEY, JSON.stringify(trash))
@@ -2596,7 +2577,7 @@ ids.push(a.albumId)
           else s2.add(albumId)
           return s2
         })
-        setFlash('평론 후보 표시를 바꾸지 못했어요.')
+        setFlash('표시를 바꾸지 못했어요.')
       })
   }
 
@@ -2737,7 +2718,7 @@ ids.push(a.albumId)
       if (payload.some(b => b.item_ids.some(id => id.startsWith('temp:'))))
         return
       api.reorderItems(payload).catch((e) => {
-        setFlash(e instanceof api.DuplicateItemError ? '이미 그 버킷에 있어요' : '옮긴 내용을 저장하지 못했어요')
+        setFlash(e instanceof api.DuplicateItemError ? '이미 그 버킷에 있어요' : '옮기지 못했어요')
         void refresh()
       })
     },
@@ -2812,7 +2793,7 @@ ids.push(a.albumId)
           const requestPosition = parentId != null ?
             (findBucket(replayTree, parentId)?.children.length ?? position) :
             position
-          const created = await api.createBucket(type === 'artist' ? '새 아티스트 버킷' : '새 버킷', type)
+          const created = await api.createBucket(type === 'artist' ? '아티스트 버킷' : '새 버킷', type)
           // Creation and nesting are two server writes. Record the root-level create
           // before attempting move so a failed second call does not erase real state
           // from the replay model used by later queued intents.
@@ -2889,14 +2870,14 @@ ids.push(a.albumId)
           if (added === 0 && skipped === 0)
             setFlash('참여 아티스트가 없어요')
           else if (added === 0)
-            setFlash(`이미 담긴 아티스트예요 · ${skipped}명 중복`)
+            setFlash('이미 담겨 있어요')
           else
-            setFlash(`참여 아티스트 ${added}명 담음${skipped ? ` · ${skipped}명 중복 건너뜀` : ''}`)
+            setFlash(`아티스트 ${added}명을 담았어요`)
           // New membership rows aren't echoed individually — reload to render them.
           if (added > 0)
             void refresh()
         })
-        .catch(() => setFlash('아티스트 확장에 실패했어요'))
+        .catch(() => setFlash('아티스트를 담지 못했어요'))
     },
     // FEAT-playback-bucket-player Step 5 — queue ONE track. A copy, not a move: the
     // source row stays in whatever bucket it came from. No 409 path exists (the queue
@@ -2915,12 +2896,12 @@ ids.push(a.albumId)
               return t
             })
           }
-          setFlash('재생 대기열에 추가했어요')
+          setFlash('대기열에 담았어요')
           // The membership is visible in the shared tree before playback starts.
           // A held session counts as current, so onDropped appends without interrupting.
           void playbackSession.onDropped()
         })
-        .catch(() => setFlash('재생 대기열 추가에 실패했어요'))
+        .catch(() => setFlash('대기열에 담지 못했어요'))
     },
     // Album → its tracks, appended in album order. Unlike queueTrack the N new rows
     // are not echoed individually (the response is an expansion summary), so this one
@@ -2930,13 +2911,13 @@ ids.push(a.albumId)
         .then((added) => {
           if (added.length === 0) {
             // A real state, not an error: the album exists but no tracks are synced yet.
-            setFlash('이 앨범은 아직 트랙 정보가 없어요')
+            setFlash('이 앨범은 아직 곡 정보가 없어요')
             return
           }
-          setFlash(`${added.length}곡을 재생 대기열에 추가했어요`)
+          setFlash(`${added.length}곡을 대기열에 담았어요`)
           void refresh().then(() => playbackSession.onDropped())
         })
-        .catch(() => setFlash('재생 대기열 추가에 실패했어요'))
+        .catch(() => setFlash('대기열에 담지 못했어요'))
     },
     // FEAT-album-research-notes — set the bucket's auto-research scope.
     // Optimistic; the backend auto-enqueues note-less (checked) items on the
@@ -3097,7 +3078,7 @@ ids.push(a.albumId)
 
   async function onAddAlbum(album: { id: string, title: string }): Promise<AddOutcome> {
     if (!addingTo)
-      return { status: 'error', message: '버킷을 찾을 수 없습니다' }
+      return { status: 'error', message: '버킷을 찾을 수 없어요' }
     try {
       const { item, conflict } = await api.addBucketItem(addingTo.id, album.id)
       if (conflict)
@@ -3107,7 +3088,7 @@ ids.push(a.albumId)
       return { status: 'added', alreadyReviewed: item?.alreadyReviewed ?? false }
     }
     catch {
-      return { status: 'error', message: '담기 실패' }
+      return { status: 'error', message: '담지 못했어요' }
     }
   }
 
@@ -3116,7 +3097,7 @@ ids.push(a.albumId)
   // conflict ('이미 담겨 있어요').
   async function onAddArtist(artist: { id: string, name: string }): Promise<AddOutcome> {
     if (!addingTo)
-      return { status: 'error', message: '버킷을 찾을 수 없습니다' }
+      return { status: 'error', message: '버킷을 찾을 수 없어요' }
     try {
       const { item, conflict } = await api.addBucketArtist(addingTo.id, artist.id)
       if (conflict)
@@ -3126,7 +3107,7 @@ ids.push(a.albumId)
       return { status: 'added', alreadyReviewed: false }
     }
     catch {
-      return { status: 'error', message: '담기 실패' }
+      return { status: 'error', message: '담지 못했어요' }
     }
   }
 
@@ -3142,7 +3123,7 @@ ids.push(a.albumId)
       <div>
         <SectionTitle title="My Buckit" />
         <div className="panel" style={{ padding: 32, textAlign: 'center' }}>
-          <span className="meta">버킷을 불러오지 못했습니다</span>
+          <span className="meta">버킷을 불러오지 못했어요</span>
         </div>
       </div>
     )
@@ -3178,8 +3159,8 @@ ids.push(a.albumId)
               <button type="button" className="btn btn-solid" disabled={tree == null} aria-haspopup="menu" aria-expanded={createMenuOpen} onClick={() => setCreateMenuOpen(o => !o)}>＋ 버킷</button>
               {createMenuOpen && (
                 <div role="menu" style={{ position: 'absolute', right: 0, top: 'calc(100% + 6px)', zIndex: 20, minWidth: 168, background: 'var(--color-bg)', border: '1px solid var(--color-border)', borderRadius: 8, boxShadow: '0 8px 26px rgba(26,26,26,.18)', padding: 5 }}>
-                  <button type="button" role="menuitem" className="lf-menu-row" style={CREATE_MENU_ROW} onClick={() => createBucketOfType('general')}>＋ General 버킷</button>
-                  <button type="button" role="menuitem" className="lf-menu-row" style={CREATE_MENU_ROW} onClick={() => createBucketOfType('artist')}>＋ Artist 버킷 · 아티스트 전용</button>
+                  <button type="button" role="menuitem" className="lf-menu-row" style={CREATE_MENU_ROW} onClick={() => createBucketOfType('general')}>일반 버킷</button>
+                  <button type="button" role="menuitem" className="lf-menu-row" style={CREATE_MENU_ROW} onClick={() => createBucketOfType('artist')}>아티스트 버킷</button>
                 </div>
               )}
             </div>
@@ -3191,7 +3172,7 @@ ids.push(a.albumId)
           incl. system buckets. */}
       {tree != null && normalTree.length > 0 && (
         <div role="group" aria-label="버킷 종류 필터" style={{ display: 'flex', alignItems: 'center', gap: 6, margin: '0 0 16px' }}>
-          {([['all', '전체'], ['general', 'General'], ['artist', 'Artist']] as const).map(([v, l]) => (
+          {([['all', '전체'], ['general', '일반'], ['artist', '아티스트']] as const).map(([v, l]) => (
             <button
 	key={v}
 	type="button"
@@ -3212,7 +3193,6 @@ ids.push(a.albumId)
         >
           <div style={{ display: 'flex', alignItems: 'center', gap: 9, padding: '12px 14px', borderBottom: '1px solid var(--color-border-soft)' }}>
             <span className="serif" style={{ fontSize: 16, fontWeight: 500, whiteSpace: 'nowrap' }}>최근 들은 앨범</span>
-            <span className="meta" style={{ color: 'color-mix(in srgb, var(--color-spotify) 45%, var(--color-text))' }}>SPOTIFY 연동</span>
           </div>
           <div style={{ display: 'flex', gap: 14, padding: 14, overflowX: 'auto', alignItems: 'flex-start' }}>
             {recent.map(a => (
@@ -3225,8 +3205,8 @@ ids.push(a.albumId)
       )}
       <RatingSmartTile
 	id={RATING_DONE_ID}
-	title="평가완료"
-	hint="앨범을 여기로 드롭하면 바로 평가할 수 있어요"
+	title="평가한 앨범"
+	hint="앨범을 끌어 놓으면 평가해요"
 	albums={ratedTileAlbums}
 	ratings={ratings}
 	onOpen={onOpen}
@@ -3237,8 +3217,8 @@ ids.push(a.albumId)
       />
       <RatingSmartTile
 	id={RATING_PLANNED_ID}
-	title="평가전"
-	hint="평가하고 싶은 앨범을 여기로 드롭해두세요"
+	title="평가할 앨범"
+	hint="앨범을 끌어 놓으세요"
 	albums={plannedTileAlbums}
 	ratings={null}
 	onOpen={onOpen}
@@ -3250,7 +3230,7 @@ ids.push(a.albumId)
       <RatingSmartTile
 	id={RATING_RERATE_ID}
 	title="다시 들어볼 앨범"
-	hint="평가를 다시 하고 싶은 앨범을 여기로 드롭하면 별점이 지워집니다"
+	hint="앨범을 끌어 놓으면 별점이 지워져요"
 	albums={rerateTileAlbums}
 	// No score badge by definition — the star was withdrawn; that IS the state.
 	ratings={null}
@@ -3277,7 +3257,7 @@ ids.push(a.albumId)
       )}
 
       {tree != null && (
-        <main className="bb-inline-board" aria-label="인라인 버킷">
+        <main className="bb-inline-board" aria-label="버킷">
           {/* Owner-only, like every read and sync behind it (useSpotifyLibrary,
               `provisioned_owner_id` on both routes): a member never gets a library
               bucket, so the section would only show a failure line and a dead
@@ -3289,18 +3269,18 @@ ids.push(a.albumId)
               {/* Syncs by itself on every entry (FEAT-spotify-library-autosync); the
                   button stays as a manual retry and shows the in-flight state. */}
               <button type="button" className="chip" disabled={syncing} onClick={() => void runLibrarySync()}>
-                {syncing ? '동기화 중…' : '다시 동기화'}
+                {syncing ? '새로고침 중…' : '새로고침'}
               </button>
             </div>
             {libState?.needs_reauth && (
-              <div className="mono" style={{ marginBottom: 9, padding: '6px 8px', borderRadius: 4, fontSize: 'var(--text-xs)', color: '#fff', background: 'var(--color-accent)' }}>Spotify 재인증 필요</div>
+              <div className="mono" style={{ marginBottom: 9, padding: '6px 8px', borderRadius: 4, fontSize: 'var(--text-xs)', color: '#fff', background: 'var(--color-accent)' }}>Spotify를 다시 연결해 주세요</div>
             )}
             {libState != null && libState.writes_enabled === false && (
-              <div className="mono" style={{ marginBottom: 9, padding: '6px 8px', borderRadius: 4, fontSize: 'var(--text-xs)', color: 'oklch(0.42 0.10 70)', background: 'oklch(0.95 0.04 80)' }}>검토 모드: Spotify에 실제 반영 안 됨</div>
+              <div className="mono" style={{ marginBottom: 9, padding: '6px 8px', borderRadius: 4, fontSize: 'var(--text-xs)', color: 'oklch(0.42 0.10 70)', background: 'oklch(0.95 0.04 80)' }}>Spotify에는 반영되지 않아요</div>
             )}
             {libBucket ?
               <BucketInlineList items={[libBucket]} parentId={null} depth={0} expandedIds={expandedBucketIds} toggleExpanded={toggleExpanded} shared={shared} /> :
-              <div className="mono" style={{ padding: '10px 8px 4px', fontSize: 'var(--text-xs)', lineHeight: 1.5, color: 'var(--color-faded)' }}>{syncing ? '라이브러리를 불러오는 중…' : '라이브러리를 아직 불러오지 못했습니다'}</div>}
+              <div className="mono" style={{ padding: '10px 8px 4px', fontSize: 'var(--text-xs)', lineHeight: 1.5, color: 'var(--color-faded)' }}>{syncing ? '불러오는 중…' : '아직 불러오지 못했어요'}</div>}
           </section>
           )}
 
@@ -3310,10 +3290,10 @@ ids.push(a.albumId)
               <BucketInlineList items={visibleTree} parentId={null} depth={0} expandedIds={expandedBucketIds} toggleExpanded={toggleExpanded} shared={shared} />
             )}
             {normalTree.length === 0 && (
-              <div className="mono bb-inline-empty">버킷 없음</div>
+              <div className="mono bb-inline-empty">버킷이 없어요</div>
             )}
             {normalTree.length > 0 && visibleTree.length === 0 && (
-              <div className="mono bb-inline-empty">{boardType === 'artist' ? 'Artist 버킷이 없어요' : '해당 종류의 버킷이 없어요'}</div>
+              <div className="mono bb-inline-empty">{boardType === 'artist' ? '버킷이 없어요' : '버킷이 없어요'}</div>
             )}
           </section>
         </main>
@@ -3376,17 +3356,21 @@ ids.push(a.albumId)
         <div className="qb-modal-scrim" onClick={() => setPendingBucketDelete(null)} role="presentation">
           <div ref={confirmModalRef} className="qb-modal" onClick={e => e.stopPropagation()} role="dialog" aria-modal="true" aria-label="버킷 삭제 확인" style={{ maxWidth: 400 }}>
             <header className="qb-modal-head">
-              <div>
-                <div className="qb-modal-kicker">버킷 삭제</div>
-                <h3 className="qb-modal-title">이 버킷을 삭제할까요?</h3>
-              </div>
+              <h3 className="qb-modal-title">이 버킷을 삭제할까요?</h3>
               <button type="button" className="qb-modal-close" onClick={() => setPendingBucketDelete(null)} aria-label="닫기">✕</button>
             </header>
             <div style={{ padding: 'var(--space-4) var(--space-5) var(--space-5)' }}>
               <p className="sans" style={{ fontSize: 13.5, color: 'var(--color-subtle)', lineHeight: 1.65, margin: 0 }}>
-                <span className="serif italic" style={{ color: 'var(--color-text)' }}>{pendingBucketDelete.name || '이 버킷'}</span>
-                {' '}
-                과(와) 그 하위 버킷·담긴 앨범이 함께 삭제됩니다. 평론 기록에는 영향을 주지 않습니다.
+                {pendingBucketDelete.name ?
+                  (
+                    <>
+                      ‘
+                      <span className="serif italic" style={{ color: 'var(--color-text)' }}>{pendingBucketDelete.name}</span>
+                      ’
+                    </>
+                  ) :
+                  '이 버킷'}
+                {' 안의 하위 버킷과 앨범도 함께 삭제돼요. 되돌릴 수 없어요. 평론은 그대로 남아요.'}
               </p>
               <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end', marginTop: 20 }}>
                 <button type="button" className="btn" onClick={() => setPendingBucketDelete(null)}>취소</button>
@@ -3424,7 +3408,7 @@ ids.push(a.albumId)
               const markId = s.album.albumId
               const isMarked = markedAlbumIds.has(markId)
               list.push({
-                label: isMarked ? '평론 쓸 것 표시 해제' : '평론 쓸 것으로 표시 (나만 봄)',
+                label: isMarked ? '평론 쓸 앨범 표시 해제' : '평론 쓸 앨범으로 표시 (나만 보여요)',
                 onClick: () => {
                   setAlbumSheet(null)
                   toggleMark(markId)
@@ -3434,7 +3418,7 @@ ids.push(a.albumId)
             if (s.album.albumId && s.album.itemType === 'album') {
               const albumId = s.album.albumId
               list.push({
-                label: '이 앨범 재생 ▶',
+                label: '재생 ▶',
                 onClick: () => {
                   setAlbumSheet(null)
                   // Step 6b: ▶ replaces the playback queue with this album and plays
@@ -3443,7 +3427,7 @@ ids.push(a.albumId)
                     const undo = r.undo
                     const runUndo = undo ? () => void undo().then(u => setFlash(u.message)) : null
                     if (!r.ok && r.play?.ok === false && r.play.reason === 'token' && r.play.status === 'disconnected') {
-                      setFlash('Spotify를 연동하면 이 앨범을 재생할 수 있어요.', runUndo)
+                      setFlash('설정에서 Spotify를 연결하면 재생할 수 있어요.', runUndo)
                       return
                     }
                     setFlash(r.message, runUndo)
@@ -3453,11 +3437,11 @@ ids.push(a.albumId)
             }
             if (s.copySource || s.fromLib) {
               list.push({
-                label: '버킷에 추가',
+                label: '버킷에 담기',
                 onClick: () => {
                   setAlbumSheet(null)
                   setPicker({
-                    title: '버킷에 추가',
+                    title: '버킷에 담기',
                     onPick: (to) => {
                       if (to && s.album.albumId)
                         ops.copyAlbum(s.album.albumId, to)
@@ -3469,11 +3453,11 @@ ids.push(a.albumId)
             }
             else {
               list.push({
-                label: '다른 버킷으로 이동',
+                label: '다른 버킷으로 옮기기',
                 onClick: () => {
                   setAlbumSheet(null)
                   setPicker({
-                    title: '다른 버킷으로 이동',
+                    title: '다른 버킷으로 옮기기',
                     skip: b => b.id === s.bucketId,
                     onPick: (to) => {
                       if (to && to !== s.bucketId)
@@ -3505,16 +3489,15 @@ ids.push(a.albumId)
       {bucketSheet && (
         <ActionSheet
 	title={bucketSheet.name}
-	subtitle="버킷 동작"
 	onClose={() => setBucketSheet(null)}
 	actions={[
             {
-              label: '이동 / 중첩',
+              label: '옮기기',
               onClick: () => {
                 const b = bucketSheet
                 setBucketSheet(null)
                 setPicker({
-                  title: '이동 / 중첩할 위치',
+                  title: '옮길 위치',
                   allowRoot: true,
                   // Can't nest a bucket into itself or its own subtree.
                   skip: t => subtreeHas(b, t.id),
@@ -3530,7 +3513,7 @@ ids.push(a.albumId)
             },
             // 삭제 is omitted for a system bucket (Playback / Spotify 라이브러리 /
             // 청취 예정) — the server refuses it with 409, so offering it would only
-            // ever produce a failure. 이동 / 중첩 above deliberately STAYS: the
+            // ever produce a failure. 옮기기 above deliberately STAYS: the
             // Playback Bucket is non-deletable but fully position-movable (T1), so
             // hiding the whole menu would take away something the owner still has.
             ...(systemBucketInSubtree(bucketSheet) != null ?

@@ -309,13 +309,13 @@ export function useMusicSearch({ recallTypes, pageLimit = 20 }: UseMusicSearchOp
       setOffsets({ album: album.length, artist: artist.length, track: track.length })
       setLastReturned({ album: album.length, artist: artist.length, track: track.length })
       if (album.length + artist.length + track.length === 0)
-        setStatus('DB에 결과 없음')
+        setStatus('검색 결과가 없어요')
     }
     catch {
       // An abort (superseded by a newer search) is not a failure — the seqRef
       // guard already suppresses stale results; don't flash 검색 실패.
       if (seq === seqRef.current && !signal.aborted) {
-        setStatus('검색 실패')
+        setStatus('검색하지 못했어요')
         setSearchFailed(true)
       }
     }
@@ -339,7 +339,7 @@ export function useMusicSearch({ recallTypes, pageLimit = 20 }: UseMusicSearchOp
     const signal = nextSignal()
     setSource('spotify')
     setLoading(true)
-    setStatus('Spotify 검색 중…')
+    setStatus('Spotify에서 찾는 중…')
     setBuckets(EMPTY)
     // Spotify candidates don't support per-bucket offset paging — no "더 보기".
     setOffsets(ZERO)
@@ -366,11 +366,11 @@ export function useMusicSearch({ recallTypes, pageLimit = 20 }: UseMusicSearchOp
         ...(data.tracks ?? []).map(item => item.album?.spotify_id),
       ].filter((id): id is string => Boolean(id)))]
       if (albumIds.length === 0) {
-        setStatus(total === 0 ? 'Spotify에도 결과 없음' : 'Spotify 결과 · 동기화할 앨범 없음')
+        setStatus(total === 0 ? 'Spotify에도 없어요' : 'Spotify 결과')
         return
       }
 
-      setStatus('Spotify 결과 · 동기화 요청 중…')
+      setStatus('앨범을 추가하는 중…')
       const payload: AlbumSyncRequest = { album_ids: albumIds, market: 'KR' }
       const accepted = await apiFetch(`${MUSIC}/api/music/sync-requests`, {
         method: 'POST',
@@ -385,7 +385,7 @@ export function useMusicSearch({ recallTypes, pageLimit = 20 }: UseMusicSearchOp
         throw new Error('sync request was not accepted')
       if (seq !== seqRef.current)
         return
-      setStatus('Spotify 결과 · 동기화 요청됨')
+      setStatus('앨범을 추가하고 있어요. 잠시 후 다시 검색해 주세요.')
       setSyncRequested(true)
     }
     catch {
@@ -393,8 +393,8 @@ export function useMusicSearch({ recallTypes, pageLimit = 20 }: UseMusicSearchOp
       // above); guard on the signal so a superseded sync doesn't flash a failure.
       if (seq === seqRef.current && !signal.aborted) {
         setStatus(candidateSearchSucceeded ?
-          'Spotify 결과 · 동기화 요청 실패' :
-          'Spotify 검색 실패')
+          '앨범을 추가하지 못했어요. 다시 시도해 주세요.' :
+          'Spotify에서 검색하지 못했어요')
       }
     }
     finally {
@@ -462,7 +462,7 @@ mapArtists(data.artists, 'db') :
     }
     catch {
       if (seq === seqRef.current && query.trim() === q && !signal.aborted) {
-        setStatus('추가 로드 실패')
+        setStatus('더 불러오지 못했어요')
         setMoreFailed(kind)
       }
     }

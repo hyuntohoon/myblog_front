@@ -8,7 +8,7 @@ const SORT_KEY = 'mini:sort'
 const TEXT_OPTS: { v: MiniSort, l: string }[] = [{ v: 'name', l: '이름' }, { v: 'artist', l: '아티스트' }]
 
 export function sortOptions(library: boolean): { v: MiniSort, l: string }[] {
-  const base = library ? LIB_SORT_OPTS : SORT_OPTS.map(o => o.v === 'manual' ? { v: o.v, l: '웹 순서' } : o)
+  const base = library ? LIB_SORT_OPTS : SORT_OPTS.map(o => o.v === 'manual' ? { v: o.v, l: '내 순서' } : o)
   return [...base, ...TEXT_OPTS]
 }
 

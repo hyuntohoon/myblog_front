@@ -112,13 +112,3 @@
   text-align: center;
   padding: 44px 24px;
 }
-
-.wr-drafts-foot {
-  padding: 10px 18px;
-  border-top: 1px solid var(--rule-soft);
-  font-family: var(--mono);
-  font-size: var(--text-3xs);
-  letter-spacing: 0.02em;
-  color: var(--ink-faint);
-}
-.wr-drafts-foot b { color: var(--ink-soft); }

@@ -11,7 +11,7 @@ import Layout from '@layouts/layout.astro'
 ---
 
 <Layout>
-	<Seo slot="seo" forceTitle="검색" description="아티스트 · 앨범 · 트랙 · 평론을 한 곳에서 검색" noIndex={true} />
+	<Seo slot="seo" forceTitle="검색" description="아티스트, 앨범, 곡, 평론 검색" noIndex={true} />
 	<SkipNavContent>
 		<div class="gs-main">
 			<SearchPage client:only="react" />

@@ -42,7 +42,7 @@ beforeAll(() => {
 	}))
 })
 
-function Harness({ initialTrack = { trackId: 'track-1', meta: { track: 'Track one', artist: 'Artist' } }, initialDock = INITIAL_DOCK, focusOnOpen, showResearch = true }: {
+function Harness({ initialTrack = { trackId: 'track-1', meta: { track: 'Track one', artist: '아티스트' } }, initialDock = INITIAL_DOCK, focusOnOpen, showResearch = true }: {
 	initialTrack?: ContextPanelTrack | null
 	initialDock?: DockState
 	focusOnOpen?: boolean
@@ -97,7 +97,7 @@ describe('contextPanel', () => {
 	it('leaves research out for a member but keeps the lyrics', async () => {
 		render(<Harness showResearch={false} />)
 		expect(await screen.findByText('A real lyric line')).toBeInTheDocument()
-		expect(screen.queryByRole('tab', { name: '리서치 노트' })).not.toBeInTheDocument()
+		expect(screen.queryByRole('tab', { name: '조사 노트' })).not.toBeInTheDocument()
 		expect(screen.queryByLabelText('리서치 입력')).not.toBeInTheDocument()
 	})
 
@@ -105,7 +105,7 @@ describe('contextPanel', () => {
 		const { container } = render(<Harness />)
 		expect(await screen.findByText('A real lyric line')).toBeInTheDocument()
 
-		fireEvent.click(screen.getByRole('tab', { name: '리서치 노트' }))
+		fireEvent.click(screen.getByRole('tab', { name: '조사 노트' }))
 		const researchInput = screen.getByLabelText('리서치 입력')
 		fireEvent.change(researchInput, { target: { value: '보강할 질문' } })
 		expect(container.querySelector('#ctx-pane-lyrics')).toHaveClass('ctx-pane', 'ctx-pane-lyrics')
@@ -119,10 +119,10 @@ describe('contextPanel', () => {
 
 	it('shows an empty state until a track is opened, then renders lyrics', async () => {
 		render(<Harness initialTrack={null} />)
-		expect(screen.getByText('트랙을 선택하면 가사가 여기 표시됩니다')).toBeInTheDocument()
+		expect(screen.getByText('곡을 고르면 가사가 보여요')).toBeInTheDocument()
 		fireEvent.click(screen.getByRole('button', { name: '테스트 트랙 열기' }))
 		await waitFor(() => expect(screen.getByText('A real lyric line')).toBeInTheDocument())
-		expect(screen.queryByText('트랙을 선택하면 가사가 여기 표시됩니다')).not.toBeInTheDocument()
+		expect(screen.queryByText('곡을 고르면 가사가 보여요')).not.toBeInTheDocument()
 	})
 
 	it('starts docked and the explicit placement control always toggles', async () => {
@@ -131,15 +131,15 @@ describe('contextPanel', () => {
 		const panel = container.querySelector('.ctx-panel')
 		expect(panel).toHaveClass('is-docked')
 
-		fireEvent.click(screen.getByRole('button', { name: '⇱ 분리' }))
+		fireEvent.click(screen.getByRole('button', { name: '⇱ 떼기' }))
 		expect(panel).toHaveClass('is-float')
-		fireEvent.click(screen.getByRole('button', { name: '⇲ 도킹' }))
+		fireEvent.click(screen.getByRole('button', { name: '⇲ 붙이기' }))
 		expect(panel).toHaveClass('is-docked')
 	})
 
 	it('derives the first floating width from the current dock width', () => {
 		const { container } = render(<Harness initialTrack={null} />)
-		fireEvent.click(screen.getByRole('button', { name: '⇱ 분리' }))
+		fireEvent.click(screen.getByRole('button', { name: '⇱ 떼기' }))
 		const panel = container.querySelector('.ctx-panel') as HTMLElement
 		expect(panel).toHaveClass('is-float')
 		expect(panel.style.width).toBe('420px')

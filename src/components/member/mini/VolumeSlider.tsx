@@ -24,14 +24,14 @@ export default function VolumeSlider({ percent, disabled }: Props) {
       <VolumeIcon />
       <input
 	type="range"
-	aria-label="음량"
+	aria-label="볼륨"
 	min={0}
 	max={100}
 	value={percent ?? 0}
 	disabled={disabled || percent == null}
 	onChange={e => void set(Number(e.target.value))}
       />
-      {refused && <small role="status">이 기기는 음량 조절이 안 돼요</small>}
+      {refused && <small role="status">이 기기는 볼륨을 조절할 수 없어요</small>}
     </div>
   )
 }

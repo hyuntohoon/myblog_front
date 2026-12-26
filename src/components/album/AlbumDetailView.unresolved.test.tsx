@@ -10,7 +10,7 @@ vi.mock('@lib/albumDetail', () => ({
 }))
 vi.mock('./AlbumRatingBlock', () => ({ default: () => null }))
 
-const NOT_IN_CATALOG = '아직 카탈로그에 없는 앨범이에요'
+const NOT_IN_CATALOG = '아직 buckit에 없는 앨범이에요'
 
 it('says the album is not in the catalog and links the artist', async () => {
 	render(<AlbumDetailView albumId="sp-1" title="Bayede" artist="Nobuhle" year={2026} interactive={false} notInCatalog={{ artistId: 'ar-1' }} />)
@@ -26,6 +26,6 @@ it('has no artist link when the artist id is unknown', async () => {
 
 it('keeps the load-failure message when the catalog did not say it lacks the album', async () => {
 	render(<AlbumDetailView albumId="album-1" title="Kid A" />)
-	expect(await screen.findByText('상세 정보를 불러오지 못했습니다')).toBeInTheDocument()
+	expect(await screen.findByText('불러오지 못했어요')).toBeInTheDocument()
 	expect(screen.queryByText(NOT_IN_CATALOG)).toBeNull()
 })

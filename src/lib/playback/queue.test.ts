@@ -50,7 +50,7 @@ function item(itemId: string, trackId: string): BoardAlbum {
 
 const queue = bucket({
   id: 'pq',
-  name: '재생 대기열',
+  name: '대기열',
   kind: PLAYBACK_KIND,
   type: PLAYBACK_TYPE,
   albums: [item('i1', 't1'), item('i2', 't2'), item('i3', 't3')],

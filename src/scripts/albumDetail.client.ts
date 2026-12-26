@@ -46,7 +46,7 @@ function featNames(names?: string[] | null): string {
 
 function buildTracklistHtml(tracks: Track[]): string {
   if (tracks.length === 0)
-    return '<p class="lfq-tt-empty">트랙 정보가 아직 동기화되지 않았습니다.</p>'
+    return '<p class="lfq-tt-empty">아직 곡 정보가 없어요.</p>'
   const rows = tracks
     .map((t) => {
       const id = t.id ?? ''
@@ -57,23 +57,23 @@ function buildTracklistHtml(tracks: Track[]): string {
       // FEAT-pocket-buckit Step 5b — per-track play (dormant until the owner
       // provisions Spotify streaming). Only when the track has a DB id to target.
       const playBtn = id ?
-        `<button type="button" class="lfq-tt-play" data-track-id="${escapeHtml(id)}" data-track-title="${title}" aria-label="${title || '트랙'} 재생" title="재생 (Spotify Premium)">▶</button>` :
+        `<button type="button" class="lfq-tt-play" data-track-id="${escapeHtml(id)}" data-track-title="${title}" aria-label="${title || '곡'} 재생" title="재생 (Spotify Premium)">▶</button>` :
         '<span></span>'
       // FEAT-member-player Step 6c — per-track "다음에 듣기". This is the ONLY place
       // 6c can live: the RFC filed it as riding 6b's surfaces, but those are all
       // album-level and `POST /me/player/queue` takes a track or episode uri only.
       const queueBtn = id ?
-        `<button type="button" class="lfq-tt-queue" data-queue-track-id="${escapeHtml(id)}" data-queue-track-title="${title}" aria-label="${title || '트랙'} 다음에 듣기" title="다음에 듣기">＋▶</button>` :
+        `<button type="button" class="lfq-tt-queue" data-queue-track-id="${escapeHtml(id)}" data-queue-track-title="${title}" aria-label="${title || '곡'} 다음에 듣기" title="다음에 듣기">＋▶</button>` :
         '<span></span>'
       // FEAT-pocket-buckit Step 6 — per-track "담기" (track-as-bucket-member). Adds
       // item_type='track' via the ReviewTrackAdder island (event bridge below).
       const addBtn = id ?
-        `<button type="button" class="lfq-tt-add" data-add-track-id="${escapeHtml(id)}" data-add-track-title="${title}" aria-label="${title || '트랙'} 버킷에 담기" title="버킷에 담기">＋</button>` :
+        `<button type="button" class="lfq-tt-add" data-add-track-id="${escapeHtml(id)}" data-add-track-title="${title}" aria-label="${title || '곡'} 버킷에 담기" title="버킷에 담기">＋</button>` :
         '<span></span>'
       return `
         <li class="lfq-tt-row${isPick ? ' is-pick' : ''}">
           <span class="lfq-tt-no">${num}</span>
-          <span class="lfq-tt-title">${title}${featNames(t.feat_artist_names)}${isPick ? ' <span class="lfq-tt-star" aria-label="추천 트랙">★</span>' : ''}</span>
+          <span class="lfq-tt-title">${title}${featNames(t.feat_artist_names)}${isPick ? ' <span class="lfq-tt-star" aria-label="추천 곡">★</span>' : ''}</span>
           <span class="lfq-tt-dur">${dur}</span>
           ${playBtn}
           ${queueBtn}
@@ -162,7 +162,7 @@ function onRootClick(e: Event): void {
     if (trackId) {
       const label = queueBtn.dataset.queueTrackTitle
       void queueTrack({ trackId, title: label }).then(o =>
-        showPlayNote(o.ok ? `대기열에 넣었어요${label ? ` — ${label}` : ''}` : o.message))
+        showPlayNote(o.ok ? `대기열에 넣었어요${label ? `: ${label}` : ''}` : o.message))
     }
     return
   }

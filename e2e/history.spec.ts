@@ -22,11 +22,11 @@ function masthead(page: Page, name: string) {
 test('Back from another page returns to the releases calendar', async ({ page, api }) => {
 	mockCalendar(api)
 	await page.goto('/')
-	await masthead(page, 'Releases').click()
+	await masthead(page, '발매').click()
 	const next = page.getByRole('button', { name: /다음/ })
 	await expect(next).toBeVisible()
 
-	await masthead(page, 'Genres').click()
+	await masthead(page, '장르').click()
 	await expect(page).toHaveURL(/\/genres\/$/)
 	await expect(next).toHaveCount(0)
 
@@ -46,7 +46,7 @@ test('Back from another page returns to a search typed on /search', async ({ pag
 	await expect(result).toBeVisible()
 	await expect(page).toHaveURL(/\?q=miles$/)
 
-	await masthead(page, 'Genres').click()
+	await masthead(page, '장르').click()
 	await expect(result).toHaveCount(0)
 	await page.goBack()
 	await expect(page).toHaveURL(/\?q=miles$/)
@@ -56,22 +56,22 @@ test('Back from another page returns to a search typed on /search', async ({ pag
 test('Back and Forward step through the months, without reloading the page', async ({ page, api }) => {
 	mockCalendar(api)
 	await page.goto('/releases/?month=2026-03')
-	await expect(page.getByText(/^MARCH ·/)).toBeVisible()
+	await expect(page.getByText('3월', { exact: true })).toBeVisible()
 	await page.evaluate(() => document.addEventListener('astro:before-swap', () => document.body.setAttribute('data-swapped', '')))
 
 	const next = page.getByRole('button', { name: /다음/ })
 	await next.click()
-	await expect(page.getByText(/^APRIL ·/)).toBeVisible()
+	await expect(page.getByText('4월', { exact: true })).toBeVisible()
 	await next.click()
-	await expect(page.getByText(/^MAY ·/)).toBeVisible()
+	await expect(page.getByText('5월', { exact: true })).toBeVisible()
 
 	await page.goBack()
-	await expect(page.getByText(/^APRIL ·/)).toBeVisible()
+	await expect(page.getByText('4월', { exact: true })).toBeVisible()
 	await expect(page).toHaveURL(/month=2026-04$/)
 	await page.goBack()
-	await expect(page.getByText(/^MARCH ·/)).toBeVisible()
+	await expect(page.getByText('3월', { exact: true })).toBeVisible()
 	await page.goForward()
-	await expect(page.getByText(/^APRIL ·/)).toBeVisible()
+	await expect(page.getByText('4월', { exact: true })).toBeVisible()
 	expect(await page.locator('body').getAttribute('data-swapped')).toBeNull()
 })
 
@@ -79,8 +79,8 @@ test('Forward still runs forward after leaving a page that wrote its own entries
 	mockCalendar(api)
 	await page.goto('/releases/?month=2026-03')
 	await page.getByRole('button', { name: /다음/ }).click()
-	await expect(page.getByText(/^APRIL ·/)).toBeVisible()
-	await masthead(page, 'Genres').click()
+	await expect(page.getByText('4월', { exact: true })).toBeVisible()
+	await masthead(page, '장르').click()
 	await expect(page).toHaveURL(/\/genres\/$/)
 	const directions: string[] = []
 	await page.exposeFunction('noteDirection', (d: string) => directions.push(d))
@@ -89,9 +89,9 @@ test('Forward still runs forward after leaving a page that wrote its own entries
 	}))
 
 	await page.goBack()
-	await expect(page.getByText(/^APRIL ·/)).toBeVisible()
+	await expect(page.getByText('4월', { exact: true })).toBeVisible()
 	await page.goForward()
 	await expect(page).toHaveURL(/\/genres\/$/)
-	await expect(page.getByText(/^APRIL ·/)).toHaveCount(0)
+	await expect(page.getByText('4월', { exact: true })).toHaveCount(0)
 	expect(directions).toEqual(['back', 'forward'])
 })

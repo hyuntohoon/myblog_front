@@ -80,7 +80,7 @@ function MiniLyrics({ trackId, positionMs, cover, zoom, onSeek }: {
     <div className="mini-lyrics" data-lyv-style={style} data-synced={synced || undefined} data-lyv-browse={browsing ? '' : undefined}>
       <div className={cover ? 'lyv-bg' : 'lyv-bg is-empty'} style={cover ? { backgroundImage: `url("${cover}")` } : undefined} aria-hidden="true" />
       <div className="lyv-bg-overlay" aria-hidden="true" />
-      {phase.k === 'loading' && <div className="mini-lyrics-note">가사를 불러오는 중…</div>}
+      {phase.k === 'loading' && <div className="mini-lyrics-note">불러오는 중…</div>}
       {phase.k === 'error' && (
         <div className="mini-lyrics-note">
           가사를 불러오지 못했어요
@@ -198,7 +198,7 @@ function Player() {
 	onSeek={canSeek ? ms => void seekPlayback(ms, setNotice) : null}
       />
     ) :
-    <div className="mini-lyrics"><div className="mini-lyrics-note">이 곡은 가사를 찾을 수 없어요</div></div>
+    <div className="mini-lyrics"><div className="mini-lyrics-note">이 곡은 가사를 볼 수 없어요</div></div>
   const copy = (
     <div className="mini-copy">
       <div className="mini-title">{title}</div>
@@ -279,7 +279,7 @@ function Player() {
             <button
 	type="button"
 	className="mini-like"
-	aria-label={state.liked === 'liked' ? '좋아요 해제' : '좋아요'}
+	aria-label={state.liked === 'liked' ? '좋아요 취소' : '좋아요'}
 	aria-pressed={state.liked === 'liked'}
 	disabled={state.liked !== 'liked' && state.liked !== 'unliked'}
 	onClick={() => void togglePlaybackLiked(setNotice)}
@@ -325,8 +325,7 @@ export default function MiniPlayer() {
       <main className="mini">
         {isDesktopShell() && <TitleBar />}
         <div className="mini-idle">
-          <strong>로그인이 필요해요</strong>
-          <span>웹에서 쓰던 계정으로 로그인합니다.</span>
+          <span>웹에서 쓰던 계정으로 로그인해 주세요.</span>
           <button type="button" onClick={() => void goLogin()}>로그인</button>
         </div>
       </main>

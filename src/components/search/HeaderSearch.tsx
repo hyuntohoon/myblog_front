@@ -1,7 +1,7 @@
 // FEAT-global-search — the header search field + instant dropdown island.
 // Replaces the Pagefind ⌘K dialog as the site's single global search. Public =
 // DB-only (no Spotify candidate rows). Dropdown groups 평론(reviews, from the
-// build-time index) + 아티스트/앨범/트랙 (unified search); artist/review rows
+// build-time index) + 아티스트/앨범/곡 (unified search); artist/review rows
 // navigate (hub / review page), album/track rows open the app-wide album
 // overlay (ARCH-entity-interaction-unify Step 3; id-less rows stay static).
 // Enter on an active row navigates or opens; otherwise → the full /search page.
@@ -155,8 +155,7 @@ export default function HeaderSearch() {
 	const total = reviews.length + artists.length + albums.length + tracks.length
 
 	// FIX-user-flow-state-consistency leg 3 — the dropdown branched on
-	// `total === 0` alone, and so told the reader ‘q’ 검색 결과 없음 — 철자를
-	// 확인하거나… in three different situations: while the request was still in
+	// `total === 0` alone, and so told the reader ‘q’ 검색 결과 없음 in three different situations: while the request was still in
 	// flight (a false negative on every search, for the length of its round
 	// trip), after it failed outright, and when the answer really was empty.
 	// `s.loading` and `s.searchFailed` were both on the hook and neither was
@@ -171,6 +170,8 @@ export default function HeaderSearch() {
 					total === 0 ?
 						'empty' :
 						'results'
+	// An empty query has nothing to list, so focus alone opens no dropdown.
+	const dropOpen = open && dropState !== 'idle'
 
 	// ARCH-entity-interaction-unify Step 3: album/track rows open the app-wide
 	// overlay (no page) instead of navigating; close the dropdown on open.
@@ -247,8 +248,6 @@ export default function HeaderSearch() {
 	let cursor = -1
 	const idx = () => (cursor += 1)
 
-	const footLabel = q.trim() ? `‘${q.trim()}’ 전체 결과 보기` : '둘러보기 — 전체 카탈로그'
-
 	function onInput(e: React.ChangeEvent<HTMLInputElement>) {
 		setQ(e.target.value)
 		setOpen(true)
@@ -311,13 +310,13 @@ export default function HeaderSearch() {
 					name="q"
 					className="gs-input"
 					value={q}
-					placeholder="아티스트 · 앨범 · 트랙 · 평론 검색"
+					placeholder="앨범, 아티스트, 곡"
 					aria-label="검색"
 					onChange={onInput}
 					onFocus={() => setOpen(true)}
 					onKeyDown={onKeyDown}
 					role="combobox"
-					aria-expanded={open}
+					aria-expanded={dropOpen}
 					aria-controls="gs-drop"
 				/>
 				{q ?
@@ -344,13 +343,12 @@ export default function HeaderSearch() {
 				</button>
 			)}
 
-			{open && !onSearchPage && (
+			{dropOpen && !onSearchPage && (
 				<div className="gs-drop" id="gs-drop" role="listbox">
 					<div className="gs-drop-scroll">
-						{dropState === 'idle' && <DropNote lead="무엇을 찾으시나요?" sub="아티스트 · 앨범 · 트랙 · 평론을 한 곳에서" />}
 						{dropState === 'loading' && <DropNote lead="검색 중…" />}
-						{dropState === 'failed' && <DropNote lead="검색을 불러오지 못했습니다" sub="서버 또는 네트워크 문제입니다. 잠시 후 다시 시도해 주세요" />}
-						{dropState === 'empty' && <DropNote lead={`‘${q.trim()}’ 검색 결과 없음`} sub="철자를 확인하거나 다른 키워드로 시도해 보세요" />}
+						{dropState === 'failed' && <DropNote lead="검색하지 못했어요" sub="잠시 후 다시 시도해 주세요" />}
+						{dropState === 'empty' && <DropNote lead={`‘${q.trim()}’ 검색 결과 없음`} />}
 						{dropState === 'results' && (
 									<div className="gs-drop-body">
 										{reviews.length > 0 && (
@@ -367,7 +365,6 @@ export default function HeaderSearch() {
 															active={i === activeIdx}
 															onHover={() => setActiveIdx(i)}
 															idAttr={i}
-															trailing={<span className="gs-row-go mono" aria-hidden="true">평론 →</span>}
 															action={{ type: 'navigate', href: reviewHref(r.slug) }}
 														/>
 													)
@@ -389,7 +386,6 @@ export default function HeaderSearch() {
 															active={i === activeIdx}
 															onHover={() => setActiveIdx(i)}
 															idAttr={i}
-															trailing={a.id ? <span className="gs-row-go mono" aria-hidden="true">허브 →</span> : undefined}
 															action={a.id ? { type: 'navigate', href: artistHref(a.id) } : { type: 'static' }}
 														/>
 													)
@@ -410,7 +406,6 @@ export default function HeaderSearch() {
 															active={i === activeIdx}
 															onHover={() => setActiveIdx(i)}
 															idAttr={i}
-															trailing={a.id ? <span className="gs-row-go mono" aria-hidden="true">상세 →</span> : undefined}
 															action={a.id ? { type: 'button', onClick: () => openAlbumRow(a) } : { type: 'static' }}
 														/>
 													)
@@ -418,7 +413,7 @@ export default function HeaderSearch() {
 											</Group>
 										)}
 										{tracks.length > 0 && (
-											<Group label="트랙" count={tracks.length}>
+											<Group label="곡" count={tracks.length}>
 												{tracks.map((t) => {
 													const i = idx()
 													return (
@@ -431,7 +426,6 @@ export default function HeaderSearch() {
 															active={i === activeIdx}
 															onHover={() => setActiveIdx(i)}
 															idAttr={i}
-															trailing={t.albumId ? <span className="gs-row-go mono" aria-hidden="true">앨범 →</span> : undefined}
 															action={t.albumId ? { type: 'button', onClick: () => openTrackRow(t) } : { type: 'static' }}
 														/>
 													)
@@ -447,7 +441,7 @@ export default function HeaderSearch() {
 						onMouseDown={onFootDown}
 					>
 						<span className="mono gs-foot-all">
-{footLabel}
+{`‘${q.trim()}’ 전체 결과 보기`}
 <span aria-hidden="true"> →</span>
       </span>
 						<span className="gs-foot-hints mono">

@@ -24,19 +24,19 @@ import Seo from '@components/seo.astro'
     </div>
 
     <div id="drafts-error" class="drafts-empty hidden">
-      <p class="mono-label" style="color: var(--color-accent);">로드 실패</p>
+      <p class="mono-label" style="color: var(--color-accent);">글을 불러오지 못했어요.</p>
     </div>
 
     <div id="drafts-empty-msg" class="drafts-empty hidden">
-      <p class="drafts-empty-title" id="drafts-empty-title">글 없음</p>
-      <a href="/write" class="drafts-cta">새 글 작성 →</a>
+      <p class="drafts-empty-title" id="drafts-empty-title">글이 없어요</p>
+      <a href="/write" class="drafts-cta">새 글 쓰기</a>
     </div>
 
     <table id="drafts-table" class="drafts-table hidden">
       <thead>
         <tr>
-          <th class="col-title">Title</th>
-          <th class="col-cat">Category</th>
+          <th class="col-title">제목</th>
+          <th class="col-cat">분류</th>
           <th class="col-date">작성일</th>
           <th class="col-action"></th>
         </tr>
@@ -47,7 +47,7 @@ import Seo from '@components/seo.astro'
     <div id="confirm-backdrop" class="confirm-backdrop hidden">
       <div class="confirm-modal" role="dialog" aria-modal="true" aria-labelledby="confirm-title">
         <h2 id="confirm-title" class="confirm-title">완전 삭제할까요?</h2>
-        <p class="confirm-body">되돌릴 수 없습니다.</p>
+        <p class="confirm-body">되돌릴 수 없어요.</p>
         <div class="confirm-actions">
           <button type="button" class="confirm-cancel" id="confirm-cancel">취소</button>
           <button type="button" class="confirm-confirm" id="confirm-confirm">완전 삭제</button>
@@ -484,7 +484,7 @@ window.clearTimeout(toastTimer)
       // 보관함 re-publishes it. Only the label/toast differ.
       const isPublished = currentView === 'published'
       const archiveLabel = isPublished ? '발행 취소' : '보관'
-      const archiveToast = isPublished ? '발행 취소됨 — 보관함에서 복구 가능' : '보관됨 — 복구 가능'
+      const archiveToast = isPublished ? '발행을 취소했어요. 보관함에서 복구할 수 있어요.' : '보관함으로 옮겼어요.'
       actionsDiv.appendChild(makeActionBtn(archiveLabel, false, async () => {
         const r = await apiFetch(`${API}/api/posts/${encodeURIComponent(d.id)}`, {
           method: 'DELETE',
@@ -507,7 +507,7 @@ window.clearTimeout(toastTimer)
           return
         if (r.ok) {
           rowVanish(tr)
-          flash('복구 완료')
+          flash('복구했어요.')
         }
         else { flash(`복구 실패 (${r.status})`) }
       }))
@@ -523,7 +523,7 @@ return
         return
       if (r.ok) {
         rowVanish(tr)
-        flash('완전 삭제됨')
+        flash('삭제했어요.')
       }
       else { flash(`삭제 실패 (${r.status})`) }
     }))
@@ -574,7 +574,7 @@ return
 
       if (posts.length === 0) {
         $count.textContent = '0개'
-        $emptyTitle.textContent = currentView === 'archived' ? '비어 있음' : '글 없음'
+        $emptyTitle.textContent = '글이 없어요'
         show($empty)
         return
       }

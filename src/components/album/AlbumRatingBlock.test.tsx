@@ -71,7 +71,7 @@ describe('albumRatingBlock confirmed mutations', () => {
 
 		fireEvent.click(screen.getByRole('button', { name: '삭제' }))
 
-		expect(await screen.findByText('삭제에 실패했습니다. 다시 시도해 주세요.')).toBeInTheDocument()
+		expect(await screen.findByText('삭제하지 못했어요. 다시 시도해 주세요.')).toBeInTheDocument()
 		expect(screen.getByRole('button', { name: '수정' })).toBeInTheDocument()
 		expect(api.notifyAlbumStateChanged).not.toHaveBeenCalled()
 	})

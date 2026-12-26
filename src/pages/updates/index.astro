@@ -27,16 +27,12 @@ const rendered = await Promise.all(
 	<Seo
 		slot="seo"
 		forceTitle="업데이트"
-		description="buckit에서 무엇이 바뀌었고 왜 바꿨는지 — 방문자와 회원이 알아챌 만한 변화를 달마다 정리합니다."
+		description="buckit에서 바뀐 점"
 	/>
 	<SkipNavContent>
 		<main class="up-wrap">
 			<header class="up-head">
-				<p class="kicker">업데이트</p>
-				<h1 class="up-title">무엇이 바뀌었나요</h1>
-				<p class="up-dek">
-					사이트에서 눈에 띄는 변화와 그 이유를 달마다 정리합니다. 항목 끝의 링크는 실제 변경 기록(GitHub)입니다.
-				</p>
+				<h1 class="up-title">업데이트</h1>
 			</header>
 
 			{rendered.map(({ entry, Content }) => (
@@ -68,13 +64,6 @@ const rendered = await Promise.all(
 		font-family: var(--font-serif);
 		font-size: clamp(28px, 5vw, 40px);
 		line-height: 1.2;
-		margin: 6px 0 14px;
-	}
-	.up-dek {
-		font-family: var(--font-sans);
-		font-size: 14.5px;
-		line-height: 1.7;
-		color: var(--color-subtle);
 		margin: 0;
 	}
 	.up-entry {

@@ -17,7 +17,7 @@ import { isLoggedIn } from '@lib/auth'
 import { getAuthIdentity, subscribeAuthIdentity } from '@lib/authIdentity'
 import { addBucketItem, deleteBucket as apiDeleteBucket, deleteBucketItem, expandAlbumTracks, expandSourceArtists, findBucket, isManualAddTarget, moveBucket } from '@lib/buckets'
 import { bucketStore, useBucketStore } from '@lib/pocketBuckit/bucketStore'
-import { normalizeDesign, POCKET_DESIGN_DEFAULTS, readDesign, writeDesign } from '@lib/pocketBuckit/design'
+import { POCKET_DESIGN } from '@lib/pocketBuckit/design'
 import { completeExternalAlbumDrop } from '@lib/pocketBuckit/externalAlbumDrop'
 import { bucketsToLeaves } from '@lib/pocketBuckit/leaf'
 
@@ -42,8 +42,6 @@ export interface OpenDrawer { bucketId: string, z: number }
 
 interface PocketContextValue {
   design: PocketBuckitDesign
-  setDesign: (patch: Partial<PocketBuckitDesign>) => void
-  resetDesign: () => void
   leaves: PocketLeaf[]
   loading: boolean
   error: string | null
@@ -204,7 +202,7 @@ export function usePocket(): PocketContextValue {
 }
 
 export function PocketBuckitProvider({ children }: { children: ReactNode }) {
-  const [design, setDesignState] = useState<PocketBuckitDesign>(POCKET_DESIGN_DEFAULTS)
+  const design = POCKET_DESIGN
   // The bucket tree is no longer local state — it lives in the shared, user-scoped,
   // sessionStorage-backed bucketStore so the tray, member board, and library share one
   // source and a same-tab navigation reuses the cache instead of refetching.
@@ -222,11 +220,10 @@ export function PocketBuckitProvider({ children }: { children: ReactNode }) {
   const [undo, setUndo] = useState<UndoState | null>(null)
   const undoTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
 
-  // hydrate the persisted design + drawer positions on mount (SSR renders the
+  // hydrate the drawer positions on mount (SSR renders the
   // default; client swaps). Each drawer position is re-clamped to the live viewport
   // when its drawer opens (so a stale off-screen coord is corrected).
   useEffect(() => {
-    setDesignState(readDesign())
     setDrawerMap(readDrawerMap(getAuthIdentity()))
   }, [])
 
@@ -275,19 +272,6 @@ export function PocketBuckitProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (isLoggedIn())
       void bucketStore.ensureFresh()
-  }, [])
-
-  const setDesign = useCallback((patch: Partial<PocketBuckitDesign>) => {
-    setDesignState((prev) => {
-      const next = normalizeDesign({ ...prev, ...patch })
-      writeDesign(next)
-      return next
-    })
-  }, [])
-
-  const resetDesign = useCallback(() => {
-    writeDesign(POCKET_DESIGN_DEFAULTS)
-    setDesignState(POCKET_DESIGN_DEFAULTS)
   }, [])
 
   // ── multi-drawer actions ──────────────────────────────────────────────────────
@@ -383,7 +367,7 @@ export function PocketBuckitProvider({ children }: { children: ReactNode }) {
       void bucketStore.ensureFresh(true)
     }
     catch {
-      showUndo({ label: '담기에 실패했어요' })
+      showUndo({ label: '담지 못했어요' })
     }
   }, [showUndo])
 
@@ -392,16 +376,16 @@ export function PocketBuckitProvider({ children }: { children: ReactNode }) {
     void bucketStore.ensureFresh(true)
     // Undo re-adds by album_id, which only exists for album members. A non-album row
     // can't be re-added through the album path, so its removal stands — offer no undo
-    // (no `run`, no "실행취소" affordance) rather than a button that silently no-ops.
+    // (no `run`, no 되돌리기 button) rather than a button that silently no-ops.
     showUndo(albumId ?
       {
-        label: `${title} 제거됨 · 실행취소`,
+        label: `${title} 뺐어요`,
         run: async () => {
           await addBucketItem(bucketId, albumId)
           void bucketStore.ensureFresh(true)
         },
       } :
-      { label: `${title} 제거됨` })
+      { label: `${title} 뺐어요` })
   }, [showUndo])
 
   const reorderBucket = useCallback(async (draggedId: string, targetId: string, place: 'before' | 'after') => {
@@ -469,8 +453,6 @@ export function PocketBuckitProvider({ children }: { children: ReactNode }) {
 
   const value = useMemo<PocketContextValue>(() => ({
     design,
-    setDesign,
-    resetDesign,
     leaves,
     loading,
     error,
@@ -496,8 +478,6 @@ export function PocketBuckitProvider({ children }: { children: ReactNode }) {
     runUndo,
   }), [
     design,
-setDesign,
-resetDesign,
 leaves,
 loading,
 error,

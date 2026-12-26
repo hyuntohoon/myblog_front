@@ -4,7 +4,7 @@
 // Surfaced by the security review of this step, not by the RFC: `MemoWindow`
 // opens for ANY member's own bucket album (the branch needs only `writable` +
 // a bucket-item handle, and members create buckets through AddAlbumModal), so
-// `전체 에디터에서 작성 →` was offering /write — a 평론 editor 하드 룰 1 reserves
+// `평론 쓰기 →` was offering /write — a 평론 editor 하드 룰 1 reserves
 // for editors — to people the page guard then bounces.
 //
 // The memo itself stays theirs. Only the hand-off is gated, so the negative
@@ -49,7 +49,7 @@ const BUCKET_ALBUM = {
 	itemId: 'item-1',
 }
 
-const EDITOR_LINK = /전체 에디터에서 작성/
+const EDITOR_LINK = /평론 쓰기 →/
 
 describe('the memo window\'s 전체 에디터 hand-off', () => {
 	it('is offered to the owner', async () => {
@@ -64,7 +64,7 @@ describe('the memo window\'s 전체 에디터 hand-off', () => {
 		render(<AlbumDetail album={BUCKET_ALBUM} isOwner={isOwner} reviews={[]} onClose={() => {}} />)
 		// The window itself is theirs — assert it rendered before concluding the
 		// link is absent, or a crash would read as a pass.
-		expect(await screen.findByText('떠오른 대로 던져두는 곳')).toBeTruthy()
+		expect(await screen.findByRole('textbox', { name: '메모' })).toBeTruthy()
 		expect(screen.queryByText(EDITOR_LINK)).toBeNull()
 	})
 })

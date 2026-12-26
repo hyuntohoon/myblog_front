@@ -65,7 +65,7 @@ function Picker({ trackId, trackTitle, hasMapping = true, onClose, onChanged }: 
         setResult(value)
     }).catch(() => {
       if (!controller.signal.aborted)
-        setError('후보를 불러오지 못했어요. 다시 시도해 주세요.')
+        setError('영상을 불러오지 못했어요. 다시 시도해 주세요.')
     }).finally(() => {
       if (!controller.signal.aborted)
         setLoading(false)
@@ -93,7 +93,7 @@ function Picker({ trackId, trackTitle, hasMapping = true, onClose, onChanged }: 
     }
     catch {
       if (alive.current)
-        setError('변경 내용을 저장하지 못했어요. 다시 시도해 주세요.')
+        setError('저장하지 못했어요. 다시 시도해 주세요.')
     }
     finally {
       mutation.current = null
@@ -114,25 +114,25 @@ function Picker({ trackId, trackTitle, hasMapping = true, onClose, onChanged }: 
           </div>
           <button type="button" className="yt-mapping-close" onClick={onClose} aria-label="영상 선택 닫기">×</button>
         </header>
-        <p id={helpId} className="yt-mapping-help">재생시간이 같아도 다른 영상일 수 있어요. 채널명과 제목을 보고 공식 음원인지, 가사·커버·연주 버전인지 확인한 뒤 직접 골라 주세요.</p>
+        <p id={helpId} className="yt-mapping-help">길이가 같아도 다른 영상일 수 있어요. 채널과 제목을 확인해 주세요.</p>
         {result && (
 <p className="yt-mapping-reference">
 {`원곡 길이 ${duration(result.track_duration_sec)}`}
 </p>
 )}
-        {loading && <p role="status">YouTube 후보를 불러오는 중…</p>}
+        {loading && <p role="status">영상을 찾는 중…</p>}
         {error && <p className="yt-mapping-error" role="alert">{error}</p>}
-        {!loading && !result && <button type="button" className="yt-mapping-secondary" onClick={() => setAttempt(value => value + 1)}>다시 불러오기</button>}
-        {!loading && result && !result.candidates?.length && <p role="status">후보를 찾지 못했어요. Spotify로 계속 들을 수 있어요.</p>}
+        {!loading && !result && <button type="button" className="yt-mapping-secondary" onClick={() => setAttempt(value => value + 1)}>다시 시도</button>}
+        {!loading && result && !result.candidates?.length && <p role="status">영상을 찾지 못했어요.</p>}
         <div className="yt-mapping-candidates" role="radiogroup" aria-label="영상 후보">
           {result?.candidates?.map(candidate => (
             <label className="yt-mapping-candidate" key={candidate.video_id}>
               <input type="radio" name={titleId} value={candidate.video_id} checked={selected === candidate.video_id} disabled={saving || !candidate.embeddable || !candidate.channel_title?.trim()} onChange={() => setSelected(candidate.video_id)} />
               {candidate.thumbnail_url && <img src={candidate.thumbnail_url} alt="" loading="lazy" referrerPolicy="no-referrer" />}
               <span className="yt-mapping-details">
-                <span className="yt-mapping-title">{candidate.title ?? '제목 정보 없음'}</span>
+                <span className="yt-mapping-title">{candidate.title ?? '제목 없음'}</span>
                 <span className="yt-mapping-channel">
-{`채널: ${candidate.channel_title?.trim() || '채널을 확인할 수 없어 선택할 수 없어요'}`}
+{`채널: ${candidate.channel_title?.trim() || '알 수 없어 고를 수 없어요'}`}
                 </span>
                 <span className="yt-mapping-duration">
 {duration(candidate.duration_sec)}
@@ -147,7 +147,7 @@ function Picker({ trackId, trackTitle, hasMapping = true, onClose, onChanged }: 
           ))}
         </div>
         <footer className="yt-mapping-actions">
-          {hasMapping && <button type="button" className="yt-mapping-secondary" disabled={saving} onClick={() => void save(null)}>이 영상 아님</button>}
+          {hasMapping && <button type="button" className="yt-mapping-secondary" disabled={saving} onClick={() => void save(null)}>영상 연결 해제</button>}
           <button type="button" className="yt-mapping-confirm" disabled={!selected || saving || loading} onClick={() => selected && void save(selected)}>{saving ? '저장 중…' : '이 영상으로 확정'}</button>
         </footer>
       </div>

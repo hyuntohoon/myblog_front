@@ -60,8 +60,8 @@ describe('artist hub load failure', () => {
 		api.fetchArtistHero.mockResolvedValue({ ok: false, status: 404 })
 		renderHub()
 
-		await screen.findByText('아티스트를 찾을 수 없습니다.')
-		expect(screen.queryByText('아티스트 정보를 불러오지 못했습니다.')).toBeNull()
+		await screen.findByText('없는 아티스트예요.')
+		expect(screen.queryByText('불러오지 못했어요.')).toBeNull()
 		// ...and offers the 404 page's two ways on
 		expect(screen.getByRole('link', { name: '홈으로' })).toHaveAttribute('href', '/')
 		expect(screen.getByRole('link', { name: '앨범·아티스트 검색' })).toHaveAttribute('href', '/search/')
@@ -71,16 +71,16 @@ describe('artist hub load failure', () => {
 		api.fetchArtistHero.mockResolvedValue({ ok: false, status: 503 })
 		renderHub()
 
-		await screen.findByText('아티스트 정보를 불러오지 못했습니다.')
-		expect(screen.queryByText('아티스트를 찾을 수 없습니다.')).toBeNull()
+		await screen.findByText('불러오지 못했어요.')
+		expect(screen.queryByText('없는 아티스트예요.')).toBeNull()
 	})
 
 	it('says the load failed on a transport error', async () => {
 		api.fetchArtistHero.mockResolvedValue({ ok: false, status: 0 })
 		renderHub()
 
-		await screen.findByText('아티스트 정보를 불러오지 못했습니다.')
-		expect(screen.queryByText('아티스트를 찾을 수 없습니다.')).toBeNull()
+		await screen.findByText('불러오지 못했어요.')
+		expect(screen.queryByText('없는 아티스트예요.')).toBeNull()
 	})
 
 	it('retries the load and recovers the hub', async () => {

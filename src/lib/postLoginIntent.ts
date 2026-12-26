@@ -230,7 +230,7 @@ function parseIntent(v: Record<string, unknown>): PostLoginIntent | null {
   const title = str(v.title)
   if (v.itemType === 'track') {
     const trackId = str(v.trackId)
-    return trackId ? { kind: 'bucket-add', itemType: 'track', albumId: null, trackId, reviewTargetId: null, title: title ?? '트랙' } : null
+    return trackId ? { kind: 'bucket-add', itemType: 'track', albumId: null, trackId, reviewTargetId: null, title: title ?? '곡' } : null
   }
   if (v.itemType === 'review') {
     const reviewTargetId = str(v.reviewTargetId)

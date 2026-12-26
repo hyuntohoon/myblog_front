@@ -22,7 +22,7 @@ const candidateResult = {
   track_id: 'track-1',
   track_duration_sec: 120,
   query: 'Song',
-  candidates: [{ video_id: 'official-video', title: 'Official audio', channel_title: 'Artist', duration_sec: 120, duration_delta_sec: 0, embeddable: true, search_rank: 1 }],
+  candidates: [{ video_id: 'official-video', title: 'Official audio', channel_title: '아티스트', duration_sec: 120, duration_delta_sec: 0, embeddable: true, search_rank: 1 }],
 }
 
 beforeEach(() => {
@@ -47,16 +47,16 @@ describe('youTubeSurfaces mapping lifecycle', () => {
     fireEvent.click(screen.getByRole('button', { name: '이 영상으로 확정' }))
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
     expect(invalidateUri).toHaveBeenCalledWith('track-1', 'youtube')
-    expect(screen.getByRole('status')).toHaveTextContent('YouTube 영상을 연결했어요. 재생 버튼을 눌러 들어보세요.')
+    expect(screen.getByRole('status')).toHaveTextContent('YouTube 영상을 연결했어요.')
 
     // No playback has populated the URI cache between saving and reopening.
     await openPicker()
     expect(screen.queryByText(/YouTube 영상을 연결했어요/)).not.toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: '이 영상 아님' }))
+    fireEvent.click(screen.getByRole('button', { name: '영상 연결 해제' }))
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
     expect(apiFetch).toHaveBeenLastCalledWith('https://backend.test/api/playback/track/track-1/youtube-mapping', expect.objectContaining({ method: 'DELETE' }))
     expect(invalidateUri).toHaveBeenCalledTimes(2)
-    expect(screen.getByRole('status')).toHaveTextContent('YouTube 연결을 해제했어요.')
+    expect(screen.getByRole('status')).toHaveTextContent('영상 연결을 해제했어요.')
     expect(cachedUri).not.toHaveBeenCalled()
     expect(playbackSession.replaceQueueAndPlay).not.toHaveBeenCalled()
     expect(playbackSession.togglePlay).not.toHaveBeenCalled()
@@ -82,10 +82,10 @@ describe('youTubeSurfaces mapping lifecycle', () => {
     render(<YouTubeSurfaces />)
     await openPicker()
     vi.mocked(apiFetch).mockResolvedValueOnce(new Response(JSON.stringify({ detail: 'forbidden' }), { status: 403 }))
-    fireEvent.click(screen.getByRole('button', { name: '이 영상 아님' }))
-    expect(await screen.findByRole('alert')).toHaveTextContent('내 버킷에 담은 뒤')
+    fireEvent.click(screen.getByRole('button', { name: '영상 연결 해제' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('버킷에 담아야 영상을')
     expect(screen.getByRole('dialog')).toBeInTheDocument()
-    expect(screen.queryByText('YouTube 연결을 해제했어요.')).not.toBeInTheDocument()
+    expect(screen.queryByText('영상 연결을 해제했어요.')).not.toBeInTheDocument()
     expect(invalidateUri).not.toHaveBeenCalled()
   })
 })

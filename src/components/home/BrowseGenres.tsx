@@ -6,16 +6,14 @@
  * share-bars (bar length ∝ album_count), each row linking into the matching
  * review list. This is a COMPACT TEASER, not the full /genres Outliner: it
  * shows the top N genres by album_count and hands off to the real Genre Map
- * page (right-side "장르 맵 →") and its ego view per row.
+ * page (right-side "모두 보기 →") and its ego view per row.
  *
  * Data comes from GET /api/genres/roots via fetchGenreRoots() — the tier-0
  * slim shape (slug/label/albumCount only). Server-side it is the same
  * list_tree() the /genres page reads, so there is one album_count source of
  * truth; the slim wire shape exists because the full /tree ships ~742 KB
  * decoded of edges + definitions this teaser never reads
- * (PERF-home-genre-payload). The catalog can be larger than the published
- * review set; that's expected and the footer says so. Adapted from the Claude
- * Design "장르로 탐색" share-bar module.
+ * (PERF-home-genre-payload). Adapted from the Claude Design share-bar module.
  *
  * Self-contained: static styling is inline (matching BnmHero), and the hover /
  * transition rules that inline styles can't express ride a single scoped
@@ -131,24 +129,13 @@ function SkeletonRow({ i }: { i: number }) {
 }
 
 /**
- * Full loading skeleton: intro-line slot + TOP_N rows + footer-note slot, all
- * reserving the same vertical space as the loaded state (home CLS fix).
+ * Full loading skeleton: TOP_N rows reserving the same vertical space as the
+ * loaded state (home CLS fix).
  */
 function Skeleton() {
 	return (
-		<div aria-hidden="true" style={{ pointerEvents: 'none' }}>
-			<p className="serif" style={{ fontSize: 13.5, lineHeight: 1.4, margin: '0 0 4px' }}>
-				<Bone w={280} h={10} />
-			</p>
-
-			<div className="bg-rows" style={{ display: 'flex', flexDirection: 'column' }}>
-				{Array.from({ length: TOP_N }, (_, i) => <SkeletonRow key={i} i={i} />)}
-			</div>
-
-			<div className="bg-foot" style={{ marginTop: 18, paddingTop: 15, borderTop: '1px solid var(--color-border-soft)', display: 'flex', alignItems: 'center', gap: 9 }}>
-				<span style={{ width: 6, height: 6, borderRadius: 6, background: 'var(--color-border-soft)', flex: '0 0 auto' }} />
-				<p style={{ margin: 0, fontSize: 13, lineHeight: 1.45 }}><Bone w={220} h={9} /></p>
-			</div>
+		<div className="bg-rows" aria-hidden="true" style={{ display: 'flex', flexDirection: 'column', pointerEvents: 'none' }}>
+			{Array.from({ length: TOP_N }, (_, i) => <SkeletonRow key={i} i={i} />)}
 		</div>
 	)
 }
@@ -162,7 +149,7 @@ function Row({ g, i, max, total }: { g: GenreRow, i: number, max: number, total:
 			className="bg-row"
 			data-rank={i}
 			href={genreMapHref(g.slug)}
-			title={`${g.label} 장르 맵 보기`}
+			title={`${g.label} 장르 보기`}
 			style={{ ...rowStyle, ...(i === 0 ? { borderTop: 0 } : null) }}
 		>
 			<span
@@ -222,7 +209,7 @@ export default function BrowseGenres() {
 
 	const right = (
 		<a className="btn" href="/genres" style={{ flexShrink: 0, whiteSpace: 'nowrap' }}>
-			장르 맵
+			모두 보기
 			<ArrowLink />
 		</a>
 	)
@@ -230,40 +217,21 @@ export default function BrowseGenres() {
 	return (
 		<section className="bg-mod">
 			<style>{SCOPED_CSS}</style>
-			<SectionTitle kicker="정직한 분포" title="장르로 탐색" right={right} />
+			<SectionTitle title="장르" right={right} />
 
 			{status === 'loading' ?
 				<Skeleton /> :
 				status === 'error' ?
-					<div className="meta" style={{ padding: '28px 4px', color: 'var(--color-faded)' }}>장르 분포를 불러오지 못했습니다.</div> :
+					<div className="meta" style={{ padding: '28px 4px', color: 'var(--color-faded)' }}>장르를 불러오지 못했어요.</div> :
 					rows.length === 0 ?
-						<div className="meta" style={{ padding: '28px 4px', color: 'var(--color-faded)' }}>아직 분류된 장르가 없습니다.</div> :
+						<div className="meta" style={{ padding: '28px 4px', color: 'var(--color-faded)' }}>아직 장르가 없어요.</div> :
 						(
-								<>
-									<p className="serif" style={{ color: 'var(--color-subtle)', fontSize: 13.5, lineHeight: 1.4, margin: '0 0 4px' }}>
-										카탈로그
-										{' '}
-										<b style={{ color: 'var(--color-text)', fontWeight: 600, fontStyle: 'normal' }}>
-											{total.toLocaleString('en-US')}
-											장
-										</b>
-										의 장르 분포 · 막대 길이는 그 장르에서 다룬 앨범 수에 비례합니다.
-									</p>
-
-									<div className="bg-rows" style={{ display: 'flex', flexDirection: 'column' }}>
-										{rows.map((g, i) => (
-											<Row key={g.label} g={g} i={i} max={max} total={total} />
-										))}
-									</div>
-
-									<div className="bg-foot" style={{ marginTop: 18, paddingTop: 15, borderTop: '1px solid var(--color-border-soft)', display: 'flex', alignItems: 'center', gap: 9, flexWrap: 'wrap' }}>
-										<span style={{ width: 6, height: 6, borderRadius: 6, background: 'var(--color-accent)', flex: '0 0 auto' }} />
-										<p className="serif italic" style={{ margin: 0, fontSize: 13, color: 'var(--color-faded)', lineHeight: 1.45 }}>
-											재생수·투표·트렌딩 없음. 카탈로그에서 직접 집계한 앨범 수입니다.
-										</p>
-									</div>
-								</>
-							)}
+							<div className="bg-rows" style={{ display: 'flex', flexDirection: 'column' }}>
+								{rows.map((g, i) => (
+									<Row key={g.label} g={g} i={i} max={max} total={total} />
+								))}
+							</div>
+						)}
 		</section>
 	)
 }

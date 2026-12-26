@@ -13,13 +13,13 @@ const reviews = buildReviewCards(await getCollection('blog'))
 ---
 
 <Layout>
-  <Seo slot="seo" title="Reviews" />
+  <Seo slot="seo" title="평론" />
 
   <SkipNavContent>
     <div class="container">
       <!-- Masthead -->
       <header class="rev-masthead">
-        <h1 class="rev-title">Reviews</h1>
+        <h1 class="rev-title">평론</h1>
       </header>
 
       <!--
@@ -27,14 +27,12 @@ const reviews = buildReviewCards(await getCollection('blog'))
         state below. The word: 리뷰 is banned for both concepts (평론 = review,
         평가 = rating). And the CTA: this is a PUBLIC page and 평론 is editors-only
         (하드 룰 1), so "첫 리뷰를 작성해 보세요" invited every visitor to do the one
-        thing they cannot do. The replacement matches EditorialHome's own empty
-        state, which already says this correctly.
+        thing they cannot do. The replacement only states the fact.
       -->
       {reviews.length === 0 ?
 (
         <div class="rev-empty">
-          <p class="rev-empty-title">아직 발행된 평론이 없습니다</p>
-          <p class="rev-empty-sub">첫 평론이 이 자리에 실립니다.</p>
+          <p class="rev-empty-title">아직 평론이 없어요.</p>
         </div>
       ) :
 (

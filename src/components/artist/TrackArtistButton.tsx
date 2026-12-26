@@ -73,7 +73,7 @@ export default function TrackArtistButton({ artistId, name }: { artistId: string
 			const res = await trackArtist(artistId)
 			if (res.ok) {
 				setState('on')
-				setNote(res.alreadyTracked ? '이미 모아 보는 중이에요.' : '새 발매가 나오면 발매 레이더에 모아요.')
+				setNote(res.alreadyTracked ? '이미 모아 보는 중이에요.' : '새 발매가 나오면 내 발매에 모아요.')
 				return
 			}
 			setNote(res.reason === 'limit' ?

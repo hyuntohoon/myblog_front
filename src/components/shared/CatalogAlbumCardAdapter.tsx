@@ -30,7 +30,7 @@ export interface CatalogAlbumCardAdapterProps extends Omit<AlbumCardProps, 'capa
 export function CatalogAlbumCardAdapter({ data, capabilities = {}, secondaryLine, ...props }: CatalogAlbumCardAdapterProps) {
 	const loggedIn = useLoggedIn()
 	if (!data.catalogAlbumId) {
-		const reason = data.spotifyAlbumId ? '카탈로그 등록 후 담기 가능' : '카탈로그 ID 없음 · 담기 불가'
+		const reason = data.spotifyAlbumId ? 'buckit에 추가하면 담을 수 있어요' : '아직 담을 수 없는 앨범이에요'
 		return (
 			<AlbumCard
 				{...props}

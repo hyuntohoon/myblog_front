@@ -29,7 +29,7 @@ function seedDraft(dbPostId: string | null) {
       title: 'Album',
       cover_url: null,
       release_date: null,
-      artists: [{ id: 'artist-1', name: 'Artist' }],
+      artists: [{ id: 'artist-1', name: '아티스트' }],
       tracks: [],
       kind: 'album',
     },

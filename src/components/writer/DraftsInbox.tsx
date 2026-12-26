@@ -72,11 +72,11 @@ export default function DraftsInbox({ drafts, currentPostId, onDeleted, onClose 
 
   return (
     <div className="wr-drafts-scrim" onClick={onClose} role="presentation">
-      <div ref={inboxRef} className="wr-drafts" onClick={e => e.stopPropagation()} role="dialog" aria-modal="true" aria-label="임시 저장함">
+      <div ref={inboxRef} className="wr-drafts" onClick={e => e.stopPropagation()} role="dialog" aria-modal="true" aria-label="초안">
         <header className="wr-drafts-head">
           <div className="wr-drafts-titlewrap">
             <span className="wr-drafts-ico" aria-hidden>🗂</span>
-            <span className="wr-drafts-title serif">임시 저장함</span>
+            <span className="wr-drafts-title serif">초안</span>
             {count > 0 && <span className="wr-drafts-count mono">{count}</span>}
           </div>
           <button type="button" className="wr-drafts-close" onClick={onClose} aria-label="닫기">✕</button>
@@ -86,7 +86,7 @@ export default function DraftsInbox({ drafts, currentPostId, onDeleted, onClose 
           {drafts === null ?
             <div className="wr-drafts-msg mono">불러오는 중…</div> :
             drafts.length === 0 ?
-              <div className="wr-drafts-msg mono">임시 저장 없음</div> :
+              <div className="wr-drafts-msg mono">초안이 없어요</div> :
               drafts.map((d) => {
                 const isCurrent = currentPostId != null && d.id === currentPostId
                 const title = d.title?.trim() || '(제목 없음)'
@@ -129,13 +129,6 @@ export default function DraftsInbox({ drafts, currentPostId, onDeleted, onClose 
                 )
               })}
         </div>
-
-        <footer className="wr-drafts-foot mono">
-밤새 키운 골격이 여기에 도착합니다 ·
-<b>esc</b>
-{' '}
-닫기
-        </footer>
       </div>
     </div>
   )

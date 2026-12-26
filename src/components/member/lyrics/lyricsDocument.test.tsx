@@ -116,7 +116,7 @@ describe('the annotation treatment and the hint (2026-10-19 UX pass)', () => {
   it('names the unmatched count and previews each drawer row in Korean', async () => {
     mocks.getLyrics.mockResolvedValue(annotated([0], 2))
     render(<LyricsSheet spotifyTrackId="t" onClose={() => {}} />)
-    await screen.findByText('가사에 못 붙은 해설 2개 ↓')
+    await screen.findByText('가사에 없는 구절 해설 2개 ↓')
     expect(screen.getByText('못 붙은 해설 0')).toBeTruthy()
   })
 })
@@ -130,7 +130,7 @@ describe('who is offered a translation request', () => {
     await openSheet()
     await act(async () => {})
     expect(screen.queryByText('번역 요청')).toBeNull()
-    expect(screen.queryByText('실패 · 재요청')).toBeNull()
+    expect(screen.queryByText('번역 다시 요청')).toBeNull()
     expect(screen.queryByText('번역 갱신')).toBeNull()
   })
 
@@ -138,7 +138,7 @@ describe('who is offered a translation request', () => {
     mocks.isOwner = true
     mocks.getLyrics.mockResolvedValue(doc('failed', false))
     await openSheet()
-    expect(await screen.findByText('실패 · 재요청')).toBeTruthy()
+    expect(await screen.findByText('번역 다시 요청')).toBeTruthy()
   })
 
   it('a member still sees a pending row and a finished translation — both are reads', async () => {

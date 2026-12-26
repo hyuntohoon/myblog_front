@@ -101,7 +101,7 @@ describe('playbackLikeControl', () => {
   it('turns missing library scope into the Integration re-consent path', () => {
     render(<PlaybackLikeControl state="scope-missing" onToggle={vi.fn()} size={27} />)
 
-    expect(screen.getByRole('link', { name: '좋아요 권한 재동의하기' })).toHaveAttribute('href', '/members/?me&tab=integration')
+    expect(screen.getByRole('link', { name: 'Spotify 다시 연결' })).toHaveAttribute('href', '/settings/')
     expect(screen.queryByRole('button')).not.toBeInTheDocument()
   })
 })
@@ -129,7 +129,7 @@ describe('playbackDevicePicker', () => {
     fireEvent.click(screen.getByRole('button', { name: '재생 기기 선택' }))
 
     expect(screen.getByText('기기를 찾는 중…')).toBeInTheDocument()
-    await screen.findByText('기기 목록은 Spotify Premium 계정에서 볼 수 있어요.')
+    await screen.findByText('기기 목록은 Spotify Premium이 필요해요.')
     expect(onRefresh).toHaveBeenCalledOnce()
   })
 
@@ -204,7 +204,7 @@ describe('playbackDevicePicker', () => {
     fireEvent.click(screen.getByRole('button', { name: '재생 기기 선택' }))
     fireEvent.click(await screen.findByRole('option', { name: '이 브라우저 (음질 제한)' }))
 
-    await screen.findByText('이 브라우저 재생은 Spotify Premium 계정에서 사용할 수 있어요.')
+    await screen.findByText('이 브라우저에서 재생하려면 Spotify Premium이 필요해요.')
     expect(onTransfer).toHaveBeenCalledWith('', { raiseInPageFirst: true })
   })
 })

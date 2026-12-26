@@ -1,7 +1,7 @@
 import type { PocketLeaf } from '@lib/pocketBuckit/leaf'
 import { render, screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { POCKET_DESIGN_DEFAULTS } from '@lib/pocketBuckit/design'
+import { POCKET_DESIGN } from '@lib/pocketBuckit/design'
 import { PocketTray } from './PocketTray'
 import { usePocket } from './PocketBuckitProvider'
 
@@ -36,7 +36,7 @@ function leaf(index: number): PocketLeaf {
 
 function pocketValue(shell: 'f2' | 'f6' = 'f2'): ReturnType<typeof usePocket> {
   return {
-    design: { ...POCKET_DESIGN_DEFAULTS, shell },
+    design: { ...POCKET_DESIGN, shell },
     leaves: Array.from({ length: 7 }, (_, index) => leaf(index + 1)),
     open: true,
     setOpen: vi.fn(),
@@ -63,7 +63,7 @@ describe('pocketTray overflow=more', () => {
     render(<PocketTray />)
 
     expect(screen.getAllByRole('button', { name: /버킷 열기$/ })).toHaveLength(6)
-    const more = screen.getByRole('link', { name: '숨겨진 버킷 1개 전체 페이지에서 보기' })
+    const more = screen.getByRole('link', { name: '버킷 1개 더 보기' })
     expect(more).toHaveAttribute('href', '/members/?me&tab=bucket')
     expect(more).toHaveClass('lchip')
     expect(more).toHaveStyle({ opacity: '0.7' })
@@ -74,7 +74,7 @@ describe('pocketTray overflow=more', () => {
 
     render(<PocketTray />)
 
-    const more = screen.getByRole('link', { name: '숨겨진 버킷 1개 전체 페이지에서 보기' })
+    const more = screen.getByRole('link', { name: '버킷 1개 더 보기' })
     expect(more).toHaveClass('schip')
     expect(more).toHaveStyle({
       opacity: '1',

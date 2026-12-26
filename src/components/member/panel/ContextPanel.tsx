@@ -75,7 +75,7 @@ function ContextPanelPanes({ albumId, track, tab, showResearch }: Pick<ContextPa
 				aria-labelledby="ctx-tab-lyrics"
 				aria-hidden={tab !== 'lyrics'}
 			>
-				{track ? <LyricsPane key={track.trackId} track={track} /> : <div className="lys-status mono">트랙을 선택하면 가사가 여기 표시됩니다</div>}
+				{track ? <LyricsPane key={track.trackId} track={track} /> : <div className="lys-status mono">곡을 고르면 가사가 보여요</div>}
 			</div>
 			{showResearch && (
 				<div
@@ -102,7 +102,7 @@ function ContextPanelHeader({ tab, showResearch, onTabChange, onClose, handlers,
 }) {
 	return (
 		<header className="lys-head ctx-head" {...handlers}>
-			<div className="ctx-tabs" role="tablist" aria-label="컨텍스트 패널">
+			<div className="ctx-tabs" role="tablist" aria-label="가사와 조사 노트">
 				<button
 					id="ctx-tab-lyrics"
 					type="button"
@@ -124,7 +124,7 @@ function ContextPanelHeader({ tab, showResearch, onTabChange, onClose, handlers,
 						aria-controls="ctx-pane-research"
 						onClick={() => onTabChange('research')}
 					>
-						리서치 노트
+						조사 노트
 					</button>
 				)}
 			</div>
@@ -252,8 +252,8 @@ function DesktopContextPanel(props: Omit<ContextPanelProps, 'mobile'>) {
 		onCommit: rect => writeStoredRect(CTX_GEOMETRY_KEY, { width: rect.width, height: rect.height }),
 	})
 	const placementControl = (
-		<button type="button" className="lys-place" onClick={togglePlacement} title={dock.docked ? '분리해서 자유 배치' : '메모창에 도킹'}>
-			{dock.docked ? '⇱ 분리' : '⇲ 도킹'}
+		<button type="button" className="lys-place" onClick={togglePlacement}>
+			{dock.docked ? '⇱ 떼기' : '⇲ 붙이기'}
 		</button>
 	)
 
@@ -263,7 +263,7 @@ function DesktopContextPanel(props: Omit<ContextPanelProps, 'mobile'>) {
 			className={`lys-sheet ctx-panel is-mounted ${dock.docked ? 'is-docked' : 'is-float'}${dockDragClass(dock)}`}
 			role="dialog"
 			aria-modal="true"
-			aria-label="앨범 컨텍스트"
+			aria-label="가사와 조사 노트"
 			onClick={event => event.stopPropagation()}
 		>
 			<div className="lys-perf" aria-hidden="true" />
@@ -331,7 +331,7 @@ function MobileContextPanel(props: Omit<ContextPanelProps, 'mobile' | 'hostRef' 
 				className="lys-sheet ctx-panel ctx-panel-mobile"
 				role="dialog"
 				aria-modal="true"
-				aria-label="앨범 컨텍스트"
+				aria-label="가사와 조사 노트"
 				onClick={event => event.stopPropagation()}
 				style={{ transform: `translate(${offset.x}px, ${offset.y}px)` }}
 			>

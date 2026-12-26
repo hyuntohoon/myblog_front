@@ -27,7 +27,7 @@ import { Seg } from './ui'
 type Source = 'import' | 'liked'
 
 const SOURCES: { v: Source, label: string }[] = [
-	{ v: 'import', label: '임포트(평생+라이브)' },
+	{ v: 'import', label: '들은 기록' },
 	{ v: 'liked', label: '좋아요' },
 ]
 const STYLES: { v: ChartStyle, label: string }[] = [
@@ -71,10 +71,10 @@ function fmtDate(iso: string | null | undefined): string {
 }
 
 /**
- * One honest line under the source toggle: what the 좋아요 source MEANS (intent, not
- * listened), its denominator (liked-N), and its sync horizon — so a 좋아요 chart can't
- * be misread as a 들은-기록 chart. (The lifetime/live listening signal lives in the
- * sibling 임포트 source.) FEAT-analysis-source-clarity.
+ * One honest line under the source toggle: the 좋아요 source's denominator (liked-N)
+ * and its sync horizon — so a 좋아요 chart can't be misread as a 들은-기록 chart.
+ * (The lifetime/live listening signal lives in the sibling 임포트 source.)
+ * FEAT-analysis-source-clarity.
  */
 function SourceNote({ dist }: { dist: Distribution | null }) {
 	const synced = fmtDate(dist?.last_synced_at)
@@ -82,7 +82,7 @@ function SourceNote({ dist }: { dist: Distribution | null }) {
 	return (
 		<div className="meta" style={{ marginBottom: 14, lineHeight: 1.5 }}>
 			<strong style={{ color: 'var(--color-text)' }}>좋아요</strong>
-			{` — 내가 담은 곡(의도). 전체 ${n}곡${synced ? ` · 동기화 ${synced}` : ''}`}
+			{` ${n}곡${synced ? ` · ${synced} 기준` : ''}`}
 		</div>
 	)
 }
@@ -123,7 +123,7 @@ function LikedFlow({ rows }: { rows: LikedRowVM[] }) {
 			</div>
 			<div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 8, borderTop: '1px solid var(--color-border-soft)', paddingTop: 8 }}>
 				<span className="meta">{fmt(buckets[0].start)}</span>
-				<span className="meta">주 단위 · 좋아요 수</span>
+				<span className="meta">주별</span>
 				<span className="meta">{fmt(buckets[last].start)}</span>
 			</div>
 		</div>
@@ -141,7 +141,7 @@ function DecadeMini({ rows }: { rows: LikedRowVM[] }) {
 		.map(([name, count]) => ({ name, count }))
 		.sort((a, b) => b.name.localeCompare(a.name))
 	if (!data.length)
-		return <div className="meta">연대 정보 없음</div>
+		return <div className="meta">연대 정보가 없어요.</div>
 	const max = Math.max(1, ...data.map(d => d.count))
 	return (
 		<div style={{ display: 'flex', flexDirection: 'column', gap: 9 }}>
@@ -168,7 +168,6 @@ function UnclassifiedPanel({ dist }: { dist: Distribution | null }) {
 
 	const unclassified = dist?.unclassified_count ?? 0
 	const total = dist?.total ?? 0
-	const breakdown = dist?.unclassified_breakdown ?? null
 	if (unclassified <= 0)
 		return null
 
@@ -183,17 +182,12 @@ function UnclassifiedPanel({ dist }: { dist: Distribution | null }) {
 				const enq = c.status === 'fulfilled' ? (c.value.enqueued ?? 0) : 0
 				const genreOk = g.status === 'fulfilled'
 				const failed = c.status === 'rejected' || g.status === 'rejected'
-				const parts: string[] = []
-				if (enq > 0)
-					parts.push(`${enq}개 앨범 카탈로그 동기화`)
-				if (genreOk)
-					parts.push('장르 채우기')
 				setClassifyMsg(
-					parts.length > 0 ?
-						`${parts.join(' + ')}를 요청했어요. 잠시 후 미분류가 줄어듭니다.${failed ? ' (일부 요청 실패)' : ''}` :
+					enq > 0 || genreOk ?
+						`요청했어요. 잠시 후 장르가 채워져요.${failed ? ' (일부 실패)' : ''}` :
 						failed ?
-							'요청에 실패했어요. 잠시 후 다시 시도해 주세요.' :
-							'정리할 미분류가 없어요.',
+							'요청하지 못했어요. 잠시 후 다시 시도해 주세요.' :
+							'채울 장르가 없어요.',
 				)
 			})
 			.finally(() => setClassifying(false))
@@ -205,7 +199,7 @@ function UnclassifiedPanel({ dist }: { dist: Distribution | null }) {
 				<div className="meta" style={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
 					<span>
 						<strong style={{ color: 'var(--color-text)' }}>
-							미분류
+							장르 없음
 							{' '}
 							{unclassified.toLocaleString()}
 							곡
@@ -218,18 +212,9 @@ function UnclassifiedPanel({ dist }: { dist: Distribution | null }) {
 							곡
 						</span>
 					</span>
-					{breakdown && (breakdown.uncatalogued > 0 || breakdown.ungenred > 0) && (
-						<span style={{ color: 'var(--color-faded)', fontSize: 'var(--text-xs)' }}>
-							카탈로그 미등록
-							{' '}
-							{breakdown.uncatalogued.toLocaleString()}
-							{' · 장르 대기 '}
-							{breakdown.ungenred.toLocaleString()}
-						</span>
-					)}
 				</div>
 				<button type="button" className="btn btn-solid" disabled={classifying} onClick={onClassify} style={{ opacity: classifying ? 0.6 : 1 }}>
-					{classifying ? '요청 중…' : '분류하기'}
+					{classifying ? '요청 중…' : '장르 채우기'}
 				</button>
 			</div>
 			{classifyMsg && <div className="meta" style={{ color: 'var(--color-subtle)' }}>{classifyMsg}</div>}
@@ -293,13 +278,12 @@ export function LikedAnalysis({ rows, loadedCount, likedSourceAvailable = true }
 	const artistItems = artistAll.slice(0, ARTIST_CAP)
 	const unit = '곡'
 
-	// Population basis, surfaced as panel captions so the server-whole charts and
-	// the client-side (loaded-only) widgets can't be read against the same N.
-	const serverBasis = <span className="meta" style={{ color: 'var(--color-faded)' }}>전체 집계</span>
+	// Population basis, surfaced as a panel caption on the client-side (loaded-only)
+	// widgets so they can't be read against the same N as the server-whole charts.
 	const artistBasis = artistAll.length > artistItems.length ?
 		<span className="meta" style={{ color: 'var(--color-faded)' }}>{`상위 ${artistItems.length} · 전체 ${artistAll.length.toLocaleString()}`}</span> :
-		serverBasis
-	const viewBasis = <span className="meta" style={{ color: 'var(--color-faded)' }}>{`좋아요 ${rows.length.toLocaleString()}곡`}</span>
+		undefined
+	const viewBasis = <span className="meta" style={{ color: 'var(--color-faded)' }}>{`${rows.length.toLocaleString()}곡`}</span>
 	const likedTotal = dists['liked:genre']?.total ?? 0
 	const overCeiling = likedTotal > loadedCount
 
@@ -316,34 +300,36 @@ export function LikedAnalysis({ rows, loadedCount, likedSourceAvailable = true }
 					<SourceNote dist={genreDist} />
 
 			<div style={{ display: 'grid', gap: 16, gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))' }}>
-				<Panel title="장르 분포" right={serverBasis}>
+				<Panel title="장르">
 					{error ?
 						<div className="meta">불러오지 못했어요.</div> :
 						!loaded ?
 								<div className="meta" style={{ color: 'var(--color-faded)' }}>불러오는 중…</div> :
 								genreItems.length === 0 ?
-										<div className="meta">표시할 장르가 없어요.</div> :
+										<div className="meta">기록이 없어요.</div> :
 										<DistChart style={chartStyle} items={genreItems} unit={unit} />}
 				</Panel>
-				<Panel title="아티스트 분포" right={artistBasis}>
+				<Panel title="아티스트" right={artistBasis}>
 					{error ?
 						<div className="meta">불러오지 못했어요.</div> :
 						!loaded ?
 								<div className="meta" style={{ color: 'var(--color-faded)' }}>불러오는 중…</div> :
 								artistItems.length === 0 ?
-										<div className="meta">표시할 아티스트가 없어요.</div> :
+										<div className="meta">기록이 없어요.</div> :
 										<DistChart style={chartStyle} items={artistItems} unit={unit} />}
 				</Panel>
 			</div>
 
 			<div className="lk-flow-grid" style={{ display: 'grid', gap: 16, gridTemplateColumns: '1.5fr 1fr', marginTop: 16 }}>
-				<Panel title="좋아요 흐름" right={viewBasis}><LikedFlow rows={rows} /></Panel>
-				<Panel title="연대 분포" right={viewBasis}><DecadeMini rows={rows} /></Panel>
+				<Panel title="주별 좋아요" right={viewBasis}><LikedFlow rows={rows} /></Panel>
+				<Panel title="연대" right={viewBasis}><DecadeMini rows={rows} /></Panel>
 			</div>
 
-			<div className="meta" style={{ marginTop: 10, color: 'var(--color-faded)' }}>
-				{`‘좋아요 흐름·연대’는 화면에 적재된 좋아요만 집계해요${overCeiling ? ` — 전체 ${likedTotal.toLocaleString()}곡 중 ${loadedCount.toLocaleString()}곡 적재` : ''}.`}
-			</div>
+			{overCeiling && (
+				<div className="meta" style={{ marginTop: 10, color: 'var(--color-faded)' }}>
+					{`주별 좋아요와 연대는 ${likedTotal.toLocaleString()}곡 중 ${loadedCount.toLocaleString()}곡만 세었어요.`}
+				</div>
+			)}
 
 					{/* 미분류 affordance always reads the 좋아요 (saved) genre distribution. */}
 					<UnclassifiedPanel dist={dists['liked:genre'] ?? null} />

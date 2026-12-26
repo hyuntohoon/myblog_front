@@ -23,7 +23,7 @@ const STATUS_LABEL: Record<string, string> = {
 }
 
 function statusText(status: string | null | undefined): string {
-  return status ? (STATUS_LABEL[status] ?? status) : '평가 전'
+  return status ? (STATUS_LABEL[status] ?? status) : '확인 전'
 }
 
 function kst(at: string): string {
@@ -81,8 +81,8 @@ function ReportRow({ item, onOpen, onKeep, busy }: {
           {item.current.lrclib_id != null && ` #${item.current.lrclib_id}`}
           {item.current.lock && ' · 잠김'}
         </span>
-        <span className="lrq-meta mono">{`트랙 ID ${item.spotify_track_id}`}</span>
-        {changed && <span className="lrq-changed">재검사 뒤 가사가 바뀌었어요 — 확인해 주세요</span>}
+        <span className="lrq-meta mono">{`곡 ID ${item.spotify_track_id}`}</span>
+        {changed && <span className="lrq-changed">가사가 바뀌었어요. 확인해 주세요.</span>}
       </div>
       <div className="lrq-actions">
         <button type="button" className="auto-button" onClick={onOpen} disabled={busy}>후보 보기</button>
@@ -120,7 +120,7 @@ export default function LyricsReportsBoard() {
       const res = await decideLyrics(item.spotify_track_id, 'keep')
       setNotice(res.outcome === 'applied' ?
         `「${item.track_title}」 신고 ${res.reports_resolved ?? 0}건을 닫았어요.` :
-        `「${item.track_title}」에 열린 신고가 없어요.`)
+        `「${item.track_title}」에 남은 신고가 없어요.`)
     }
     catch {
       setNotice('신고를 닫지 못했어요. 잠시 후 다시 시도해 주세요.')
@@ -141,11 +141,11 @@ export default function LyricsReportsBoard() {
       {notice && <p className="auto-status" role="status">{notice}</p>}
       {!error && data != null && (
         (data.items ?? []).length === 0 ?
-          <p className="auto-status">열린 신고가 없어요.</p> :
+          <p className="auto-status">신고가 없어요.</p> :
           (
               <>
                 <p className="auto-status">
-                  {`신고가 열린 곡 ${data.total_tracks}곡`}
+                  {`신고된 곡 ${data.total_tracks}곡`}
                   {data.truncated && ` · 많이 신고된 ${(data.items ?? []).length}곡만 보여요`}
                 </p>
                 <ul className="lrq-list">

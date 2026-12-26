@@ -598,7 +598,7 @@ describe('the handoff to the full reading sheet (G5)', () => {
     await open()
     // The site-wide viewer host passes no handler in this render, and the button
     // is therefore absent rather than present-and-dead. That distinction is the
-    // point of the step: `트랙 정보` shipped as a button wired to a no-op on two
+    // point of the step: `곡 정보` shipped as a button wired to a no-op on two
     // surfaces, and a second one would be the same defect with a new label.
     expect(screen.queryByText('전체 가사')).toBeNull()
   })
@@ -641,7 +641,7 @@ describe('the handoff to the full reading sheet (G5)', () => {
       annotations: [{ id: 1, fragment: 'a line', body_ko: '해설', votes_total: 2, status: 'ok', occurrences: 1, disputed: false, translation_status: 'done' }],
     } as unknown as LyricsResponse)
     render(<LyricsViewer spotifyTrackId="track-1" canRefresh onOpenFullLyrics={() => {}} onClose={() => {}} />)
-    await screen.findByText('아직 연결된 가사가 없어요')
+    await screen.findByText('아직 가사가 없어요')
     await settle()
 
     // The handoff names what is waiting on the sheet (2026-10-19 UX pass).
@@ -658,7 +658,7 @@ describe('the handoff to the full reading sheet (G5)', () => {
       annotations: [],
     } as unknown as LyricsResponse)
     render(<LyricsViewer spotifyTrackId="track-1" canRefresh onOpenFullLyrics={() => {}} onClose={() => {}} />)
-    await screen.findByText('아직 연결된 가사가 없어요')
+    await screen.findByText('아직 가사가 없어요')
     await settle()
 
     expect(screen.queryByText('전체 가사')).toBeNull()
@@ -755,7 +755,7 @@ describe('provider-safe live lyrics refresh', () => {
     await waitFor(() => expect(mocks.syncFromLive).toHaveBeenCalledOnce())
     expect(mocks.readLivePlayback).not.toHaveBeenCalled()
     await waitFor(() => expect(focusedText()).toBe('second line'))
-    expect(screen.queryByText('지금 재생 중인 곡이 없어요')).not.toBeInTheDocument()
+    expect(screen.queryByText('재생 중인 곡이 없어요')).not.toBeInTheDocument()
   })
 
   it('resolves an uncached YouTube transition after the session drops the old Spotify identity', async () => {

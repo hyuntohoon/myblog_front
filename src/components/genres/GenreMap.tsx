@@ -27,16 +27,10 @@ import TreeC from './TreeC'
 
 type LayoutId = 'A' | 'B' | 'C'
 const LAYOUTS: { id: LayoutId, label: string }[] = [
-	{ id: 'A', label: '아웃라인' },
-	{ id: 'B', label: '칼럼' },
-	{ id: 'C', label: '다이어그램' },
+	{ id: 'A', label: '목록' },
+	{ id: 'B', label: '단' },
+	{ id: 'C', label: '그림' },
 ]
-const HINTS: Record<LayoutId, string> = {
-	A: '행을 열면 정의와 관계 보기가 펼쳐집니다.',
-	B: '장르 → 하위 → 상세 순으로 좁혀 보세요.',
-	C: '드래그로 이동, 노드를 누르면 관계 보기가 옆에 열립니다.',
-}
-
 function readStored(key: string, fallback: string): string {
 	if (typeof localStorage === 'undefined')
 		return fallback
@@ -165,11 +159,11 @@ export default function GenreMap() {
 	}, [doc, effLayout, selId, onSelect, openPeek])
 
 	if (status === 'loading')
-		return <div className="gm-a-state">장르 맵을 불러오는 중…</div>
+		return <div className="gm-a-state">불러오는 중…</div>
 	if (status === 'error')
-		return <div className="gm-a-state gm-a-state-err">장르 맵을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.</div>
+		return <div className="gm-a-state gm-a-state-err">장르를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.</div>
 	if (!doc || doc.order.length === 0)
-		return <div className="gm-a-state">아직 장르가 없습니다.</div>
+		return <div className="gm-a-state">아직 장르가 없어요.</div>
 
 	return (
 		<div className="gm-app-embed" data-layout={effLayout}>
@@ -189,7 +183,6 @@ export default function GenreMap() {
 						</button>
 					))}
 				</div>
-				<span className="gm-controlbar-hint">{HINTS[effLayout]}</span>
 			</div>
 
 			<div className="gm-stage-host" key={effLayout}>

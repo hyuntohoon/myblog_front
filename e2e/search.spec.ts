@@ -30,8 +30,8 @@ test('result filters narrow the page to one kind', async ({ page, api }) => {
 	// No 평론 index in the API-free build, so that pill is disabled, not hidden.
 	await expect(filters.getByRole('button', { name: /^평론/ })).toBeDisabled()
 
-	await filters.getByRole('button', { name: /^트랙/ }).click()
-	await expect(filters.getByRole('button', { name: /^트랙/ })).toHaveAttribute('aria-pressed', 'true')
+	await filters.getByRole('button', { name: /^곡/ }).click()
+	await expect(filters.getByRole('button', { name: /^곡/ })).toHaveAttribute('aria-pressed', 'true')
 	await expect(page.getByText('So What')).toBeVisible()
 	await expect(page.getByRole('heading', { name: 'Kind of Blue' })).toHaveCount(0)
 	await expect(page.getByRole('heading', { name: 'Miles Davis' })).toHaveCount(0)
@@ -59,14 +59,14 @@ test('a failed search says so — not "no results" — and 다시 시도 recover
 	api.on('GET', UNIFIED, () => (fail ? { status: 500, json: { detail: 'boom' } } : { json: unifiedMiles }))
 	await page.goto('/search/?q=miles')
 
-	await expect(page.getByRole('status').filter({ hasText: '검색' })).toHaveText('검색을 불러오지 못했습니다')
-	await expect(page.getByText('검색어 문제가 아닙니다')).toBeVisible()
-	await expect(page.getByText('일치하는 결과가 없습니다')).toHaveCount(0)
+	await expect(page.getByRole('status').filter({ hasText: '검색' })).toHaveText('검색하지 못했어요')
+	await expect(page.getByText('잠시 후 다시 시도해 주세요.')).toBeVisible()
+	await expect(page.getByText('결과가 없어요')).toHaveCount(0)
 
 	fail = false
 	await page.getByRole('button', { name: '다시 시도' }).first().click()
 	await expect(page.getByRole('status').filter({ hasText: '총' })).toHaveText('총 3건')
-	await expect(page.getByText('검색 결과를 불러오지 못했습니다')).toHaveCount(0)
+	await expect(page.getByText('검색하지 못했어요')).toHaveCount(0)
 	expect(api.callsTo(UNIFIED)).toHaveLength(2)
 })
 

@@ -125,7 +125,7 @@ describe('newReleasesCard album adapter', () => {
 		expect(container.querySelector('[data-cover-state="fallback"]')).toHaveTextContent('SE')
 		expect(screen.getByText('Set In Stone')).toBeInTheDocument()
 		expect(screen.getByRole('link', { name: 'Rick Ross' })).toHaveAttribute('href', '/artist/r1/')
-		expect(screen.getByText('07.17 발매')).toBeInTheDocument()
+		expect(screen.getByText('07.17')).toBeInTheDocument()
 		expect(screen.getByText('★ 평론')).toBeInTheDocument()
 	})
 })
@@ -136,7 +136,7 @@ describe('todayAlbumBuckit (FIX-home-module-cls)', () => {
 		vi.stubGlobal('fetch', fetchMock)
 		const { container } = render(<TodayAlbumBuckit />)
 		await waitFor(() => expect(fetchMock).toHaveBeenCalled())
-		expect(screen.getByText('오늘, 이 앨범들')).toBeInTheDocument()
+		expect(screen.getByText(/^\d+월 \d+일에 나온 앨범$/)).toBeInTheDocument()
 		expect(container.querySelector('.otd-skel')).not.toBeNull()
 	})
 

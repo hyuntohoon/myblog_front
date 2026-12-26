@@ -113,7 +113,7 @@ describe('albumCard Stage 5 adapters', () => {
 		expect(container.querySelector('[draggable="true"]')).toBeNull()
 		expect(screen.getByText('Lotus')).toBeInTheDocument()
 		expect(screen.getByText('08.01 발매 · EP')).toBeInTheDocument()
-		expect(screen.getByText('카탈로그 등록 후 담기 가능')).toBeInTheDocument()
+		expect(screen.getByText('buckit에 추가하면 담을 수 있어요')).toBeInTheDocument()
 	})
 
 	it('preserves the For You display signature after legacy removal', () => {

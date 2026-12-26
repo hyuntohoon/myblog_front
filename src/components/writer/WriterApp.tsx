@@ -558,7 +558,7 @@ export default function WriterApp() {
 
   const onSaveDraft = async () => {
     if (!headline.trim()) {
-      flash('제목을 입력하세요.')
+      flash('제목을 입력해 주세요.')
       return
     }
     const isArtistSubject = subject?.kind === 'artist'
@@ -594,10 +594,10 @@ export default function WriterApp() {
     }
     if (!res.ok) {
       if (res.status === 409) {
-        flash(await readErrorDetail(res, '같은 제목의 글이 이미 있습니다. 제목을 바꿔주세요.'))
+        flash(await readErrorDetail(res, '같은 제목의 글이 있어요. 제목을 바꿔 주세요.'))
       }
       else {
-        flash(`임시저장 실패 (${res.status})`)
+        flash(`저장하지 못했어요 (${res.status}). 다시 시도해 주세요.`)
       }
       return
     }
@@ -624,7 +624,7 @@ export default function WriterApp() {
     setLastSaved(ts)
     setStatus('saved')
     setPulseKey(k => k + 1)
-    flash('임시저장 완료')
+    flash('저장했어요.')
   }
 
   const onReset = () => {
@@ -642,12 +642,12 @@ export default function WriterApp() {
     setTags([])
     setGenreIds([])
     setSettingsOpen(false)
-    flash('초안이 삭제되었습니다.')
+    flash('쓰던 글을 지웠어요. 임시저장한 초안은 남아 있어요.')
   }
 
   const onPublish = async () => {
     if (!subject || !headline.trim() || body.trim().length === 0) {
-      flash('작품 · 제목 · 본문이 모두 필요합니다')
+      flash('작품, 제목, 본문을 모두 채워 주세요.')
       return
     }
     const isArtistSubject = subject.kind === 'artist'
@@ -695,10 +695,10 @@ export default function WriterApp() {
     }
     if (!res.ok) {
       if (res.status === 409) {
-        flash(await readErrorDetail(res, '같은 제목의 글이 이미 있습니다. 제목을 바꿔주세요.'))
+        flash(await readErrorDetail(res, '같은 제목의 글이 있어요. 제목을 바꿔 주세요.'))
       }
       else {
-        flash(`발행 실패: ${res.status}`)
+        flash(`발행하지 못했어요 (${res.status}). 다시 시도해 주세요.`)
       }
       return
     }
@@ -723,7 +723,7 @@ export default function WriterApp() {
       tags,
     })
     if (!gitRes.ok) {
-      flash('저장 완료, Git 발행 실패')
+      flash('저장했지만 사이트에 올리지 못했어요. 내 글의 발행됨에서 다시 발행해 주세요.')
       return
     }
 
@@ -744,7 +744,7 @@ export default function WriterApp() {
     setRecommendedTrackIds([])
     setTags([])
     setGenreIds([])
-    flash('발행 완료! 3–5분 후 반영됩니다')
+    flash('발행했어요. 3~5분 뒤 사이트에 보여요.')
     setSettingsOpen(false)
     setTimeout(() => {
       window.location.href = '/reviews/'
@@ -764,7 +764,7 @@ export default function WriterApp() {
   // ❝ 인용 affordance). Functional update — body may have changed since render.
   const onQuoteToBody = useCallback((text: string) => {
     setBody(b => `${b ? `${b.replace(/\s+$/, '')}\n\n` : ''}> ${text}\n\n`)
-    flash('리서치 노트에서 본문으로 인용했습니다')
+    flash('본문에 인용했어요.')
   }, [flash])
 
   const editorColumn = (
@@ -827,7 +827,7 @@ export default function WriterApp() {
                   setSplitDrag(true)
                 }}
               />
-              <div className="wr-split-pane is-doc" aria-label="리서치 노트">
+              <div className="wr-split-pane is-doc" aria-label="조사 노트">
                 <ResearchDoc albumId={researchAlbumId} subject={subject} onQuote={onQuoteToBody} />
               </div>
             </div>
@@ -899,15 +899,15 @@ export default function WriterApp() {
 	type="button"
 	className="wr-research-fab"
 	onClick={() => setResearchDrawer(true)}
-	aria-label="조사 정보 열기"
+	aria-label="조사 노트 열기"
           >
-            🔎 조사
+            조사 노트
           </button>
           {researchDrawer && (
             <div className="wr-research-drawer-backdrop" onClick={() => setResearchDrawer(false)} role="presentation">
-              <aside ref={researchDrawerRef} className="wr-research-drawer" onClick={e => e.stopPropagation()} role="dialog" aria-modal="true" aria-label="조사 정보">
+              <aside ref={researchDrawerRef} className="wr-research-drawer" onClick={e => e.stopPropagation()} role="dialog" aria-modal="true" aria-label="조사 노트">
                 <header className="wr-research-drawer-head">
-                  <div className="wr-rail-kicker">조사 · RESEARCH</div>
+                  <div className="wr-rail-kicker">조사 노트</div>
                   <button type="button" className="wr-research-drawer-close" onClick={() => setResearchDrawer(false)} aria-label="닫기">✕</button>
                 </header>
                 <ResearchNote albumId={researchAlbumId} variant="panel" />

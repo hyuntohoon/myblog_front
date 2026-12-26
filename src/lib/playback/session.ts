@@ -788,14 +788,14 @@ function noticeForFailure(f: PlayFailure): SessionNotice {
  */
 function noticeForCommand(r: Exclude<PlayerCommandOutcome, { ok: true }>): SessionNotice {
   if (r.reason === 'no-capability')
-    return { tone: 'error', message: '이 계정/기기에선 재생 제어를 사용할 수 없어요', reason: 'no-capability' }
+    return { tone: 'error', message: '이 계정이나 기기에서는 조작할 수 없어요', reason: 'no-capability' }
   // Step 3 — a SEPARATE sentence, because the member's next action is different.
   // "이 계정에선 안 돼요" is a dead end; this one names the thing that fixes it.
   if (r.reason === 'no-active-device')
-    return { tone: 'error', message: 'Spotify에 재생 중인 기기가 없어요. 앱에서 재생을 시작하면 여기서 조작할 수 있어요', reason: 'no-active-device' }
+    return { tone: 'error', message: '재생 중인 기기가 없어요. Spotify 앱에서 재생을 시작해 주세요', reason: 'no-active-device' }
   if (r.reason === 'token')
-    return { tone: 'error', message: '제어에 실패했어요. 잠시 후 다시 시도해 주세요', reason: 'token' }
-  return { tone: 'error', message: '제어에 실패했어요. 잠시 후 다시 시도해 주세요', reason: 'transient' }
+    return { tone: 'error', message: '조작하지 못했어요. 잠시 후 다시 시도해 주세요', reason: 'token' }
+  return { tone: 'error', message: '조작하지 못했어요. 잠시 후 다시 시도해 주세요', reason: 'transient' }
 }
 
 /**
@@ -933,10 +933,10 @@ const QUEUE_REISSUE_DEBOUNCE_MS = 300
  * order that will play. Saying so is the difference between a queue that lies and
  * a queue that admits it (the RFC's own "no silent failures").
  */
-const QUEUE_REISSUE_FAILED = '대기열 순서를 재생기에 반영하지 못했어요. 잠시 후 다시 시도해 주세요'
+const QUEUE_REISSUE_FAILED = '바꾼 순서대로 재생하지 못해요. 잠시 후 다시 시도해 주세요'
 
 /** A takeover that could not move the audio must not move the lease either. */
-const TAKEOVER_FAILED = '재생 제어를 가져오지 못했어요. 잠시 후 다시 시도해 주세요'
+const TAKEOVER_FAILED = '이 탭에서 재생하지 못했어요. 잠시 후 다시 시도해 주세요'
 
 /**
  * The rows that will play AFTER the current one, as a comparable signature.
@@ -1485,10 +1485,10 @@ export interface ReplaceOutcome {
 
 export interface UndoOutcome { ok: boolean, message: string }
 
-const REPLACE_FAILED = '재생 대기열을 바꾸지 못했어요'
+const REPLACE_FAILED = '대기열을 바꾸지 못했어요'
 const UNDO_FAILED = '이전 대기열을 되돌리지 못했어요'
 /** Reused verbatim from the board's album-expansion path — one sentence per situation. */
-const NO_TRACKS = '이 앨범은 아직 트랙 정보가 없어요'
+const NO_TRACKS = '이 앨범은 아직 곡 정보가 없어요'
 
 /**
  * The most track ids one replace may carry — the endpoint's own `track_ids` bound
@@ -1555,10 +1555,10 @@ function rereadAfterFailedReplace(): void {
 
 function replacedMessage(intent: ReplaceIntent, count: number, degraded: boolean): string {
   const head = intent.kind === 'album' ?
-    `재생 대기열을 이 앨범 ${count}곡으로 바꿨어요` :
+    `대기열을 이 앨범 ${count}곡으로 바꿨어요` :
     intent.kind === 'tracks' ?
-      `재생 대기열을 고른 ${count}곡으로 바꿨어요` :
-      '재생 대기열을 이 곡으로 바꿨어요'
+      `대기열을 고른 ${count}곡으로 바꿨어요` :
+      '대기열을 이 곡으로 바꿨어요'
   // Rung 2's quality limit was said by the surfaces this replaces; keep saying it.
   const tail = degraded ? ` · ${IN_PAGE_MESSAGE}` : ''
   return `${head}${tail}`
@@ -1583,7 +1583,7 @@ async function undoReplace(bucketId: string, trackIds: string[]): Promise<UndoOu
     // addresses a row that no longer exists. Clear it before asking what is live.
     authoritativePatch({ currentItemId: null })
     await syncFromLive()
-    return { ok: true, message: '이전 재생 대기열로 되돌렸어요' }
+    return { ok: true, message: '이전 대기열로 되돌렸어요' }
   }
   catch {
     rereadAfterFailedReplace()

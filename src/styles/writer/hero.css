@@ -244,7 +244,6 @@
 }
 
 /* shared kbd chip */
-.wr-hero-empty-sub kbd,
 .chrome-kbd {
   font-family: var(--mono);
   font-size: var(--text-3xs);

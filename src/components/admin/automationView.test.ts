@@ -109,9 +109,9 @@ describe('judgeQueue', () => {
 	const now = Date.parse(snap.generated_at)
 	const judge = (q: ReturnType<typeof queue>, jobs = snap.jobs) => judgeQueue(q, jobs, now)
 
-	it('a failed read is 읽기 실패, an empty table is 행 없음 — both "can\'t see", never ok', () => {
-		expect(judge({ ...queue('lyrics_album_jobs'), counts: null })).toMatchObject({ tone: 'none', label: '읽기 실패' })
-		expect(judge(queue('lyrics_translation_work:chatgpt/genius-ko-v1'))).toMatchObject({ tone: 'none', label: '행 없음' })
+	it('a failed read is 읽지 못함, an empty table is 비어 있음 — both "can\'t see", never ok', () => {
+		expect(judge({ ...queue('lyrics_album_jobs'), counts: null })).toMatchObject({ tone: 'none', label: '읽지 못함' })
+		expect(judge(queue('lyrics_translation_work:chatgpt/genius-ko-v1'))).toMatchObject({ tone: 'none', label: '비어 있음' })
 	})
 
 	it('expired leases outrank frozen: the legacy queue is 손볼 것, and still says it is frozen', () => {
@@ -125,23 +125,23 @@ describe('judgeQueue', () => {
 		expect(judge(q)).toMatchObject({ tone: 'frozen', label: '동결' })
 	})
 
-	it('waiting rows whose every consumer is switched off in the inventory warn 처리기 꺼짐', () => {
+	it('waiting rows whose every consumer is switched off in the inventory warn 작업 꺼짐', () => {
 		const q = queue('lyrics_translation_work:chatgpt/lyrics-ko-v1')
 		const jobs = snap.jobs.map(j => (j.key === 'gpt-translate-poller' ? { ...j, declared_state: 'disabled' as const } : j))
-		expect(judge(q, jobs)).toMatchObject({ tone: 'warn', label: '처리기 꺼짐' })
+		expect(judge(q, jobs)).toMatchObject({ tone: 'warn', label: '작업 꺼짐' })
 	})
 
-	it('one active consumer is enough not to say 처리기 꺼짐', () => {
+	it('one active consumer is enough not to say 작업 꺼짐', () => {
 		const q = queue('lyrics_translation_work:chatgpt/lyrics-ko-v1')
 		const jobs = [...snap.jobs, { ...snap.jobs[2], key: 'second', declared_state: 'disabled' as const }]
-		expect(judge(q, jobs).label).not.toBe('처리기 꺼짐')
+		expect(judge(q, jobs).label).not.toBe('작업 꺼짐')
 	})
 
 	it('a wait over one day is 1일 넘게 대기 — and never claims it is stuck', () => {
 		const v = judge(queue('lyrics_album_jobs'))
 		expect(v).toMatchObject({ tone: 'warn', label: '1일 넘게 대기' })
 		expect(v.say).toContain('31일째')
-		expect(v.say).toContain('상세에서 봅니다')
+		expect(v.say).toContain('854건이 기다려요')
 		expect(`${v.label}${v.say}`).not.toMatch(/막힘|막혔|stuck/i)
 	})
 
@@ -150,10 +150,17 @@ describe('judgeQueue', () => {
 		expect(judge(q)).toMatchObject({ tone: 'ok', label: '대기 짧음' })
 	})
 
+	it('rows waiting since an unknown time never read as a short wait', () => {
+		const v = judge({ ...queue('lyrics_album_jobs'), oldest_waiting_at: null })
+		expect(v).toMatchObject({ tone: 'none', label: '대기 시간 모름' })
+		expect(v.say).toContain('854건이 기다려요')
+		expect(v.say).not.toContain('하루가 안 됐어요')
+	})
+
 	it('no waiting rows is 대기 없음, and ineligible rows are named but not counted as waiting', () => {
 		const v = judge(queue('track_genius_annotations'))
 		expect(v).toMatchObject({ tone: 'ok', label: '대기 없음' })
-		expect(v.say).toContain('처리 불가 12건')
+		expect(v.say).toContain('처리 불가 12건은 대기에서 뺐어요.')
 	})
 
 	it('the real snapshot tallies 손볼 것 1 · 지켜볼 것 2 · 볼 수 없음 1 · 문제 없음 1', () => {
@@ -179,8 +186,8 @@ describe('buildFlows', () => {
 			'gpt-translate-poller',
 			'lyrics_translation_work:chatgpt/lyrics-ko-v1',
 		])
-		expect(flows.map(f => f.title)).not.toContain('디스코그래피 열거')
-		expect(flows.map(f => f.title)).not.toContain('요청형 (사이트 버튼 → Mac 폴러)')
+		expect(flows.map(f => f.title)).not.toContain('아티스트 앨범 목록 모으기')
+		expect(flows.map(f => f.title)).not.toContain('사이트에서 요청한 작업')
 	})
 
 	it('shows a queue no flow names under 그 밖의 대기열 instead of hiding it', () => {
@@ -212,19 +219,19 @@ describe('2f detail helpers', () => {
 	})
 
 	it('flowSentence: no direction claimed when either side is unmeasured', () => {
-		expect(flowSentence(null, 285)).toContain('판단하지 않습니다')
-		expect(flowSentence(14, null)).toContain('판단하지 않습니다')
-		expect(flowSentence(0, 0)).toContain('없습니다')
-		expect(flowSentence(14, 19)).toContain('줄고 있습니다')
-		expect(flowSentence(19, 14)).toContain('늘고 있습니다')
-		expect(flowSentence(5, 5)).toBe('들어온 만큼 나갔습니다.')
+		expect(flowSentence(null, 285)).toContain('알 수 없어요')
+		expect(flowSentence(14, null)).toContain('알 수 없어요')
+		expect(flowSentence(0, 0)).toContain('들어오거나 나간 것이 없어요')
+		expect(flowSentence(14, 19)).toContain('줄고 있는 것으로 보여요')
+		expect(flowSentence(19, 14)).toContain('늘고 있는 것으로 보여요')
+		expect(flowSentence(5, 5)).toBe('들어온 만큼 나갔어요.')
 	})
 
 	it('reasonName: Korean for known codes, the code itself otherwise, and null is said aloud', () => {
-		expect(reasonName('album_not_in_catalog')).toBe('카탈로그에 없는 앨범')
+		expect(reasonName('album_not_in_catalog')).toBe('buckit에 없는 앨범')
 		expect(reasonName('brand_new_code')).toBe('brand_new_code')
-		expect(reasonName('unrecognized')).toContain('본문은 표시하지 않음')
-		expect(reasonName(null)).toBe('사유 기록 없음')
+		expect(reasonName('unrecognized')).toBe('분류되지 않은 이유')
+		expect(reasonName(null)).toBe('이유 기록 없음')
 	})
 })
 
@@ -239,7 +246,7 @@ describe('2d: AWS evidence', () => {
 	})
 
 	it('puts what needs attention first in the tally line and drops zeros', () => {
-		expect(tallyLine({ fresh: 18, stale: 1, failing: 2, unknown: 22 })).toBe('실패 보고 2 · 멈춤 1 · 최근 확인 18 · 증거 없음 22')
+		expect(tallyLine({ fresh: 18, stale: 1, failing: 2, unknown: 22 })).toBe('실패 보고 2 · 멈춤 1 · 최근 확인 18 · 신호 없음 22')
 		expect(tallyLine({ fresh: 18, stale: 0, failing: 0, unknown: 0 })).toBe('최근 확인 18')
 	})
 

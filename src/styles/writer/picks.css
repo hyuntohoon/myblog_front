@@ -1,5 +1,5 @@
 /* ============================================================
-   Writer — "추천 트랙" vertical chart (Direction C).
+   Writer — "추천 곡" vertical chart (Direction C).
    Collapsible header (chevron + count) over a list of ★/☆ toggle rows.
    ============================================================ */
 .wr-picks {
@@ -38,13 +38,6 @@
   white-space: nowrap;
 }
 .wr-picks-count b { color: var(--accent); font-weight: 600; }
-.wr-picks-hint {
-  font-size: var(--text-3xs);
-  letter-spacing: 0.04em;
-  color: var(--ink-faint);
-  transition: color 0.14s;
-}
-.wr-picks-head:hover .wr-picks-hint { color: var(--ink); }
 .wr-picks-empty {
   font-size: var(--text-xs);
   color: var(--ink-faint);

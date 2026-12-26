@@ -267,10 +267,10 @@ describe('memberAcceptsLabel', () => {
     expect(memberAcceptsLabel(bucket())).toBeNull()
   })
   it('an artist bucket names artist/album/track', () => {
-    expect(memberAcceptsLabel(bucket({ type: 'artist' }))).toBe('아티스트 · 앨범 · 트랙')
+    expect(memberAcceptsLabel(bucket({ type: 'artist' }))).toBe('아티스트, 앨범, 곡')
   })
   it('a playback bucket names track/album', () => {
-    expect(memberAcceptsLabel(playback)).toBe('트랙 · 앨범')
+    expect(memberAcceptsLabel(playback)).toBe('곡, 앨범')
   })
   it('a spotify-library bucket names album only', () => {
     expect(memberAcceptsLabel(bucket({ kind: SLIB_KIND }))).toBe('앨범')

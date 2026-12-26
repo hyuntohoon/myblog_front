@@ -5,7 +5,7 @@ import type { BoardAlbum, BoardBucket } from '@lib/buckets'
 import type { DragPayload } from '@lib/entityDrag'
 import { fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { POCKET_DESIGN_DEFAULTS } from '@lib/pocketBuckit/design'
+import { POCKET_DESIGN } from '@lib/pocketBuckit/design'
 import { toDndItem } from '@lib/entityDrag'
 import { openAlbum } from '@lib/entityEvents'
 import { PB_DND_START_EVENT } from '@lib/pocketBuckit/events'
@@ -57,7 +57,7 @@ const bucket = {
 
 function pocketValue(editMode: boolean, removeItem = vi.fn()): ReturnType<typeof usePocket> {
   return {
-    design: { ...POCKET_DESIGN_DEFAULTS, shell: 'f2' },
+    design: { ...POCKET_DESIGN, shell: 'f2' },
     leaves: [],
     open: true,
     setOpen: vi.fn(),
@@ -139,7 +139,7 @@ describe('pocketTray card viewer (front audit S1)', () => {
     mockUsePocket.mockReturnValue(pocketValue(true, removeItem))
     openCardView()
 
-    fireEvent.click(screen.getByRole('button', { name: 'Blue 버킷에서 제거' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Blue 버킷에서 빼기' }))
     expect(removeItem).toHaveBeenCalledWith('bucket-1', 'item-1', 'album-1', 'Blue')
     expect(openAlbum).not.toHaveBeenCalled()
   })

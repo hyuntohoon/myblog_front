@@ -388,7 +388,7 @@ describe('the natural end confirms with a bounded burst (case 4)', () => {
 
     await waitFor(() => expect(screen.getByText('B one')).toBeTruthy())
     expect(mocks.readLivePlayback).toHaveBeenCalledTimes(4)
-    expect(screen.queryByText('지금 재생 중인 곡이 없어요')).toBeNull()
+    expect(screen.queryByText('재생 중인 곡이 없어요')).toBeNull()
   })
 
   it('stops after its budget when playback genuinely stopped', async () => {
@@ -400,7 +400,7 @@ describe('the natural end confirms with a bounded burst (case 4)', () => {
     })
 
     expect(mocks.readLivePlayback).toHaveBeenCalledTimes(4)
-    expect(screen.getByText('지금 재생 중인 곡이 없어요')).toBeTruthy()
+    expect(screen.getByText('재생 중인 곡이 없어요')).toBeTruthy()
   })
 
   it('settles on a same-song restart near zero (repeat-one) without spending the budget', async () => {
@@ -459,7 +459,7 @@ describe('the natural end confirms with a bounded burst (case 4)', () => {
     mocks.sessionTrack.id = null
     setSession({ external: null, currentItemId: null, playing: false })
 
-    await waitFor(() => expect(screen.getByText('지금 재생 중인 곡이 없어요')).toBeTruthy())
+    await waitFor(() => expect(screen.getByText('재생 중인 곡이 없어요')).toBeTruthy())
   })
 })
 

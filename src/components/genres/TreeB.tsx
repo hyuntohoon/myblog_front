@@ -70,7 +70,7 @@ function Col2Row({ doc, node, parentId, active, onPick }: { doc: GmDoc, node: Gm
 			<span className="gm-b-childmark" aria-hidden="true">└</span>
 			<span className="gm-b-rowmain">
 				<span className="gm-b-label child">{node.label}</span>
-				{others.length ? <span className="gm-b-shared mono" title={`또한 ${others.map(o => o.label).join(', ')} 하위`}>{`⇄ ${others.map(o => o.label).join('·')}`}</span> : null}
+				{others.length ? <span className="gm-b-shared mono" title={`${others.map(o => o.label).join(', ')}에도 속함`}>{`⇄ ${others.map(o => o.label).join('·')}`}</span> : null}
 			</span>
 			<span className="gm-b-rowend">
 				<span className="mono gm-b-count">{gmCount(node.count)}</span>
@@ -95,7 +95,7 @@ function Detail({ doc, node, parent, total, onNavigate }: { doc: GmDoc, node: Gm
 							<span className="gm-b-crumb-sep">/</span>
 						</>
 					) :
-					<span>Genre Map</span>}
+					<span>장르</span>}
 				<span className="cur">{node.label}</span>
 				<span className="gm-b-crumb-tier">{node.tier === 0 ? '최상위' : '하위'}</span>
 			</div>
@@ -112,7 +112,7 @@ function Detail({ doc, node, parent, total, onNavigate }: { doc: GmDoc, node: Gm
 					<span>
 						<strong>{gmShareLabel(pct)}</strong>
 						{' '}
-						<span className="mono">{parent ? `of ${parent.label}` : '전체'}</span>
+						<span className="mono">{parent ? `${parent.label} 하위` : '전체'}</span>
 					</span>
 				</div>
 				<div className="gm-b-detailmeter"><ShareBar pct={pct} max={100} accent /></div>
@@ -174,11 +174,7 @@ export default function TreeB({ doc, selId, onSelect, onNavigate }: { doc: GmDoc
 		<div className="gm-b-wrap">
 			<div className="gm-b-cols">
 				<div className="gm-b-col gm-b-col1" style={{ flex: `0 0 ${col1W}px` }}>
-					<div className="gm-b-colhead mono">
-						장르 · Genre
-						{' '}
-						<span className="gm-b-colhead-sub">포함 관계</span>
-					</div>
+					<div className="gm-b-colhead mono">장르</div>
 					<div className="gm-b-collist">
 						{tops.map((g, i) => (
 							<Col1Row key={g.id} doc={doc} node={g} idx={i} total={total} maxPct={maxPct} active={g.id === topActive} onPick={pickParent} />
@@ -202,8 +198,6 @@ export default function TreeB({ doc, selId, onSelect, onNavigate }: { doc: GmDoc
 								null
 						})}
 						<span className="gm-b-crumbcur">{parent?.label}</span>
-						{' '}
-						<span className="gm-b-colhead-sub">하위 장르</span>
 					</div>
 					<div className="gm-b-collist">
 						{kids.length ?
@@ -213,14 +207,7 @@ export default function TreeB({ doc, selId, onSelect, onNavigate }: { doc: GmDoc
 							(
 								<div className="gm-b-empty">
 									<div className="gm-b-empty-mark">┐</div>
-									<p>
-										아직
-										{' '}
-										<strong>{parent?.label}</strong>
-										{' '}
-										아래에 하위 장르가 없습니다.
-									</p>
-									<span className="mono">출시 시 큐레이션 예정</span>
+									<p>하위 장르가 없어요.</p>
 								</div>
 							)}
 					</div>

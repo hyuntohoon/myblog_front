@@ -43,14 +43,6 @@
   gap: 12px;
 }
 
-.ws-kicker {
-  margin: 0 0 4px;
-  font-size: var(--text-xs);
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--color-accent);
-}
-
 .ws-title {
   margin: 0;
   font-size: 21px;

@@ -151,7 +151,7 @@ function StandardModal({ album, mode, published, onClose, onOpenLyrics }: { albu
         if (outcome.play.reason === 'no-capability')
           rememberSpotifyTransportProbe('no-capability')
         if (outcome.play.reason === 'token' && outcome.play.status === 'disconnected') {
-          showPlayNotice('Spotify를 연동하면 이 곡을 재생할 수 있어요.', runUndo)
+          showPlayNotice('설정에서 Spotify를 연결하면 재생할 수 있어요.', runUndo)
           return
         }
       }
@@ -415,7 +415,7 @@ function MemoBody({ value, onChange, autoFocus, minHeight }: { value: string, on
 	className="memo-area"
 	value={value}
 	onChange={e => onChange(e.target.value)}
-	placeholder="떠오른 대로 던져둬."
+	placeholder="메모"
 	aria-label="메모"
 	spellCheck={false}
 	style={{ minHeight }}
@@ -428,10 +428,7 @@ function GrowToggle({ on, onToggle }: { on: boolean, onToggle: () => void }) {
   return (
     <button type="button" role="switch" aria-checked={on} onClick={onToggle} className={`memo-grow${on ? ' on' : ''}`}>
       <span className="memo-grow-ico" aria-hidden><CrescentMoon size={17} filled={on} /></span>
-      <span style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 1, minWidth: 0 }}>
-        <span className="memo-grow-label">오늘 밤 키우기</span>
-        <span className="memo-grow-sub">{on ? '오늘 밤, 초고로 키울게요' : '자는 동안 초고로'}</span>
-      </span>
+      <span className="memo-grow-label">밤사이 초고 쓰기</span>
       <span className="memo-grow-track" aria-hidden><span className="memo-grow-knob" /></span>
     </button>
   )
@@ -443,7 +440,7 @@ function GrowEmptyHint({ show }: { show: boolean }) {
     return null
   return (
     <div className="serif italic" style={{ fontSize: 13, color: 'var(--color-faded)', lineHeight: 1.5, padding: '9px 0 2px', animation: 'memo-rise .3s both' }}>
-      아직 키울 게 없어요. 한 줄만 던져두면 돼요.
+      메모를 한 줄 적어 주세요.
     </div>
   )
 }
@@ -529,7 +526,6 @@ export function MemoAlbumCardAdapter({ album, data, onOpenLyrics, onAddTrack, be
             year: null,
           }}
 	layout="grid"
-	eyebrow={<span className="kicker">앨범</span>}
 	secondaryLine={(
             <span className="memo-album-card__context">
               {meta.length > 0 && <span className="memo-album-card__meta mono">{meta.join(' · ')}</span>}
@@ -548,7 +544,7 @@ export function MemoAlbumCardAdapter({ album, data, onOpenLyrics, onAddTrack, be
       {data && data.tracks.length > 0 && (
         <>
           <div style={{ margin: '16px 0 9px', borderTop: '1px solid var(--color-border-soft)' }} />
-          <div className="meta" style={{ letterSpacing: '.12em' }}>{`트랙리스트 · ${data.tracks.length}곡`}</div>
+          <div className="meta" style={{ letterSpacing: '.12em' }}>{`수록곡 · ${data.tracks.length}곡`}</div>
           <div className="memo-tracks">
             {data.tracks.map((track, i) => {
               const len = track.duration_sec != null ? fmtTime(track.duration_sec) : ''
@@ -632,7 +628,7 @@ function MemoRatingBlock({ albumId }: { albumId: string | undefined }) {
 			notifyAlbumStateChanged({ albumId, reviewCandidate: res?.review_candidate ?? false, rating: res?.rating ?? null })
 		}
 		catch (e) {
-			setErr(e instanceof RatingRateLimitError ? '오늘 남길 수 있는 평가 수를 초과했습니다.' : '저장하지 못했습니다.')
+			setErr(e instanceof RatingRateLimitError ? '오늘은 더 평가할 수 없어요.' : '저장하지 못했어요.')
 		}
 		finally {
 			setSaving(false)
@@ -678,7 +674,7 @@ function MemoRatingBlock({ albumId }: { albumId: string | undefined }) {
 				    typical touch-target guidance; sized up for this modal's real touch use. */}
 				<HalfStarInput value={state.rating ?? 0} onChange={onStar} size={38} />
 				<span className="mono" style={{ fontSize: 'var(--text-xs)', color: 'var(--color-subtle)' }}>
-					{state.rating != null ? state.rating.toFixed(1) : '평가하기'}
+					{state.rating != null ? state.rating.toFixed(1) : '평가 남기기'}
 				</span>
 				{saving && <span className="mono" style={{ fontSize: 'var(--text-xs)', color: 'var(--color-faded)' }}>저장 중</span>}
 				{undo && !saving && (
@@ -888,7 +884,7 @@ function MemoWindow({ album, isOwner, onClose, onMemoSaved, published }: { album
         </button>
 
         <div className="memo-lg-bar" {...moveHandlers}>
-          <span className="kicker">버킷 · 앨범 메모</span>
+          <span className="kicker">메모</span>
         </div>
 
         <div className="memo-lg-grid">
@@ -910,13 +906,11 @@ function MemoWindow({ album, isOwner, onClose, onMemoSaved, published }: { album
 
           {/* right — the memo (쓰레기통) */}
           <section className="memo-main">
-            <div className="memo-main-head">
-              <span className="kicker">버킷 · 메모</span>
-              <span className="memo-main-sub serif italic">떠오른 대로 던져두는 곳</span>
-              {album.albumId && isOwner && (
-                <button type="button" className="memo-context-open mono" onClick={openResearch}>리서치 노트 열기</button>
-              )}
-            </div>
+            {album.albumId && isOwner && (
+              <div className="memo-main-head">
+                <button type="button" className="memo-context-open mono" onClick={openResearch}>조사 노트</button>
+              </div>
+            )}
             <MemoBody value={text} onChange={onText} autoFocus minHeight={180} />
             <GrowEmptyHint show={grow && empty} />
             <div className="memo-modal-foot">
@@ -930,7 +924,7 @@ function MemoWindow({ album, isOwner, onClose, onMemoSaved, published }: { album
                 itself stays theirs; only the editor hand-off is gated. */}
             {isOwner && (
               <div className="memo-write-link">
-                <a href={`/write?album=${album.albumId}`}>전체 에디터에서 작성 →</a>
+                <a href={`/write?album=${album.albumId}`}>평론 쓰기 →</a>
               </div>
             )}
           </section>
@@ -943,7 +937,7 @@ function MemoWindow({ album, isOwner, onClose, onMemoSaved, published }: { album
             floating panel is being dragged. */}
         {dockCapable && (
           <div className={`lys-dock-slot${slotReserved ? '' : ' is-collapsed'}`} aria-hidden="true">
-            <div className={`lys-dock-hint${dock.dragging && !dock.docked ? ' is-shown' : ''}${dock.expect ? ' is-expect' : ''}`}>여기에 도킹</div>
+            <div className={`lys-dock-hint${dock.dragging && !dock.docked ? ' is-shown' : ''}${dock.expect ? ' is-expect' : ''}`}>여기에 붙이기</div>
           </div>
         )}
 		{!mobile && surfaceMounted && SURFACE_RESIZE_EDGES.map(edge => (
@@ -994,26 +988,22 @@ function MinimalBody({ album }: { album: DetailTarget }) {
   return (
     <div className="album-modal__detail">
       <div className="album-modal__plate album-modal__plate--identity-only">
-        <Header cover={album.cover} title={album.track || album.album} artist={album.artist} meta={[]} kicker={album.track ? '트랙' : '앨범'} modalPlate />
+        <Header cover={album.cover} title={album.track || album.album} artist={album.artist} meta={[]} kicker={album.track ? '곡' : undefined} modalPlate />
       </div>
       <div className="album-modal__body">
        <div className="album-modal__minimal-meta">
         {album.rating != null ?
           <Stars score={album.rating} size={18} /> :
-          <span className="unrated">미평가</span>}
-        <div className="sans" style={{ fontSize: 13.5, color: 'var(--color-subtle)', marginTop: 10, lineHeight: 1.7 }}>
-          {hasMeta ?
-            (
-              <>
-                {album.track && `수록: ${album.album}`}
-                {album.track && (album.genre || album.year) && ' · '}
-                {album.genre && <GenreLink label={album.genre} />}
-                {album.genre && album.year && ' · '}
-                {album.year && `${album.year}년`}
-              </>
-            ) :
-            '추가 정보 없음'}
-        </div>
+          <span className="unrated">평가 전</span>}
+        {hasMeta && (
+          <div className="sans" style={{ fontSize: 13.5, color: 'var(--color-subtle)', marginTop: 10, lineHeight: 1.7 }}>
+            {album.track && `수록: ${album.album}`}
+            {album.track && (album.genre || album.year) && ' · '}
+            {album.genre && <GenreLink label={album.genre} />}
+            {album.genre && album.year && ' · '}
+            {album.year && `${album.year}년`}
+          </div>
+        )}
        </div>
       </div>
     </div>

@@ -65,22 +65,6 @@
 	opacity: 0.5;
 }
 
-/* ── 올해의 앨범 placeholder ─────────────────────────── */
-.canon-aoty {
-	display: flex;
-	align-items: stretch;
-	border: 1px dashed var(--color-border);
-	border-radius: var(--radius-md);
-	overflow: hidden;
-	background: repeating-linear-gradient(135deg, transparent 0 13px, color-mix(in srgb, var(--color-text) 3.5%, transparent) 13px 14px);
-}
-
-.canon-aoty-stripe {
-	width: 5px;
-	flex: 0 0 auto;
-	background: repeating-linear-gradient(var(--color-border) 0 7px, transparent 7px 14px);
-}
-
 @media (max-width: 767px) {
 	.canon-grid {
 		grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));

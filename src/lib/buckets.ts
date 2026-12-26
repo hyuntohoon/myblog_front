@@ -159,7 +159,7 @@ export interface BoardBucket {
 // payload resolves (a payload-less playback row, a caption-less review/snapshot
 // row) — so the tile stays labeled instead of '제목 미상'. album/track/playback use
 // their brief; review/snapshot prefer the auto-caption stashed in `note` at add time.
-const TYPE_TITLE: Record<string, string> = { review: '평론', playback: '재생 큐', snapshot: '스냅샷' }
+const TYPE_TITLE: Record<string, string> = { review: '평론', playback: '대기열', snapshot: '통계' }
 
 function mapItem(it: ApiItem): BoardAlbum {
   const a = it.album
@@ -195,7 +195,7 @@ function mapItem(it: ApiItem): BoardAlbum {
     // FEAT-pocket-buckit Step 6: a track/playback member renders from its TrackBrief
     // (title + artist_names) so it never falls back to '제목 미상'. An artist member
     // (FEAT-my-buckit-artist) renders its ArtistBrief name. review/snapshot render
-    // their note caption, falling back to the typed placeholder ('평론'/'스냅샷').
+    // their note caption, falling back to the typed placeholder ('평론'/'통계').
     title: isArtist ? (ar?.name ?? '아티스트') : isTrack ? (tr?.title ?? '제목 미상') : (a?.title ?? noteTitle ?? TYPE_TITLE[itemType] ?? '제목 미상'),
     // An artist tile has no secondary line (the name is the title); a track shows
     // its artists; an album shows its artists.

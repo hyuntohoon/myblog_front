@@ -74,7 +74,7 @@ onRetry,
 
 			{loadFailed && !isPending && (
 				<>
-					<div className="art-pending">데이터 로드 실패</div>
+					<div className="art-pending">불러오지 못했어요.</div>
 					<button type="button" className="art-retry" onClick={onRetry}>다시 시도</button>
 				</>
 			)}
@@ -88,7 +88,6 @@ onRetry,
 								<span className="cover-fallback">{hero.name[0] || '?'}</span>}
 						</div>
 						<div className="art-hero-info">
-							<div className="art-hero-type">아티스트</div>
 							<div className="art-hero-name">{hero.name}</div>
 							<div className="art-hero-meta">
 								{(hero.genres || []).join(' · ') || '미분류'}
@@ -106,14 +105,14 @@ onRetry,
 								className="art-review-self"
 								onClick={() => onPickArtist(hero)}
 							>
-								이 아티스트를 리뷰 →
+								이 아티스트로 쓰기
 							</button>
 						</div>
 					</div>
 
 					{topTracks.length > 0 && (
 						<div className="art-section">
-							<div className="art-section-h">인기 트랙</div>
+							<div className="art-section-h">인기 곡</div>
 							<ol className="art-tracks">
 								{topTracks.map((tk, i) => (
 									<li key={tk.id} style={{ display: 'contents' }}>
@@ -133,7 +132,7 @@ onRetry,
 												<div className="art-track-album">{tk.album_title || ''}</div>
 											</div>
 											<span className="art-track-dur">{durationFormat(tk.duration_sec) || ''}</span>
-											<span className="art-track-pick">선택 +</span>
+											<span className="art-track-pick">선택</span>
 										</button>
 									</li>
 								))}
@@ -143,7 +142,7 @@ onRetry,
 
 					{albums.length > 0 && (
 						<div className="art-section">
-							<div className="art-section-h">디스코그래피</div>
+							<div className="art-section-h">앨범</div>
 							<div className="art-albums">
 								{albums.map(al => (
 									<button
@@ -156,7 +155,7 @@ onRetry,
 											{al.cover_url ?
 												<img src={al.cover_url} alt={al.title} /> :
 												<span className="cover-fallback">{al.title[0] || '?'}</span>}
-											<span className="art-album-pick">선택 +</span>
+											<span className="art-album-pick">선택</span>
 										</div>
 										<div className="art-album-name">{al.title}</div>
 										<div className="art-album-meta">

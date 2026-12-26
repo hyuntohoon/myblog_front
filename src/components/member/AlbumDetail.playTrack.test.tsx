@@ -45,13 +45,13 @@ describe('albumDetail StandardModal play-track wiring', () => {
 	})
 
 	it('calls replaceQueueAndPlay with the clicked track and shows the returned toast', async () => {
-		replaceQueueAndPlay.mockResolvedValue({ ok: true, message: '재생 대기열을 이 곡으로 바꿨어요', undo: null, play: null })
+		replaceQueueAndPlay.mockResolvedValue({ ok: true, message: '대기열을 이 곡으로 바꿨어요', undo: null, play: null })
 		render(<AlbumDetail album={{ album: 'Kind of Blue', albumId: 'album-1' }} reviews={[]} onClose={() => {}} />)
 
 		const buttons = await screen.findAllByRole('button', { name: /재생/ })
 		fireEvent.click(buttons[0])
 
 		expect(replaceQueueAndPlay).toHaveBeenCalledWith({ kind: 'track', trackId: 'track-db-1', title: 'So What' })
-		expect(await screen.findByText('재생 대기열을 이 곡으로 바꿨어요')).toBeInTheDocument()
+		expect(await screen.findByText('대기열을 이 곡으로 바꿨어요')).toBeInTheDocument()
 	})
 })

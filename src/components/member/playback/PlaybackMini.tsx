@@ -40,10 +40,10 @@ export function PlaybackMini({
             <i />
             <i />
           </span>
-          재생 대기열
+          대기열
         </span>
         <span className="pbp-mini-actions" onPointerDown={event => event.stopPropagation()}>
-          <button type="button" onClick={onExpand} aria-label="확장 플레이어 열기">확장 ↗</button>
+          <button type="button" onClick={onExpand} aria-label="크게 보기">크게 보기</button>
           <button type="button" onClick={onClose} aria-label="닫기">✕</button>
         </span>
       </div>
@@ -53,7 +53,7 @@ export function PlaybackMini({
       <PlaybackEntries current={model.current} state={model.state} {...entries} />
       <PlaybackNotices state={model.state} queue={model.queue} />
       <PlaybackQueue model={model} limit={3} />
-      {more > 0 && <div className="pbp-mini-more">{`다음 ${more}곡 더`}</div>}
+      {more > 0 && <div className="pbp-mini-more">{`${more}곡 더`}</div>}
     </>
   )
 }

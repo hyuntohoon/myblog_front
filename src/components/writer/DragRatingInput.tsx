@@ -92,7 +92,7 @@ export default function DragRatingInput({ value, onChange, max = 5, size = 26 }:
 	aria-valuemin={0}
 	aria-valuemax={max}
 	aria-valuenow={displayValue}
-	aria-label={`평점 ${displayValue.toFixed(2)} / ${max}`}
+	aria-label={`별점 ${displayValue.toFixed(2)} / ${max}`}
 	onPointerDown={onPointerDown}
 	onKeyDown={onKeyDown}
       >
