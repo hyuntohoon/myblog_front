@@ -157,7 +157,7 @@ describe('the snapshot', () => {
 		const gpt = container.querySelector('[data-job="gpt-translate-poller"]')!
 		expect(gpt.querySelector('.auto-declared')).toHaveTextContent('인벤토리가동')
 		expect(gpt.querySelector('.auto-live')).toHaveTextContent('증거 없음')
-		fireEvent.click(within(gpt as HTMLElement).getByRole('button', { name: 'GPT lyrics translation' }))
+		fireEvent.click(within(gpt as HTMLElement).getByRole('button', { name: 'Lyrics translation (local worker)' }))
 		expect(container.querySelector('[data-detail]')!.getAttribute('data-detail')).toBe('lyrics_translation_work:chatgpt/lyrics-ko-v1')
 	})
 
@@ -166,7 +166,7 @@ describe('the snapshot', () => {
 		render(<AutomationBoard />)
 		await screen.findByText(/^대기열 5개/)
 		const headings = screen.getAllByRole('heading', { level: 3 }).filter(h => h.classList.contains('auto-h3')).map(h => h.textContent)
-		expect(headings).toEqual(['AWS2', '오너 Mac1', 'GitHub1'])
+		expect(headings).toEqual(['AWS2', '오너 Windows PC1', 'GitHub1'])
 	})
 
 	it('says AWS is not wired yet', async () => {
@@ -178,7 +178,7 @@ describe('the snapshot', () => {
 	it('explains an empty heartbeat table instead of rendering nothing', async () => {
 		serve({ kind: 'ok', snapshot: realSnapshot() })
 		render(<AutomationBoard />)
-		expect(await screen.findByText(/아직 하트비트를 기록한 로컬 에이전트가 없습니다/)).toBeTruthy()
+		expect(await screen.findByText(/아직 하트비트를 기록한 로컬 에이전트가 없습니다\. 그래서 오너 Mac과 Windows PC의 작업은/)).toBeTruthy()
 	})
 })
 
