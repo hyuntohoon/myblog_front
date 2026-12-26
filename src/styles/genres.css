@@ -679,7 +679,7 @@
 .gm-peek-scrim {
 	position: fixed;
 	inset: 0;
-	z-index: 200;
+	z-index: var(--z-overlay); /* the album window and the bucket sheet open over it */
 	display: flex;
 	align-items: center;
 	justify-content: center;
