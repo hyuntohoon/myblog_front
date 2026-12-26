@@ -2903,6 +2903,17 @@ describe('a press made during a press is remembered, not swallowed (E2, E3)', ()
       await drag({ ok: true }, { ok: false, reason: 'no-active-device' })
       expect(volume()).toBe(50)
     })
+
+    it('goes back when both values fail and the read between them is out of date', async () => {
+      const failure = { ok: false, reason: 'transient' }
+      const dragging = drag(failure, failure)
+      await vi.advanceTimersByTimeAsync(0)
+      mocks.readLivePlayback.mockImplementation(() => new Promise(resolve =>
+        window.setTimeout(() => resolve({ ...liveTrack('track-x'), readAtMs: performance.now(), volumePercent: 60 }), PLAYBACK_LAG_MS * 2)))
+      await dragging
+      await vi.advanceTimersByTimeAsync(PLAYBACK_LAG_MS * 3)
+      expect(volume()).toBe(60)
+    })
   })
 
   it('coalesces per command family, so a drag cannot swallow a shuffle toggle', async () => {

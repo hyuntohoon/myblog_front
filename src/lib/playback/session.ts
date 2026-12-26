@@ -1788,6 +1788,9 @@ async function runMode(cmd: PlaybackModeCommand): Promise<PlaybackModeOutcome> {
     patch({ noActiveDevice: true, notice: noticeForCommand({ ok: false, reason: 'no-active-device' }) })
   }
   else {
+    // Back to the last known value first: after a drag two failures can share one
+    // read, which the second makes stale, and nothing else would correct the thumb.
+    authoritativePatch(rollbackFor(cmd, before))
     // The old card reconciled transient/token failures with its ordinary one-shot.
     void syncFromLive()
   }
