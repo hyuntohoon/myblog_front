@@ -16,7 +16,6 @@ import { GlobalPlaybackBar } from '../playback/GlobalPlaybackBar'
 import { PlaybackPanel } from '../playback/PlaybackPanel'
 import { openPlaybackLyrics, reopenPlaybackLyrics } from '../playback/playbackEntryActions'
 import { PocketBuckitProvider, usePocket } from './PocketBuckitProvider'
-import { PocketDesignSettings } from './PocketDesignSettings'
 import { PocketTray } from './PocketTray'
 import './pocket.css'
 // LyricsViewer's own .lyv-* CSS — self-supplied here (not via member.css,
@@ -26,7 +25,6 @@ import '@styles/lyricsViewer.css'
 
 function PocketBuckitInner() {
   const { open, setOpen } = usePocket()
-  const [settings, setSettings] = useState(false)
   const [playbackPanelOpen, setPlaybackPanelOpen] = useState(false)
   // ARCH-global-playback-experience Step 2 — the live lyrics host, relocated
   // here from SelfDashboard (dashboard-scoped) so 가사 opens from any route.
@@ -92,40 +90,6 @@ function PocketBuckitInner() {
 	onOpenLyrics={openPlaybackLyrics}
         />
       )}
-      {/* Front UI/UX audit #13 — design settings belong to the open tray. While
-          closed, the gear stacked over the Pocket pill doubled the bottom-right
-          footprint that covers cards on mobile, and its fixed offset ignored
-          --pb-scale, so it clipped the scaled pill on desktop. */}
-      {open && (
-      <button
-	type="button"
-	aria-label="Pocket 디자인 설정"
-	title="Pocket 디자인 설정"
-	onClick={() => setSettings(true)}
-	style={{
-          position: 'fixed',
-          right: 22,
-          bottom: 'calc(var(--global-player-h, 0px) + 152px)',
-          zIndex: 72,
-          width: 34,
-          height: 34,
-          borderRadius: 34,
-          display: 'grid',
-          placeItems: 'center',
-          background: 'var(--color-bg)',
-          color: 'var(--color-subtle)',
-          border: '1px solid var(--color-border)',
-          boxShadow: '0 4px 14px rgba(26,26,26,.16)',
-          cursor: 'pointer',
-        }}
-      >
-        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
-          <circle cx="12" cy="12" r="3.2" />
-          <path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.2 5.2l2.1 2.1M16.7 16.7l2.1 2.1M18.8 5.2l-2.1 2.1M7.3 16.7l-2.1 2.1" />
-        </svg>
-      </button>
-      )}
-      {settings && <PocketDesignSettings onClose={() => setSettings(false)} />}
       {liveLyrics && (
         <LyricsViewer
 	key={liveLyrics.trackId}

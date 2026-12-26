@@ -91,7 +91,7 @@ function SpotifyCapabilityGuide({ conn }: { conn: Integration | null }) {
 	return (
 		<IntegrationGuide
 			standing={standingLine({ connected, generation, probe })}
-			// Step 7: the same shared matrix the integrations tab renders — this list
+			// Step 7: the shared matrix /help/player renders too — this list
 			// used to be a second hand-rolled copy that had already drifted ('스냅샷'
 			// here vs '최근 재생 스냅샷' there for the same capability).
 			features={capabilityRows({ connected, generation, probe })}

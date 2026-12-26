@@ -33,7 +33,6 @@ import { LyricsViewer } from './lyrics/LyricsViewer'
 import { OverviewDash } from './OverviewDash'
 import { reopenPlaybackLyrics } from './playback/playbackEntryActions'
 import { ReviewsTab } from './ReviewsTab'
-import { SpotifyIntegrationTab } from './SpotifyIntegrationTab'
 import { StatsTab } from './StatsTab'
 import '@styles/member.css'
 import '@styles/research.css'
@@ -72,8 +71,8 @@ function toMemberReview(r: PublicMemberReview): MemberReview {
 }
 
 /**
- * `tab` is the active dashboard tab id (overview|reviews|bucket|stats|
- * integration) or null while a non-dashboard view (the public 평가 list) is
+ * `tab` is the active dashboard tab id (overview|reviews|bucket|stats)
+ * or null while a non-dashboard view (the public 평가 list) is
  * showing — panels stay mounted but hidden to preserve keep-alive
  * behavior. `handle` is the page handle MemberProfile already proved equal to
  * the authed getMe().handle; `publicReviews` is the member's public feed it
@@ -214,7 +213,6 @@ export default function SelfDashboard({ handle, publicReviews, tab, onSelectTab 
 		...(isOwner ? [{ id: 'reviews', node: <ReviewsTab reviews={reviews} onOpen={openDetail} /> }] : []),
 		{ id: 'bucket', node: <BucketBoard isOwner={isOwner} onOpen={openDetail} reviews={reviews} active={tab === 'bucket'} /> },
 		{ id: 'stats', node: <StatsTab isOwner={isOwner} onOpen={openDetail} onOpenLyrics={openStaticLyrics} /> },
-		{ id: 'integration', node: <SpotifyIntegrationTab /> },
 	]
 
 	return (

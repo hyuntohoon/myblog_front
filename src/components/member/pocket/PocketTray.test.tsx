@@ -1,7 +1,7 @@
 import type { PocketLeaf } from '@lib/pocketBuckit/leaf'
 import { render, screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { POCKET_DESIGN_DEFAULTS } from '@lib/pocketBuckit/design'
+import { POCKET_DESIGN } from '@lib/pocketBuckit/design'
 import { PocketTray } from './PocketTray'
 import { usePocket } from './PocketBuckitProvider'
 
@@ -36,7 +36,7 @@ function leaf(index: number): PocketLeaf {
 
 function pocketValue(shell: 'f2' | 'f6' = 'f2'): ReturnType<typeof usePocket> {
   return {
-    design: { ...POCKET_DESIGN_DEFAULTS, shell },
+    design: { ...POCKET_DESIGN, shell },
     leaves: Array.from({ length: 7 }, (_, index) => leaf(index + 1)),
     open: true,
     setOpen: vi.fn(),

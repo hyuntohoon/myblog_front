@@ -56,7 +56,6 @@ const DASH_TABS = [
 	{ id: 'reviews', label: '평론', ownerOnly: true },
 	{ id: 'bucket', label: 'My Buckit' },
 	{ id: 'stats', label: '분석 버킷' },
-	{ id: 'integration', label: '연동' },
 ] as const
 const RATINGS_TAB = 'ratings'
 // A tab-row edge within this many px of the end counts as "at the edge" (no fade).

@@ -154,7 +154,7 @@ export function PlaybackLikeControl({ state, onToggle, size }: { state: LikedSta
   const style: CSSProperties = { width: size, height: size, border: 'none', background: 'none', display: 'grid', placeItems: 'center', flex: '0 0 auto', padding: 0, color: liked ? 'var(--color-accent)' : 'var(--color-text)', fontSize: Math.round(size * 0.62), lineHeight: 1, textDecoration: 'none', opacity: state === 'loading' || state === 'unknown' ? 0.38 : 1 }
   if (state === 'scope-missing') {
     return (
-      <a href="/members/?me&tab=integration" aria-label="좋아요 권한 재동의하기" title="좋아요 기능을 쓰려면 재동의가 필요해요" style={{ ...style, cursor: 'pointer', color: 'var(--color-faded)' }}>
+      <a href="/settings/" aria-label="좋아요 권한 재동의하기" title="좋아요 기능을 쓰려면 재동의가 필요해요" style={{ ...style, cursor: 'pointer', color: 'var(--color-faded)' }}>
         ♡
       </a>
     )

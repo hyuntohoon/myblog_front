@@ -101,7 +101,7 @@ describe('playbackLikeControl', () => {
   it('turns missing library scope into the Integration re-consent path', () => {
     render(<PlaybackLikeControl state="scope-missing" onToggle={vi.fn()} size={27} />)
 
-    expect(screen.getByRole('link', { name: '좋아요 권한 재동의하기' })).toHaveAttribute('href', '/members/?me&tab=integration')
+    expect(screen.getByRole('link', { name: '좋아요 권한 재동의하기' })).toHaveAttribute('href', '/settings/')
     expect(screen.queryByRole('button')).not.toBeInTheDocument()
   })
 })
