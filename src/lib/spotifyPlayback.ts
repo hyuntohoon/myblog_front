@@ -490,11 +490,11 @@ async function resolveProviderUri(target: PlaybackTarget): Promise<string> {
 }
 
 const STATUS_MESSAGE: Record<Exclude<StreamingStatus, 'ready'>, string> = {
-  dormant: 'Spotify Premium 재생이 아직 연결되지 않았어요. 소유자가 스트리밍을 설정하면 켜집니다.',
-  disconnected: 'Spotify를 연동하면 재생할 수 있어요. 설정에서 연결해 주세요.',
-  unauthorized: '로그인 후 Spotify Premium이 연결되면 재생할 수 있어요.',
-  unsupported: 'Spotify Premium 계정이 필요해요. (미리듣기는 추후 지원)',
-  error: '재생 토큰을 가져오지 못했어요. 잠시 후 다시 시도해 주세요.',
+  dormant: '지금은 여기서 재생할 수 없어요.',
+  disconnected: '설정에서 Spotify를 연결하면 재생할 수 있어요.',
+  unauthorized: '로그인하고 Spotify Premium을 연결하면 재생할 수 있어요.',
+  unsupported: 'Spotify Premium이 필요해요.',
+  error: '재생하지 못했어요. 잠시 후 다시 시도해 주세요.',
 }
 
 function messageFor(status: Exclude<StreamingStatus, 'ready'>): string {
@@ -510,8 +510,8 @@ function messageFor(status: Exclude<StreamingStatus, 'ready'>): string {
  */
 function inPageFailureMessage(reason: string): string {
   if (reason === 'auth_error')
-    return 'Spotify가 이 브라우저의 재생 인증을 거절했어요. 다시 눌러도 안 되면 설정에서 Spotify를 다시 연결해 주세요.'
-  return '이 브라우저에서 Spotify 재생기를 시작하지 못했어요. Spotify 앱에서 재생을 시작한 뒤 다시 눌러 주세요.'
+    return '이 브라우저에서 재생하지 못했어요. 계속 안 되면 설정에서 Spotify를 다시 연결해 주세요.'
+  return '이 브라우저에서 재생하지 못했어요. Spotify 앱에서 재생을 시작한 뒤 다시 눌러 주세요.'
 }
 
 // ── the play ladder (member-player Step 5) ───────────────────────────────────
@@ -821,7 +821,7 @@ export async function play(intent: PlayIntent, opts: PlayOptions = {}): Promise<
       break
     }
     if (res.status === 403)
-      return { ok: false, reason: 'no-capability', message: '이 컨트롤은 Spotify Premium 계정에서 사용할 수 있어요.' }
+      return { ok: false, reason: 'no-capability', message: 'Spotify Premium이 필요해요.' }
     return { ok: false, reason: 'transient', message: messageFor('error') }
   }
   if (!sawNoDevice)
@@ -1116,7 +1116,7 @@ export async function queueTrack(target: { trackId: string, title?: string }): P
     uri = await resolveProviderUri({ kind: 'track', trackId: target.trackId })
   }
   catch {
-    return { ok: false, reason: 'unresolvable', message: '이 트랙은 Spotify에서 재생할 수 없어요.' }
+    return { ok: false, reason: 'unresolvable', message: '이 곡은 Spotify에서 재생할 수 없어요.' }
   }
 
   for (let attempt = 0; attempt < 2; attempt++) {
@@ -1140,9 +1140,9 @@ export async function queueTrack(target: { trackId: string, title?: string }): P
       continue
     }
     if (res.status === 404)
-      return { ok: false, reason: 'no-active-device', message: '재생 중일 때만 대기열에 넣을 수 있어요. 먼저 재생을 시작해 주세요.' }
+      return { ok: false, reason: 'no-active-device', message: '먼저 재생을 시작해야 대기열에 담을 수 있어요.' }
     if (res.status === 403)
-      return { ok: false, reason: 'no-capability', message: '대기열은 Spotify Premium 계정에서 사용할 수 있어요.' }
+      return { ok: false, reason: 'no-capability', message: '대기열은 Spotify Premium이 필요해요.' }
     return { ok: false, reason: 'transient', message: messageFor('error') }
   }
   return { ok: false, reason: 'transient', message: messageFor('error') }

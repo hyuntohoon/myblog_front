@@ -132,10 +132,10 @@ export default function GenrePicker({ value, onToggle }: Props) {
 
   return (
     <div className="set-block">
-      <label className="set-l">서브장르</label>
+      <label className="set-l">장르</label>
 
       {pills.length > 0 && (
-        <div className="gp-pills" role="group" aria-label="선택한 서브장르">
+        <div className="gp-pills" role="group" aria-label="선택한 장르">
           {pills.map(p => (
             <span key={p.id} className="gp-pill">
               {p.label}
@@ -148,19 +148,19 @@ export default function GenrePicker({ value, onToggle }: Props) {
       <input
 	type="text"
 	className="set-input gp-search"
-	placeholder={state === 'ready' ? '서브장르 검색…' : '불러오는 중…'}
-	aria-label="서브장르 검색"
+	placeholder={state === 'ready' ? '장르 검색' : '불러오는 중…'}
+	aria-label="장르 검색"
 	value={query}
 	onChange={e => setQuery(e.target.value)}
 	disabled={state !== 'ready'}
       />
 
       {state === 'error' && (
-        <div className="set-hint">장르 목록을 불러오지 못했습니다.</div>
+        <div className="set-hint">장르를 불러오지 못했어요.</div>
       )}
 
       {state === 'ready' && (
-        <div className="gp-list" role="listbox" aria-label="서브장르 목록" aria-multiselectable="true">
+        <div className="gp-list" role="listbox" aria-label="장르 목록" aria-multiselectable="true">
           {q ?
             (matches.length === 0 ?
               <div className="gp-empty">검색 결과 없음</div> :

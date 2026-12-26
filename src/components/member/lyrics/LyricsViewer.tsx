@@ -290,7 +290,7 @@ async function readYouTubeLyricsPlayback(): Promise<LivePlayback> {
 
 // Step 3b confirmation lines. `error` keeps the button (as 다시 신고) next to its line.
 const REPORT_TEXT: Record<ReportOutcome, string> = {
-  reported: '알려 주셔서 고마워요. 오너가 확인할게요',
+  reported: '신고했어요. 확인할게요',
   already_reported: '이미 신고한 가사예요',
   limit: '오늘은 더 신고할 수 없어요',
   error: '신고를 보내지 못했어요',
@@ -890,7 +890,7 @@ export function LyricsViewer({ spotifyTrackId, initialProgressMs = null, initial
         }
       }
       else if (r.state === 'idle') {
-        setNotice('지금 재생 중인 곡이 없어요')
+        setNotice('재생 중인 곡이 없어요')
         setPlaying(false)
         setContext(null)
       }
@@ -1154,7 +1154,7 @@ export function LyricsViewer({ spotifyTrackId, initialProgressMs = null, initial
       // session's burst settled on a stop. Say so, as this viewer's own burst would.
       if (deferredEnd.current === trackId && !sessionState.playing && sessionState.currentItemId == null && sessionState.external == null) {
         setPlaying(false)
-        setNotice('지금 재생 중인 곡이 없어요')
+        setNotice('재생 중인 곡이 없어요')
       }
       return
     }
@@ -1620,7 +1620,7 @@ export function LyricsViewer({ spotifyTrackId, initialProgressMs = null, initial
                 '대기열' :
                 (
                   <>
-                    Lyrics
+                    가사
                     {phase.k === 'ready' && phase.data.availability === 'ok' && phase.data.source_kind ?
                       ` · ${phase.data.source_kind}` :
                       ''}
@@ -1709,7 +1709,7 @@ export function LyricsViewer({ spotifyTrackId, initialProgressMs = null, initial
                           void requestTr()
                         }}
                       >
-                        {translation?.status === 'failed' ? '실패 · 재요청' : translation?.status === 'stale' ? '번역 갱신' : '번역 요청'}
+                        {translation?.status === 'failed' ? '번역 다시 요청' : translation?.status === 'stale' ? '번역 갱신' : '번역 요청'}
                       </button>
                     )}
               </div>
@@ -1735,7 +1735,7 @@ export function LyricsViewer({ spotifyTrackId, initialProgressMs = null, initial
                 {readableAnnos > 0 && <span className="lyv-full-count" aria-hidden="true">{readableAnnos}</span>}
               </button>
             )}
-            {view === 'lyrics' && settingsReady && !trackable && <span className="lyv-manual-note mono">동기화 없음 — 수동</span>}
+            {view === 'lyrics' && settingsReady && !trackable && <span className="lyv-manual-note mono">직접 넘겨 보세요</span>}
             {view === 'lyrics' && ownerKnown && !isOwner && settingsReady && (report === 'idle' || report === 'sending' || report === 'error') && (
               <button
 	type="button"
@@ -1815,7 +1815,7 @@ export function LyricsViewer({ spotifyTrackId, initialProgressMs = null, initial
                       <span />
                       <span />
                     </span>
-                    <span className="lyv-settings-style-label">블러</span>
+                    <span className="lyv-settings-style-label">흐리게</span>
                   </button>
                   <button
 	type="button"
@@ -1828,7 +1828,7 @@ export function LyricsViewer({ spotifyTrackId, initialProgressMs = null, initial
                       <span />
                       <span />
                     </span>
-                    <span className="lyv-settings-style-label">플랫</span>
+                    <span className="lyv-settings-style-label">또렷하게</span>
                   </button>
                 </div>
               </section>

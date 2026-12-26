@@ -134,7 +134,7 @@ export function ForYouReleaseAlbumCardAdapter({ it }: { it: ReleaseFeedItem }) {
 	const absorbNote = absorb === 'pending' ?
 		'앨범 불러오는 중…' :
 		absorb === 'failed' ?
-			'아직 준비 중 · 잠시 후 다시 눌러 주세요' :
+			'준비 중이에요. 잠시 후 다시 눌러 주세요' :
 			null
 
 	return (
@@ -221,7 +221,7 @@ export default function ForYouReleasesCard() {
 						// Entry point to the personal radar (tracked-artist management
 						// lives there). Inside this component so it inherits the
 						// degradation contract — no card, no link.
-						<a className="fyr-radar mono" style={{ fontSize: 'var(--text-xs)', letterSpacing: '.06em', whiteSpace: 'nowrap' }} href="/radar/">레이더 →</a>
+						<a className="fyr-radar mono" style={{ fontSize: 'var(--text-xs)', letterSpacing: '.06em', whiteSpace: 'nowrap' }} href="/radar/">모두 보기 →</a>
 					)}
 				/>
 				<HomeStrip>

@@ -122,7 +122,7 @@ function trackedSummary(status: 'loading' | 'ok' | 'error', tracked: TrackedArti
 	if (status === 'loading')
 		return '추적 아티스트 불러오는 중…'
 	if (status === 'error')
-		return '추적 목록을 불러오지 못했습니다'
+		return '아티스트를 불러오지 못했어요'
 	return `추적 아티스트 ${tracked?.length ?? 0}명`
 }
 
@@ -180,11 +180,11 @@ function ManagePanel({ tracked, onChanged }: {
 				body: JSON.stringify({ artist_ids: ids }),
 			})
 			if (res?.status === 429) {
-				setStatus('오늘 추가 한도에 도달했어요 — 내일 다시 시도해 주세요.')
+				setStatus('오늘은 더 추가할 수 없어요. 내일 다시 시도해 주세요.')
 				return false
 			}
 			if (!res || !res.ok) {
-				setStatus('추가에 실패했습니다. 잠시 후 다시 시도해 주세요.')
+				setStatus('추가하지 못했어요. 잠시 후 다시 시도해 주세요.')
 				return false
 			}
 			const j = await res.json() as { added?: number, already_tracked?: number }
@@ -204,7 +204,7 @@ function ManagePanel({ tracked, onChanged }: {
 			onChanged()
 		}
 		else {
-			setStatus('해제에 실패했습니다.')
+			setStatus('빼지 못했어요.')
 		}
 	}, [onChanged])
 
@@ -220,14 +220,14 @@ function ManagePanel({ tracked, onChanged }: {
 				body: JSON.stringify({ bucket_id: bucketId }),
 			})
 			if (!res || !res.ok) {
-				setStatus('버킷 미리보기에 실패했습니다.')
+				setStatus('버킷에서 아티스트를 불러오지 못했어요.')
 				return
 			}
 			const j = await res.json() as { candidates?: Candidate[] }
 			const list = j.candidates ?? []
 			setCands(list)
 			setPicked(new Set(list.filter(c => !c.already_tracked).map(c => c.artist_id)))
-			setStatus(list.length === 0 ? '이 버킷에서 아티스트를 찾지 못했습니다.' : `후보 ${list.length}명 — 추가할 아티스트를 고르세요.`)
+			setStatus(list.length === 0 ? '이 버킷에서 찾은 아티스트가 없어요.' : `후보 ${list.length}명 — 추가할 아티스트를 고르세요.`)
 		}
 		finally {
 			setBusy(false)
@@ -238,21 +238,21 @@ function ManagePanel({ tracked, onChanged }: {
 		if (busy)
 			return
 		setBusy(true)
-		setStatus('Spotify 팔로우 가져오기를 시작하는 중…')
+		setStatus('Spotify에서 가져오는 중…')
 		try {
 			const res = await apiFetch(`${BASE}/api/me/tracked-artists/spotify-import`, { method: 'POST' })
 			if (!res || !res.ok) {
-				setStatus('가져오기 시작에 실패했습니다. 잠시 후 다시 시도해 주세요.')
+				setStatus('가져오지 못했어요. 잠시 후 다시 시도해 주세요.')
 				return
 			}
 			const j = await res.json() as { queued?: boolean }
 			if (!j.queued) {
-				setStatus('가져오기 큐가 설정되지 않아 시작하지 못했습니다.')
+				setStatus('서버 설정이 빠져 있어 가져오지 못했어요.')
 				return
 			}
 			// Async import (rule #9): catalog matches land within seconds; artists
 			// the worker has to catalog first ride the delayed re-import (~15 min).
-			setStatus('가져오는 중 — 카탈로그에 있는 아티스트는 곧 반영되고, 없는 아티스트는 수집 후 최대 15분 안에 자동 반영돼요.')
+			setStatus('가져오는 중이에요. 모두 보이기까지 최대 15분 걸려요.')
 			window.setTimeout(() => onChanged(), 8000)
 		}
 		finally {
@@ -272,13 +272,13 @@ function ManagePanel({ tracked, onChanged }: {
 							disabled={busy}
 							onClick={() => void importSpotifyFollows()}
 						>
-							팔로우 아티스트 가져오기
+							Spotify 팔로우 가져오기
 						</button>
 					</div>
 				</>
 			)}
 
-			<p className="rr-sub mono">아티스트 검색으로 추가</p>
+			<p className="rr-sub mono">아티스트 검색</p>
 			<form
 				className="rr-row"
 				onSubmit={(e) => {
@@ -289,8 +289,8 @@ function ManagePanel({ tracked, onChanged }: {
 				<input
 					type="search"
 					value={search.query}
-					placeholder="아티스트 이름 (카탈로그 검색)"
-					aria-label="추적할 아티스트 검색"
+					placeholder="아티스트 이름"
+					aria-label="아티스트 검색"
 					onChange={e => search.setQuery(e.target.value)}
 				/>
 				<button type="submit" className="mono" disabled={busy || search.loading}>검색</button>
@@ -308,7 +308,7 @@ function ManagePanel({ tracked, onChanged }: {
 								disabled={busy || trackedIds.has(a.id!)}
 								onClick={() => void addArtists([a.id!], a.name)}
 							>
-								{trackedIds.has(a.id!) ? '추적 중' : '+ 추적'}
+								{trackedIds.has(a.id!) ? '추가됨' : '추가'}
 							</button>
 						</div>
 					))}
@@ -344,7 +344,7 @@ function ManagePanel({ tracked, onChanged }: {
 								/>
 								<Avatar url={c.photo_url} name={c.name} className="ph" />
 								<a href={artistHref(c.artist_id)} className="nm" style={{ color: 'inherit', textDecorationColor: 'var(--color-faded)', textUnderlineOffset: 2 }} title={`${c.name} · 아티스트 보기`} onClick={e => e.stopPropagation()}>{c.name}</a>
-								{c.already_tracked && <span className="done mono">추적 중</span>}
+								{c.already_tracked && <span className="done mono">추가됨</span>}
 							</label>
 						))}
 					</div>
@@ -379,7 +379,7 @@ function ManagePanel({ tracked, onChanged }: {
 								<button
 									type="button"
 									aria-label={`${t.name} 추적 해제`}
-									title="추적 해제"
+									title="빼기"
 									onClick={() => void removeArtist(t.artist_id, t.name)}
 								>
 									×
@@ -452,13 +452,13 @@ export default function ReleaseRadar() {
 	const recentSingles = recent.filter(ev => ev.release_type === 'single')
 	const recentOther = recent.filter(ev => ev.release_type !== 'album' && ev.release_type !== 'ep' && ev.release_type !== 'single')
 	const upcomingSections: Array<{ label: string, items: FeedItem[] }> = [
-		{ label: 'Albums & EPs', items: upcomingAlbums },
-		{ label: 'Singles', items: upcomingSingles },
+		{ label: '앨범·EP', items: upcomingAlbums },
+		{ label: '싱글', items: upcomingSingles },
 		{ label: '기타', items: upcomingOther },
 	]
 	const recentSections: Array<{ label: string, items: FeedItem[] }> = [
-		{ label: 'Albums & EPs', items: recentAlbums },
-		{ label: 'Singles', items: recentSingles },
+		{ label: '앨범·EP', items: recentAlbums },
+		{ label: '싱글', items: recentSingles },
 		{ label: '기타', items: recentOther },
 	]
 
@@ -466,13 +466,13 @@ export default function ReleaseRadar() {
 		<div className="rcal-wrap">
 			<style>{RELEASE_BASE_CSS + RADAR_CSS}</style>
 			<p className="rcal-kicker mono">Release Radar · 추적 기반</p>
-			<h1 className="rcal-h1 serif italic">발매 레이더</h1>
+			<h1 className="rcal-h1 serif italic">내 발매</h1>
 			<p className="rcal-lede mono">
-				내가 추적하는 아티스트의 발매만 모아 보는 개인 피드.
+				고른 아티스트의 새 발매
 				<br />
 				예정 정보는 예고 기준이라 바뀔 수 있어요. 발매가 확인되면 ★ 확정으로 표시합니다.
 				<br />
-				<a href="/releases/">전체 발매 캘린더 →</a>
+				<a href="/releases/">전체 발매 보기</a>
 			</p>
 
 			{authed === false && (
@@ -485,7 +485,7 @@ export default function ReleaseRadar() {
 					<button type="button" className="mono" onClick={() => setLoginOpen(true)}>로그인</button>
 					<LoginIntentSheet
 						open={loginOpen}
-						heading="로그인하고 발매 레이더 보기"
+						heading="로그인하고 내 발매 보기"
 						onChoose={idp => void goLogin(false, idp)}
 						onClose={() => setLoginOpen(false)}
 					>
@@ -511,7 +511,7 @@ export default function ReleaseRadar() {
 								setManageOpen(o => !o)
 							}}
 						>
-							{trackedStatus === 'error' ? '다시 불러오기' : manageOpen ? '관리 닫기 ×' : '아티스트 관리 +'}
+							{trackedStatus === 'error' ? '다시 시도' : manageOpen ? '닫기' : '관리'}
 						</button>
 					</div>
 					{manageOpen && tracked && <ManagePanel tracked={tracked} onChanged={() => void loadAll()} />}
@@ -519,14 +519,14 @@ export default function ReleaseRadar() {
 					{feedStatus === 'loading' && <p className="rcal-note mono">불러오는 중…</p>}
 					{feedStatus === 'error' && (
 						<div className="rcal-err">
-							<p className="mono">발매 피드를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.</p>
+							<p className="mono">발매를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.</p>
 							<button type="button" className="mono" onClick={() => setRetryTick(t => t + 1)}>다시 시도</button>
 						</div>
 					)}
 
 					{feedStatus === 'ok' && trackedStatus === 'ok' && tracked && tracked.length === 0 && (
 						<p className="rcal-note mono">
-							아직 추적하는 아티스트가 없습니다 — 위에서 아티스트를 추가하면 발매 소식이 여기 모입니다.
+							아티스트를 추가하면 새 발매가 여기 보여요.
 						</p>
 					)}
 
@@ -556,7 +556,7 @@ export default function ReleaseRadar() {
 							</div>
 							{recent.length === 0 && (
 								<p className="rcal-note mono">
-									최근 30일 안에 추적 아티스트의 발매가 없었습니다.
+									최근 30일 동안 새 발매가 없어요.
 									{upcoming.length === 0 && ' 발표된 예정 발매도 아직 없어요 — 아티스트를 더 추가해 보세요.'}
 								</p>
 							)}
@@ -572,7 +572,7 @@ export default function ReleaseRadar() {
 			)}
 
 			<p className="rcal-foot mono">
-				출처 — MusicBrainz · iTunes 예약 판매 · Spotify(발매 확정)
+				출처: MusicBrainz, iTunes, Spotify
 				<br />
 				예정/불확실 배지는 아직 카탈로그로 확인되지 않은 발표라는 뜻입니다. ★ 확정은 카탈로그 확인 상태이며, 연결된 항목은 앨범 상세로 열립니다.
 			</p>

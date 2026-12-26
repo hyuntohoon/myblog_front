@@ -50,20 +50,20 @@ export default function SettingsPanel({
       <aside ref={panelRef} role="dialog" aria-modal="true" aria-label="발행 설정" className={`settings-panel${open ? ' open' : ''}`}>
         <header className="set-head">
           <div className="set-title">발행 설정</div>
-          <button type="button" className="set-close" onClick={onClose} aria-label="Close">✕</button>
+          <button type="button" className="set-close" onClick={onClose} aria-label="닫기">✕</button>
         </header>
 
         <div className="set-body">
           <div className="set-block">
-            <label className="set-l" htmlFor="set-section">섹션</label>
+            <label className="set-l" htmlFor="set-section">분류</label>
             <select id="set-section" className="set-select" value={section} onChange={e => onSectionChange(e.target.value)}>
               {SECTION_LABELS.map(x => <option key={x}>{x}</option>)}
             </select>
           </div>
 
           <div className="set-block">
-            <div className="set-l">리뷰 태그</div>
-            <div className="set-tags" role="group" aria-label="리뷰 태그">
+            <div className="set-l">태그</div>
+            <div className="set-tags" role="group" aria-label="태그">
               {REVIEW_TAG_LABELS.map((label) => {
                 const on = tags.includes(label)
                 return (
@@ -90,7 +90,7 @@ export default function SettingsPanel({
         </div>
 
         <footer className="set-foot">
-          <button type="button" className="set-link-danger" onClick={onReset}>초안 삭제</button>
+          <button type="button" className="set-link-danger" onClick={onReset}>쓰던 글 지우기</button>
           <div className="set-foot-spacer" />
           <button type="button" className="set-btn-ghost" onClick={onDraftSave} disabled={busy}>임시저장</button>
           <button

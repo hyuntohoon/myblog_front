@@ -54,7 +54,7 @@ vi.mock('./analysis.api', async importOriginal => ({
 	getSavedArtistDistribution: vi.fn().mockResolvedValue({ items: [], unclassified_count: 0, total: 0 }),
 }))
 
-const OWNER_ONLY_TITLES = ['지금 듣는 음악', '최근 들은 앨범', '최근 재생 트랙', '들은 앨범 (누적)']
+const OWNER_ONLY_TITLES = ['지금 듣는 음악', '최근 들은 앨범', '최근 들은 곡', '많이 들은 앨범']
 
 function overview(isOwner: boolean) {
 	return render(

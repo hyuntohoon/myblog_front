@@ -55,7 +55,7 @@ function Directory() {
 			{members == null && <p className="sans" style={{ fontSize: 13.5, color: 'var(--color-subtle)' }}>불러오는 중…</p>}
 			{members != null && members.length === 0 && (
 				<p className="sans" style={{ fontSize: 13.5, color: 'var(--color-subtle)' }}>
-					아직 앨범을 평가한 회원이 없습니다. 첫 평가를 남기면 여기에 등장해요.
+					아직 회원이 없어요.
 				</p>
 			)}
 			{members != null && members.length > 0 && (
@@ -139,7 +139,7 @@ export default function MembersHub() {
 		return (
 			<div style={{ maxWidth: 760, margin: '0 auto', padding: '48px 20px' }}>
 				<p className="sans" style={{ fontSize: 13.5, color: 'var(--color-subtle)' }}>
-					내 페이지를 불러오지 못했어요.
+					불러오지 못했어요.
 				</p>
 				<button type="button" className="mono" onClick={() => setAttempt(n => n + 1)}>
 					다시 시도

@@ -102,7 +102,7 @@ function MarkTail({ mark }: { mark: LineMark }) {
 	return (
 		<>
 			{n > 1 && <span className="lys-tail mono">{`${n}행`}</span>}
-			{repeats && <span className="lys-echo mono" title="같은 구절이 곡에서 반복됩니다 — 해설은 첫 등장에만 붙습니다">{`곡에서 ${mark.anno.occurrences}번`}</span>}
+			{repeats && <span className="lys-echo mono" title="해설은 처음 나온 곳에만 있어요">{`곡에서 ${mark.anno.occurrences}번`}</span>}
 			{mark.sharedBy > 1 && <span className="lys-dual mono">{`해설 ${mark.sharedBy}`}</span>}
 		</>
 	)
@@ -138,8 +138,8 @@ function AnnoNote({ anno, paired }: { anno: LyricsAnnotation, paired: boolean })
 const ANNO_STYLE_LABEL: Record<AnnoStyle, string> = {
 	m0: '노란 칠',
 	m1: '밑줄',
-	m2: '왼쪽 괄호만',
-	m3: '연 해설만 칠',
+	m2: '왼쪽 괄호',
+	m3: '연 것만 칠',
 }
 
 /** The hint's name for the mark, per treatment — "노란 줄" is wrong under 밑줄. */
@@ -260,7 +260,7 @@ export function useLyricsSheetState(spotifyTrackId: string) {
 			window.setTimeout(() => setCopied(false), 1600)
 		}
 		catch {
-			setNotice('복사에 실패했어요')
+			setNotice('복사하지 못했어요')
 		}
 	}
 
@@ -329,9 +329,9 @@ export function LyricsSheetToolbar({ state }: { state: LyricsSheetState }) {
 
 	return (
 		<>
-			<span className="lys-seg" role="group" aria-label="조판 모드">
-				<button type="button" className={mode === 'doc' ? 'on' : ''} aria-pressed={mode === 'doc'} onClick={() => pickMode('doc')} title="한 줄마다 번역을 바로 아래에 — 해설도 여기서 열립니다">문서</button>
-				<button type="button" className={mode === 'liner' ? 'on' : ''} aria-pressed={mode === 'liner'} onClick={() => pickMode('liner')} title="연 단위로 원문과 번역을 나란히">라이너</button>
+			<span className="lys-seg" role="group" aria-label="보기 방식">
+				<button type="button" className={mode === 'doc' ? 'on' : ''} aria-pressed={mode === 'doc'} onClick={() => pickMode('doc')} title="줄마다 번역과 해설">한 줄씩</button>
+				<button type="button" className={mode === 'liner' ? 'on' : ''} aria-pressed={mode === 'liner'} onClick={() => pickMode('liner')} title="연 단위로 원문과 번역을 나란히">나란히</button>
 			</span>
 			{/* Highlight treatment is the ONE annotation axis exposed. Marker density
 			    runs 9.5%–64.7% per track, so no fixed treatment is right across it;
@@ -397,13 +397,13 @@ export function LyricsSheetToolbar({ state }: { state: LyricsSheetState }) {
 							) :
 							(
 								<button type="button" className="lys-btn mono" disabled={requesting} onClick={() => void requestTr()}>
-									{translation?.status === 'failed' ? '실패 · 재요청' : translation?.status === 'stale' ? '번역 갱신' : '번역 요청'}
+									{translation?.status === 'failed' ? '번역 다시 요청' : translation?.status === 'stale' ? '번역 갱신' : '번역 요청'}
 								</button>
 							)}
 				</span>
 			)}
 			{n > 0 && (
-				<button type="button" className="lys-btn mono" onClick={() => void copyAll()}>{copied ? '복사됨' : '전문 복사'}</button>
+				<button type="button" className="lys-btn mono" onClick={() => void copyAll()}>{copied ? '복사됨' : '가사 복사'}</button>
 			)}
 		</>
 	)
@@ -513,7 +513,7 @@ export function LyricsSheetBody({ state, meta }: { state: LyricsSheetState, meta
 
 				{phase.k === 'ready' && mode === 'doc' && drawer.length > 0 && (
 					<div className="lys-anno-drawer" ref={drawerRef}>
-						<h3 className="mono">가사에 못 붙은 해설</h3>
+						<h3 className="mono">가사에 없는 구절 해설</h3>
 						<p className="lys-anno-why">
 							Genius 원문에는 있지만 우리 가사에는 없는 구절입니다. 가사가 다시 매칭되면
 							저절로 본문에 붙습니다.

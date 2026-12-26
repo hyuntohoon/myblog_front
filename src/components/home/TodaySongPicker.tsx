@@ -251,11 +251,11 @@ export default function TodaySongPicker({ onPick, onPromoted, onClose }: Props) 
 	 */
 	async function resolvePayload(hit: TrackHit): Promise<UpsertTodaysPick | null> {
 		if (!hit.id) {
-			setNotice('이 곡은 아직 DB에 없어요. 잠시 후 다시 시도해주세요.')
+			setNotice('아직 올릴 수 없는 곡이에요. 잠시 후 다시 시도해 주세요.')
 			return null
 		}
 		if (!hit.spotifyId) {
-			setNotice('이 곡은 Spotify id가 없어 올릴 수 없어요.')
+			setNotice('Spotify에 없는 곡이라 올릴 수 없어요.')
 			return null
 		}
 		const albumId = await resolveAlbumDbId(hit)
@@ -298,7 +298,7 @@ export default function TodaySongPicker({ onPick, onPromoted, onClose }: Props) 
 		try {
 			const saved = await addToPickQueue(payload)
 			if (!saved) {
-				setNotice('큐에 담지 못했어요. 다시 시도해주세요.')
+				setNotice('나중에 올릴 곡에 담지 못했어요. 다시 시도해 주세요.')
 				return
 			}
 			// Re-adding the same track is a server no-op returning the existing row.
@@ -452,7 +452,7 @@ export default function TodaySongPicker({ onPick, onPromoted, onClose }: Props) 
 							disabled={search.loading || search.spotifyCooldown}
 							title={search.spotifyCooldown ? '잠시 후 다시 시도 (Spotify 쿨다운)' : 'Spotify에서 검색 + DB 동기화'}
 						>
-							Spotify 싱크
+							Spotify에서 찾기
 						</button>
 					</div>
 				)}
@@ -477,7 +477,7 @@ export default function TodaySongPicker({ onPick, onPromoted, onClose }: Props) 
 				{statusText && <p className="qb-modal-status">{statusText}</p>}
 				{search.syncRequested && (
 					<button type="button" className="qb-modal-refresh mono" onClick={() => void search.runDbSearch()} disabled={search.loading}>
-						{search.loading ? '불러오는 중…' : '카탈로그 새로고침'}
+						{search.loading ? '불러오는 중…' : '다시 검색'}
 					</button>
 				)}
 
@@ -492,7 +492,7 @@ export default function TodaySongPicker({ onPick, onPromoted, onClose }: Props) 
 								<span className="gs-row-tag">올리는 중…</span> :
 								isSpotify ?
 									<SourceTag /> :
-									<span className="gs-row-tag">올리기 +</span>
+									<span className="gs-row-tag">올리기</span>
 							return (
 								<div className="qb-pickrow" key={`${hit.source}:${key}`}>
 									<ResultRow
@@ -510,7 +510,7 @@ export default function TodaySongPicker({ onPick, onPromoted, onClose }: Props) 
 										onClick={() => void queueAdd(hit)}
 										disabled={pending !== null}
 									>
-										{(pendingThis && pending.action === 'queue') ? '담는 중…' : '큐에 담기'}
+										{(pendingThis && pending.action === 'queue') ? '담는 중…' : '나중에 올리기'}
 									</button>
 								</div>
 							)
@@ -530,16 +530,16 @@ export default function TodaySongPicker({ onPick, onPromoted, onClose }: Props) 
 
 				{tab === 'queue' && (
 					<div className="qb-modal-results">
-						{queueLoading && queue === null && <div className="qb-modal-empty">큐 불러오는 중…</div>}
+						{queueLoading && queue === null && <div className="qb-modal-empty">불러오는 중…</div>}
 						{!queueLoading && queue === null && (
 							<div className="qb-modal-empty">
-								큐를 불러오지 못했어요.
+								불러오지 못했어요.
 								{' '}
 								<button type="button" className="qb-modal-more" onClick={() => void loadQueue()}>다시 시도</button>
 							</div>
 						)}
 						{queue !== null && queue.length === 0 && (
-							<div className="qb-modal-empty">큐가 비어 있어요. 검색 탭에서 곡을 담아보세요.</div>
+							<div className="qb-modal-empty">담은 곡이 없어요.</div>
 						)}
 						{queue !== null && queue.map((item) => {
 							const busyThis = queueBusyId === item.id
@@ -558,7 +558,7 @@ export default function TodaySongPicker({ onPick, onPromoted, onClose }: Props) 
 										onClick={() => void promote(item)}
 										disabled={queueBusyId !== null}
 									>
-										{busyThis ? '올리는 중…' : '오늘의 곡으로 ↑'}
+										{busyThis ? '올리는 중…' : '올리기'}
 									</button>
 									<button
 										type="button"
@@ -605,7 +605,7 @@ export default function TodaySongPicker({ onPick, onPromoted, onClose }: Props) 
 										src={row.cover}
 										title={row.title}
 										sub={[row.artist, row.albumTitle].filter(Boolean).join(' · ')}
-										trailing={postable ? undefined : <span className="gs-row-tag">카탈로그에 없음</span>}
+										trailing={postable ? undefined : <span className="gs-row-tag">올릴 수 없음</span>}
 										action={{ type: 'static' }}
 									/>
 									<button

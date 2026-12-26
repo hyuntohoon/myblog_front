@@ -257,10 +257,10 @@ export function AlbumDetailView({ albumId, title, artist, cover, year, onOpenLyr
           (
             <div className="album-modal__state">
               {!notInCatalog ?
-                <div className="sans">{year ? `${year}년 발매` : '상세 정보를 불러오지 못했습니다'}</div> :
+                <div className="sans">{year ? `${year}년 발매` : '불러오지 못했어요'}</div> :
                 (
                   <>
-                    <div className="sans">아직 카탈로그에 없는 앨범이에요</div>
+                    <div className="sans">아직 buckit에 없는 앨범이에요</div>
                     {notInCatalog.artistId && (
                       <a className="sans" href={artistHref(notInCatalog.artistId)} style={{ display: 'inline-block', padding: '12px 0', color: 'inherit', textDecoration: 'underline', textUnderlineOffset: 3 }}>
                         {`${artist ?? '아티스트'}의 다른 앨범 보기 →`}
@@ -276,7 +276,7 @@ export function AlbumDetailView({ albumId, title, artist, cover, year, onOpenLyr
                 <Tracklist tracks={data.tracks} onOpenLyrics={onOpenLyrics} onAddTrack={onAddTrack} onPlayTrack={onPlayTrack} albumId={albumId} enableDrag={enableDrag} albumMeta={albumMeta} /> :
                 (
                   <div className="album-modal__state">
-                    <div className="sans">{year ? `${year}년 발매` : '발매 정보 없음'}</div>
+                    <div className="sans">{year ? `${year}년 발매` : '수록곡 정보가 없어요'}</div>
                   </div>
                 )}
               {!hideArtists && <Artists artists={data.artists} />}

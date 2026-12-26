@@ -180,7 +180,7 @@ export function AddToBucketMenu({ item, label = '버킷에 담기', autoOpen = f
         const addedTracks = await expandAlbumTracks(bucketId, albumId)
         setSheetOpen(false)
         if (addedTracks.length === 0) {
-          showToast({ label: '이 앨범은 아직 트랙 정보가 없어요', undo: null })
+          showToast({ label: '이 앨범은 아직 곡 정보가 없어요', undo: null })
         }
         else {
           void bucketStore.ensureFresh(true).then(() => playbackSession.onDropped())
@@ -221,7 +221,7 @@ export function AddToBucketMenu({ item, label = '버킷에 담기', autoOpen = f
       }
     }
     catch {
-      showToast({ label: '담기에 실패했어요', undo: null })
+      showToast({ label: '담지 못했어요', undo: null })
     }
     finally {
       busy.current = false
@@ -273,7 +273,7 @@ export function AddToBucketMenu({ item, label = '버킷에 담기', autoOpen = f
                 choice is made before the destination. */}
             {isTrack && (
               <div role="group" aria-label="담기 방식" style={{ display: 'flex', gap: 6, margin: '0 4px 10px' }}>
-                {([[false, '트랙으로'], [true, '재생 큐로 (중복 허용)']] as const).map(([q, lbl]) => (
+                {([[false, '곡으로'], [true, '대기열로']] as const).map(([q, lbl]) => (
                   <button
 	key={String(q)}
 	type="button"
@@ -287,7 +287,7 @@ export function AddToBucketMenu({ item, label = '버킷에 담기', autoOpen = f
               </div>
             )}
             {entries.length === 0 ?
-              <div style={{ padding: '18px 12px', fontSize: 13, color: 'var(--color-faded)' }}>버킷이 없어요. 회원 페이지에서 먼저 버킷을 만들어 주세요.</div> :
+              <div style={{ padding: '18px 12px', fontSize: 13, color: 'var(--color-faded)' }}>버킷이 없어요. 내 페이지에서 먼저 만들어 주세요.</div> :
               entries.map(e => (
                 <button
 	key={e.id}

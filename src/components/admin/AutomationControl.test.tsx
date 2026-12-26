@@ -114,7 +114,7 @@ describe('jobControl', () => {
 		open('일시정지')
 		open('일시정지 확인')
 		await screen.findByRole('alert')
-		open('닫고 현황 다시 읽기')
+		open('닫고 새로고침')
 		open('일시정지')
 		open('일시정지 확인')
 		await waitFor(() => expect(api.postAutomationControl).toHaveBeenCalledTimes(2))

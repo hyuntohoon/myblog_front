@@ -55,10 +55,10 @@ export function systemBucketInSubtree(b: BoardBucket): string | null {
 /** Korean label for a system kind, for the "can't delete" message. */
 export function systemBucketLabel(kind: string): string {
   if (kind === PLAYBACK_KIND)
-    return '재생 대기열'
+    return '대기열'
   if (kind === SLIB_KIND)
     return 'Spotify 라이브러리'
-  return '청취 예정'
+  return '들을 앨범'
 }
 
 // ── status meta ───────────────────────────────────────────────────────────--
@@ -104,10 +104,10 @@ export function crMeta(b: BoardBucket): { tag: string } {
   // rename-proof reason as the to-listen bucket below. Without this it rendered as
   // an ordinary 담음 crate, indistinguishable from a user's own.
   if (b.kind === PLAYBACK_KIND)
-    return { tag: '재생 대기열' }
+    return { tag: '대기열' }
   // Canonical: the system to-listen bucket is tagged by kind, not its name.
   if (b.kind === TOLISTEN_KIND)
-    return { tag: '청취 예정' }
+    return { tag: '들을 앨범' }
   if (b.isDone)
     return { tag: '완료' }
   const items = collectItems(b)

@@ -53,7 +53,7 @@ function Detail({ doc, node, parent, total, onNavigate, onClose }: { doc: GmDoc,
 		return (
 			<div className="gm-c-detail empty">
 				<div className="gm-c-detail-emptymark mono">↜</div>
-				<p>가지의 노드를 선택하면 여기에 관계 보기가 열립니다.</p>
+				<p>장르를 누르면 설명이 여기에 나와요.</p>
 			</div>
 		)
 	}

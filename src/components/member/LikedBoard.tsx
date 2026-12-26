@@ -75,7 +75,7 @@ const CLASSIFY_OPTS: { v: ClassifyBy, label: string }[] = [
 	{ v: 'artist', label: '아티스트' },
 ]
 
-const UNGENRED = '미분류'
+const UNGENRED = '장르 없음'
 
 /** Build a row view-model from a raw saved track, coding defensively for nulls. */
 function toRow(t: SavedTrack): LikedRowVM {
@@ -166,34 +166,34 @@ function RowMenu({ row, onOpen, onPromote }: {
 	}
 	return (
 		<div style={{ position: 'relative' }} onClick={e => e.stopPropagation()}>
-			<button type="button" className="iconbtn" title="동작" aria-label="동작" onClick={() => setOpen(o => !o)} style={{ fontSize: 16, letterSpacing: '1px' }}>⋯</button>
+			<button type="button" className="iconbtn" title="메뉴" aria-label="동작" onClick={() => setOpen(o => !o)} style={{ fontSize: 16, letterSpacing: '1px' }}>⋯</button>
 			{open && (
 				<div className="panel" style={{ position: 'absolute', right: 0, top: 'calc(100% + 5px)', zIndex: 40, padding: 5, minWidth: 184, background: 'var(--color-bg)', boxShadow: '0 16px 36px -14px rgba(0,0,0,.45)' }}>
 					<button
 						type="button"
 						className="mono"
 						disabled={!catalogued}
-						title={catalogued ? undefined : '카탈로그 미등록 — 분류하기 먼저'}
+						title={catalogued ? undefined : '장르 채우기를 먼저 눌러 주세요'}
 						onClick={() => {
 							openDetail(row, onOpen)
 							setOpen(false)
 						}}
 						style={{ ...itemStyle, color: 'var(--color-text)', opacity: catalogued ? 1 : 0.4, cursor: catalogued ? 'pointer' : 'not-allowed' }}
 					>
-						작품 상세 열기
+						앨범 보기
 					</button>
 					<button
 						type="button"
 						className="mono"
 						disabled={!catalogued}
-						title={catalogued ? undefined : '카탈로그 미등록 — 분류하기 먼저'}
+						title={catalogued ? undefined : '장르 채우기를 먼저 눌러 주세요'}
 						onClick={() => {
 							onPromote(row)
 							setOpen(false)
 						}}
 						style={{ ...itemStyle, color: catalogued ? 'var(--color-accent)' : 'var(--color-text)', opacity: catalogued ? 1 : 0.4, cursor: catalogued ? 'pointer' : 'not-allowed' }}
 					>
-						My Buckit에 담기
+						버킷에 담기
 					</button>
 					<a
 						href="/write"
@@ -240,7 +240,7 @@ function SortHead({ col, label, sort, sortDir, onSort, className }: {
 			type="button"
 			onClick={() => onSort(col)}
 			className={`mono${className ? ` ${className}` : ''}`}
-			title="클릭하여 정렬"
+			title="정렬"
 			style={{ display: 'inline-flex', alignItems: 'center', gap: 5, width: '100%', padding: 0, background: 'none', border: 'none', cursor: 'pointer', justifyContent: 'flex-start', color: active ? 'var(--color-text)' : 'var(--color-faded)', fontSize: 'var(--text-xs)', letterSpacing: '0.08em', textTransform: 'uppercase' }}
 		>
 			{label}
@@ -255,7 +255,7 @@ function TableHead({ cols, withLyrics, sort, sortDir, onSort }: { cols: string, 
 			<span className="mono" style={{ color: 'var(--color-faded)', fontSize: 'var(--text-xs)', textAlign: 'center' }}>#</span>
 			<SortHead col="title" label="제목" sort={sort} sortDir={sortDir} onSort={onSort} />
 			<SortHead col="album" label="앨범" sort={sort} sortDir={sortDir} onSort={onSort} className="lk-col-album" />
-			<SortHead col="recent" label="추가한 날짜" sort={sort} sortDir={sortDir} onSort={onSort} className="lk-col-date" />
+			<SortHead col="recent" label="추가한 날" sort={sort} sortDir={sortDir} onSort={onSort} className="lk-col-date" />
 			<SortHead col="length" label="길이" sort={sort} sortDir={sortDir} onSort={onSort} className="lk-col-length" />
 			{withLyrics && <span />}
 			<span />
@@ -298,7 +298,7 @@ function Row({ row, n, cols, onOpen, onPromote, onLyrics }: {
 				</>
 			)}
 			actions={{
-				open: { fire: () => openDetail(row, onOpen), disabled: !catalogued, title: '작품 상세', disabledTitle: '카탈로그 미등록' },
+				open: { fire: () => openDetail(row, onOpen), disabled: !catalogued, title: '앨범 보기', disabledTitle: '아직 buckit에 없는 앨범이에요' },
 				...(onLyrics ? { lyrics: () => onLyrics(row.id) } : {}),
 				drag: { ref: memberRef({ trackId: row.id, albumId: row.albumId }), origin: { kind: 'external', copies: true } },
 			}}
@@ -533,13 +533,13 @@ export function LikedBoard({ onOpen, onOpenLyrics }: { onOpen?: (t: DetailTarget
 				`‘${row.albumName}’ 을(를) My Buckit에 담았어요.`)
 		}
 		catch {
-			flash('버킷에 담지 못했어요. 잠시 후 다시 시도해 주세요.')
+			flash('담지 못했어요. 잠시 후 다시 시도해 주세요.')
 		}
 	}
 
 	if (rows == null) {
 		return (
-			<div className="meta" style={{ textAlign: 'center', padding: '64px 0', color: 'var(--color-faded)' }}>좋아요한 트랙을 불러오는 중…</div>
+			<div className="meta" style={{ textAlign: 'center', padding: '64px 0', color: 'var(--color-faded)' }}>불러오는 중…</div>
 		)
 	}
 
@@ -562,7 +562,7 @@ export function LikedBoard({ onOpen, onOpenLyrics }: { onOpen?: (t: DetailTarget
 
 			{/* classify */}
 			<div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap', marginBottom: 12 }}>
-				<span className="meta">분류</span>
+				<span className="meta">묶기</span>
 				<Seg value={classifyBy} onChange={v => setClassifyBy(v as ClassifyBy)} options={CLASSIFY_OPTS} />
 			</div>
 
@@ -583,7 +583,7 @@ export function LikedBoard({ onOpen, onOpenLyrics }: { onOpen?: (t: DetailTarget
 					<input
 						value={q}
 						onChange={e => setQ(e.target.value)}
-						placeholder="곡·아티스트·앨범 검색…"
+						placeholder="곡, 아티스트, 앨범 검색"
 						aria-label="곡·아티스트·앨범 검색"
 						className="sans"
 						style={{ width: '100%', padding: '9px 12px 9px 32px', border: '1px solid var(--color-border)', borderRadius: 999, background: 'var(--color-bg)', color: 'var(--color-text)', fontSize: 13.5, outline: 'none' }}
@@ -599,7 +599,7 @@ export function LikedBoard({ onOpen, onOpenLyrics }: { onOpen?: (t: DetailTarget
 						{sorted.length.toLocaleString()}
 						곡 일치
 					</span>
-					<button type="button" className="chip" onClick={resetFilters} style={{ borderColor: 'color-mix(in srgb, var(--color-accent) 40%, var(--color-border))', color: 'var(--color-accent)' }}>필터 초기화 ✕</button>
+					<button type="button" className="chip" onClick={resetFilters} style={{ borderColor: 'color-mix(in srgb, var(--color-accent) 40%, var(--color-border))', color: 'var(--color-accent)' }}>초기화 ✕</button>
 				</div>
 			)}
 
@@ -607,7 +607,7 @@ export function LikedBoard({ onOpen, onOpenLyrics }: { onOpen?: (t: DetailTarget
 			{sorted.length === 0 ?
 				(
 					<div className="panel" style={{ padding: 48, textAlign: 'center' }}>
-						<span className="meta">{anyFilter ? '조건에 맞는 좋아요가 없습니다' : '아직 좋아요한 트랙이 없어요.'}</span>
+						<span className="meta">{anyFilter ? '맞는 곡이 없어요' : '아직 좋아요한 곡이 없어요'}</span>
 					</div>
 				) :
 				view === 'card' ?
@@ -638,7 +638,7 @@ export function LikedBoard({ onOpen, onOpenLyrics }: { onOpen?: (t: DetailTarget
 
 			{promoting && bucketTree && (
 				<BucketPickerSheet
-					title="My Buckit에 담기"
+					title="버킷에 담기"
 					tree={bucketTree}
 					skip={b => !isManualAddTarget(b)}
 					onPick={onPickBucket}
@@ -646,7 +646,7 @@ export function LikedBoard({ onOpen, onOpenLyrics }: { onOpen?: (t: DetailTarget
 				/>
 			)}
 			{promoting && bucketTree == null && (
-				<div className="meta" style={{ position: 'fixed', left: '50%', bottom: 28, transform: 'translateX(-50%)', zIndex: 200, padding: '10px 14px', borderRadius: 8, background: 'var(--color-text)', color: 'var(--color-bg)' }}>버킷 목록 불러오는 중…</div>
+				<div className="meta" style={{ position: 'fixed', left: '50%', bottom: 28, transform: 'translateX(-50%)', zIndex: 200, padding: '10px 14px', borderRadius: 8, background: 'var(--color-text)', color: 'var(--color-bg)' }}>불러오는 중…</div>
 			)}
 
 			{toast && <Toast msg={toast} />}

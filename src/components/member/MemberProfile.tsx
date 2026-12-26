@@ -55,7 +55,7 @@ const DASH_TABS = [
 	{ id: 'overview', label: '개요' },
 	{ id: 'reviews', label: '평론', ownerOnly: true },
 	{ id: 'bucket', label: 'My Buckit' },
-	{ id: 'stats', label: '분석 버킷' },
+	{ id: 'stats', label: '분석' },
 ] as const
 const RATINGS_TAB = 'ratings'
 // A tab-row edge within this many px of the end counts as "at the edge" (no fade).
@@ -160,7 +160,7 @@ function RatingCommentCell({ albumId, comment, isSelf, onSaved }: {
 			setEditing(false)
 		}
 		catch (e) {
-			setErr(e instanceof RatingRateLimitError ? '오늘 남길 수 있는 평가 수를 초과했습니다.' : '저장하지 못했습니다.')
+			setErr(e instanceof RatingRateLimitError ? '오늘은 더 평가할 수 없어요.' : '저장하지 못했어요.')
 		}
 		finally {
 			setSaving(false)
@@ -243,7 +243,7 @@ function RatingEditPanel({ r, onCancel, onSaved, onRerated }: {
 			onRerated()
 			return
 		}
-		setErr(result === 'conflict' ? '되돌릴 평가가 없습니다.' : '재평가를 시작하지 못했습니다.')
+		setErr(result === 'conflict' ? '되돌릴 평가가 없어요.' : '재평가를 시작하지 못했어요.')
 		setSaving(false)
 	}
 
@@ -253,13 +253,13 @@ function RatingEditPanel({ r, onCancel, onSaved, onRerated }: {
 		try {
 			const res = await putMyAlbumState(r.album_id, { rating: draftRating, comment: draftComment.trim() || null })
 			if (!res) {
-				setErr('저장하지 못했습니다.')
+				setErr('저장하지 못했어요.')
 				return
 			}
 			onSaved({ rating: res.rating ?? draftRating, comment: res.comment ?? null })
 		}
 		catch (e) {
-			setErr(e instanceof RatingRateLimitError ? '오늘 남길 수 있는 평가 수를 초과했습니다.' : '저장하지 못했습니다.')
+			setErr(e instanceof RatingRateLimitError ? '오늘은 더 평가할 수 없어요.' : '저장하지 못했어요.')
 		}
 		finally {
 			setSaving(false)
@@ -429,12 +429,12 @@ function ReratingSection({ reratings, mine, isSelf, onCancelled }: {
 function NoRatingsYet({ isSelf }: { isSelf: boolean }) {
 	if (!isSelf) {
 		return (
-			<div className="sans" style={{ fontSize: 'var(--text-base)', color: 'var(--color-subtle)' }}>아직 남긴 평가가 없습니다.</div>
+			<div className="sans" style={{ fontSize: 'var(--text-base)', color: 'var(--color-subtle)' }}>아직 평가가 없어요.</div>
 		)
 	}
 	return (
 		<div style={{ padding: '22px 20px', border: '1px dashed var(--color-border)', borderRadius: 6 }}>
-			<p className="serif" style={{ margin: 0, fontSize: 'var(--text-md)', lineHeight: 'var(--leading-snug)' }}>아직 남긴 평가가 없어요.</p>
+			<p className="serif" style={{ margin: 0, fontSize: 'var(--text-md)', lineHeight: 'var(--leading-snug)' }}>아직 평가가 없어요.</p>
 			<p className="sans" style={{ margin: '8px 0 0', fontSize: 'var(--text-base)', color: 'var(--color-subtle)', lineHeight: 'var(--leading-normal)' }}>
 				앨범을 열고 별점만 눌러도 한 개입니다. 한 줄은 쓰고 싶을 때만 쓰면 돼요.
 			</p>
@@ -443,7 +443,7 @@ function NoRatingsYet({ isSelf }: { isSelf: boolean }) {
 				className="mono"
 				style={{ display: 'inline-block', marginTop: 14, fontSize: 'var(--text-2xs)', letterSpacing: '.08em', textTransform: 'uppercase', color: 'var(--color-accent)', textDecoration: 'none', borderBottom: '1px solid currentColor', paddingBottom: 2 }}
 			>
-				담아둔 앨범부터 보기 →
+				담은 앨범 보기 →
 			</a>
 		</div>
 	)
@@ -470,13 +470,13 @@ function Avatar({ url, name, size = 64 }: { url?: string | null, name: string, s
 function NowPlayingStrip({ np }: { np: MemberNowPlaying }) {
 	return (
 		<section
-			aria-label="지금 듣는 중"
+			aria-label="재생 중"
 			style={{ marginTop: 24, display: 'flex', alignItems: 'center', gap: 14, padding: '12px 14px', border: '1px solid var(--color-border-soft)', borderRadius: 6 }}
 		>
 			<Cover src={np.image_url} label={np.album ?? np.track ?? 'Last.fm'} size={56} radius={4} />
 			<div style={{ minWidth: 0, flex: 1 }}>
 				<div className="kicker" style={{ marginBottom: 4, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', color: 'var(--color-accent)' }}>
-					● 지금 듣는 중
+					● 재생 중
 					{/* Provenance (audit OQ7): Last.fm connects are unverified usernames — the
 					    public surface says where the data comes from. Spotify is OAuth-proven. */}
 					{np.source && (
@@ -781,7 +781,7 @@ export default function MemberProfile({ handle, displayName, avatarUrl }: { hand
 							className="lf-tab-btn"
 							style={{ padding: '11px 14px', fontSize: 'var(--text-xs)', letterSpacing: '0.08em', textTransform: 'uppercase', whiteSpace: 'nowrap', color: 'var(--color-faded)', textDecoration: 'none', borderBottom: '2px solid transparent', marginBottom: -1, transition: 'color .14s' }}
 						>
-							가사 신고 ↗
+							가사 신고
 						</a>
 					)}
 					<a
@@ -825,7 +825,7 @@ export default function MemberProfile({ handle, displayName, avatarUrl }: { hand
 					/>
 					{cancelSyncErrorAlbumId && (
 						<div className="sans" role="alert" style={{ marginTop: 12, fontSize: 'var(--text-xs)', color: 'var(--color-danger, #c0392b)' }}>
-							재평가 취소는 완료됐지만 평가 목록을 확인하지 못했습니다.
+							재평가는 취소했어요. 목록은 불러오지 못했어요.
 							{' '}
 							<button
 								type="button"
@@ -834,7 +834,7 @@ export default function MemberProfile({ handle, displayName, avatarUrl }: { hand
 								className="sans"
 								style={{ padding: 0, border: 'none', borderBottom: '1px solid currentColor', background: 'none', color: 'inherit', cursor: 'pointer' }}
 							>
-								{cancelRetryingAlbumId === cancelSyncErrorAlbumId ? '확인 중…' : '다시 확인'}
+								{cancelRetryingAlbumId === cancelSyncErrorAlbumId ? '확인 중…' : '다시 시도'}
 							</button>
 						</div>
 					)}
@@ -874,10 +874,10 @@ export default function MemberProfile({ handle, displayName, avatarUrl }: { hand
 						/>
 
 						{state === 'loading' && <div className="meta">불러오는 중…</div>}
-						{state === 'missing' && <div className="sans" style={{ fontSize: 'var(--text-base)', color: 'var(--color-subtle)' }}>존재하지 않는 사용자입니다.</div>}
+						{state === 'missing' && <div className="sans" style={{ fontSize: 'var(--text-base)', color: 'var(--color-subtle)' }}>없는 회원이에요.</div>}
 						{state === 'ok' && reviews.length === 0 && <NoRatingsYet isSelf={isSelf} />}
 						{state === 'ok' && reviews.length > 0 && sortedReviews.length === 0 && (
-							<div className="sans" style={{ fontSize: 'var(--text-base)', color: 'var(--color-subtle)' }}>한 줄 감상을 남긴 평가가 없습니다.</div>
+							<div className="sans" style={{ fontSize: 'var(--text-base)', color: 'var(--color-subtle)' }}>감상을 남긴 평가가 없어요.</div>
 						)}
 
 						<ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 18 }}>

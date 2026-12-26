@@ -37,7 +37,7 @@ function editorialControls({
   return (
     <div className="wr-hero-controls">
       <DragRatingInput value={score} onChange={onScoreChange} max={5} size={30} />
-      <button type="button" className="wr-btn ghost" onClick={onOpenSearch}>작품 변경 ↺</button>
+      <button type="button" className="wr-btn ghost" onClick={onOpenSearch}>변경</button>
     </div>
   )
 }
@@ -80,7 +80,7 @@ export function EditorialAlbumTargetAdapter({
 	className={`wr-bnm-badge${subjectBestNew ? ' on' : ''}`}
 	aria-pressed={subjectBestNew}
 	onClick={() => onSubjectBestNewChange(!subjectBestNew)}
-	title={subjectBestNew ? '베스트 신보 해제' : '베스트 신보로 표시'}
+	title={subjectBestNew ? 'BEST NEW MUSIC 해제' : 'BEST NEW MUSIC으로 표시'}
           >
             BEST NEW MUSIC
           </button>
@@ -130,11 +130,11 @@ function NonAlbumSubjectHero({
             <span className="wr-hero-cover-fallback serif">{(subject.title || '?')[0]}</span>}
         </div>
         <div className="wr-hero-meta">
-          <span className="wr-hero-kicker mono">리뷰 · 아티스트</span>
+          <span className="wr-hero-kicker mono">아티스트</span>
           <h1 className="wr-hero-title serif">{subject.title}</h1>
           <div className="wr-hero-controls">
             <DragRatingInput value={score} onChange={onScoreChange} max={5} size={30} />
-            <button type="button" className="wr-btn ghost" onClick={onOpenSearch}>작품 변경 ↺</button>
+            <button type="button" className="wr-btn ghost" onClick={onOpenSearch}>변경</button>
           </div>
         </div>
       </div>

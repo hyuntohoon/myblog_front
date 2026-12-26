@@ -119,7 +119,7 @@ describe('jobRun', () => {
 		click('지금 실행')
 		click('지금 실행 확인')
 		expect(await screen.findByRole('alert')).toHaveTextContent('두 번 실행되지 않습니다')
-		click('같은 요청(지금 실행) 다시 보내기')
+		click('다시 보내기')
 		expect(await screen.findByRole('status')).toHaveTextContent('이미 처리돼')
 		const [[, first], [, second]] = api.postAutomationRun.mock.calls
 		expect(second).toBe(first)
@@ -131,7 +131,7 @@ describe('jobRun', () => {
 		click('지금 실행')
 		click('지금 실행 확인')
 		await screen.findByRole('alert')
-		click('닫고 현황 다시 읽기')
+		click('닫고 새로고침')
 		click('지금 실행')
 		click('지금 실행 확인')
 		await screen.findByRole('alert')

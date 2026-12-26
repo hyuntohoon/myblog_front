@@ -37,7 +37,7 @@ describe('load outcomes', () => {
 		serve({ kind: 'forbidden' })
 		render(<AutomationBoard />)
 		expect(await screen.findByRole('alert')).toHaveTextContent('오너 계정만')
-		expect(screen.queryByText('DB 대기열')).toBeNull()
+		expect(screen.queryByText('대기열')).toBeNull()
 	})
 
 	it('shows the HTTP status on an error, and says empty is not "no jobs"', async () => {
@@ -119,10 +119,10 @@ describe('the snapshot', () => {
 		await screen.findByText(/^대기열 5개/)
 		const failed = container.querySelector('button[data-queue="lyrics_album_jobs"]')!
 		const empty = container.querySelector('button[data-queue="lyrics_translation_work:chatgpt/genius-ko-v1"]')!
-		expect(failed).toHaveTextContent('읽기 실패')
-		expect(failed).not.toHaveTextContent('행 없음')
-		expect(empty).toHaveTextContent('행 없음')
-		expect(empty).not.toHaveTextContent('읽기 실패')
+		expect(failed).toHaveTextContent('읽지 못함')
+		expect(failed).not.toHaveTextContent('비어 있음')
+		expect(empty).toHaveTextContent('비어 있음')
+		expect(empty).not.toHaveTextContent('읽지 못함')
 	})
 
 	it('keeps ineligible rows out of the waiting count, and names them in the detail', async () => {
@@ -152,11 +152,11 @@ describe('the snapshot', () => {
 		expect(rows).toHaveLength(4)
 		for (const row of rows) {
 			expect(row.className).toContain('auto-job--unknown')
-			expect(row.querySelector('.auto-live-label')).toHaveTextContent('증거 없음')
+			expect(row.querySelector('.auto-live-label')).toHaveTextContent('신호 없음')
 		}
 		const gpt = container.querySelector('[data-job="gpt-translate-poller"]')!
 		expect(gpt.querySelector('.auto-declared')).toHaveTextContent('인벤토리가동')
-		expect(gpt.querySelector('.auto-live')).toHaveTextContent('증거 없음')
+		expect(gpt.querySelector('.auto-live')).toHaveTextContent('신호 없음')
 		fireEvent.click(within(gpt as HTMLElement).getByRole('button', { name: 'GPT lyrics translation' }))
 		expect(container.querySelector('[data-detail]')!.getAttribute('data-detail')).toBe('lyrics_translation_work:chatgpt/lyrics-ko-v1')
 	})
@@ -172,7 +172,7 @@ describe('the snapshot', () => {
 	it('says AWS is not wired yet', async () => {
 		serve({ kind: 'ok', snapshot: realSnapshot() })
 		render(<AutomationBoard />)
-		expect(await screen.findByText('아직 연결 안 됨')).toBeTruthy()
+		expect(await screen.findByText('연결 안 됨')).toBeTruthy()
 	})
 
 	it('explains an empty heartbeat table instead of rendering nothing', async () => {
@@ -220,7 +220,7 @@ describe('aws evidence (2d)', () => {
 
 	it('names a firing alarm and counts unread alarms apart from OK', async () => {
 		const snap = awsSnapshot()
-		snap.aws!.alarms[1] = { ...snap.aws!.alarms[1], state: 'ALARM' }
+		snap.aws!.alarms[1] = { ...snap.aws!.alarms[1], state: '경보' }
 		snap.aws!.alarms[2] = { ...snap.aws!.alarms[2], status: 'unknown', observed_at: null, state: null }
 		serve({ kind: 'ok', snapshot: snap })
 		const { container } = render(<AutomationBoard />)
@@ -281,9 +281,9 @@ describe('queue detail (2f)', () => {
 		serve({ kind: 'ok', snapshot: realSnapshot() })
 		const { container } = render(<AutomationBoard />)
 		const detail = await open(container, 'lyrics_album_jobs')
-		expect(await within(detail).findAllByText('카탈로그에 없는 앨범')).not.toHaveLength(0)
+		expect(await within(detail).findAllByText('buckit에 없는 앨범')).not.toHaveLength(0)
 		expect(detail).toHaveTextContent('모두 재시도 시각 전')
-		expect(detail).toHaveTextContent('나간 행이 들어온 행보다 많습니다. 이 기준으로는 줄고 있습니다.')
+		expect(detail).toHaveTextContent('줄고 있는 것으로 보여요.')
 		expect(detail).toHaveTextContent('Approximate:')
 		// No title → the provider id is the label; next attempt is in the future.
 		expect(detail).toHaveTextContent('0f3AAclv8NgV0jXxYz1234')
@@ -297,7 +297,7 @@ describe('queue detail (2f)', () => {
 		serve({ kind: 'ok', snapshot: realSnapshot() })
 		const { container } = render(<AutomationBoard />)
 		const detail = await open(container, 'lyrics_album_jobs')
-		await within(detail).findAllByText('카탈로그에 없는 앨범')
+		await within(detail).findAllByText('buckit에 없는 앨범')
 		const kv = [...detail.querySelectorAll('.auto-kv')].at(-1)!
 		expect(kv).toHaveTextContent('들어옴측정 불가')
 		expect(kv).toHaveTextContent('나감19')
@@ -343,11 +343,11 @@ describe('queue detail (2f)', () => {
 		serve({ kind: 'ok', snapshot: realSnapshot() })
 		const { container } = render(<AutomationBoard />)
 		const detail = await open(container, 'lyrics_album_jobs')
-		await within(detail).findAllByText('카탈로그에 없는 앨범')
+		await within(detail).findAllByText('buckit에 없는 앨범')
 		await act(async () => releaseClaude({ kind: 'ok', detail: details[CLAUDE] }))
 		expect(detail.getAttribute('data-detail')).toBe('lyrics_album_jobs')
 		expect(detail).not.toHaveTextContent('limelight')
-		expect(detail).toHaveTextContent('카탈로그에 없는 앨범')
+		expect(detail).toHaveTextContent('buckit에 없는 앨범')
 	})
 
 	it('never shows the previous queue\'s detail under a newly picked queue', async () => {
@@ -405,7 +405,7 @@ describe('agent-written heartbeat text', () => {
 		snap.heartbeats = [{ agent_key: 'mystery', observed_at: '2026-10-12T10:30:00Z', age_seconds: 93, catalogued: false }]
 		serve({ kind: 'ok', snapshot: snap })
 		render(<AutomationBoard />)
-		expect(await screen.findByText('카탈로그에 없음')).toBeTruthy()
+		expect(await screen.findByText('목록에 없는 작업')).toBeTruthy()
 	})
 })
 

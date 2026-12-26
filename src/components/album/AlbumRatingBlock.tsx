@@ -176,7 +176,7 @@ export default function AlbumRatingBlock({ albumId, openRating = false, display 
 				...(markDraft === null ? {} : { review_candidate: markDraft }),
 			})
 			if (!res) {
-				setErr('저장에 실패했습니다. 다시 시도해 주세요.')
+				setErr('저장하지 못했어요. 다시 시도해 주세요.')
 				return
 			}
 			setMyState(res)
@@ -187,7 +187,7 @@ export default function AlbumRatingBlock({ albumId, openRating = false, display 
 			setEditing(false)
 		}
 		catch (e) {
-			setErr(e instanceof RatingRateLimitError ? '오늘 남길 수 있는 평가 수를 초과했습니다.' : '저장에 실패했습니다.')
+			setErr(e instanceof RatingRateLimitError ? '오늘은 더 평가할 수 없어요.' : '저장하지 못했어요.')
 		}
 		finally {
 			setSaving(false)
@@ -207,7 +207,7 @@ export default function AlbumRatingBlock({ albumId, openRating = false, display 
 			notifyAlbumStateChanged({ albumId, rating: null })
 		}
 		catch {
-			setErr('삭제에 실패했습니다. 다시 시도해 주세요.')
+			setErr('삭제하지 못했어요. 다시 시도해 주세요.')
 		}
 		finally {
 			setSaving(false)
@@ -235,7 +235,7 @@ export default function AlbumRatingBlock({ albumId, openRating = false, display 
 			notifyAlbumStateChanged({ albumId, rating: null })
 		}
 		else {
-			setErr(result === 'conflict' ? '되돌릴 평가가 없습니다.' : '재평가를 시작하지 못했습니다.')
+			setErr(result === 'conflict' ? '되돌릴 평가가 없어요.' : '재평가를 시작하지 못했어요.')
 		}
 		setSaving(false)
 	}
@@ -253,7 +253,7 @@ export default function AlbumRatingBlock({ albumId, openRating = false, display 
 			notifyAlbumStateChanged({ albumId, rating: restored?.rating ?? null })
 		}
 		else {
-			setErr('재평가를 취소하지 못했습니다.')
+			setErr('재평가를 취소하지 못했어요.')
 		}
 		setSaving(false)
 	}
@@ -275,7 +275,7 @@ export default function AlbumRatingBlock({ albumId, openRating = false, display 
 			notifyAlbumStateChanged({ albumId, reviewCandidate: next })
 		}
 		catch {
-			setErr('평론 후보 표시를 바꾸지 못했습니다.')
+			setErr('표시를 바꾸지 못했어요.')
 		}
 		finally {
 			setMarking(false)
@@ -296,7 +296,7 @@ export default function AlbumRatingBlock({ albumId, openRating = false, display 
 		setErr(null)
 		const res = await putAlbumBestNew(albumId, next)
 		if (res == null)
-			setErr('BEST NEW 표시를 바꾸지 못했습니다.')
+			setErr('BEST NEW 표시를 바꾸지 못했어요.')
 		else
 			setAgg({ ...agg, best_new: res })
 		setBestNewSaving(false)
@@ -310,7 +310,7 @@ export default function AlbumRatingBlock({ albumId, openRating = false, display 
 			<div className="album-rating__summary">
 				{agg?.best_new && <span className="mono album-rating__best-new-badge">BEST NEW ALBUM</span>}
 				<div className="album-rating__community">
-					<span className="meta album-rating__label">커뮤니티</span>
+					<span className="meta album-rating__label">회원 평가</span>
 				{average != null ?
 					(
 						<div className="album-rating__community-value">
@@ -322,7 +322,7 @@ export default function AlbumRatingBlock({ albumId, openRating = false, display 
 							</span>
 						</div>
 					) :
-					<span className="sans album-rating__empty">아직 평가가 없습니다</span>}
+					<span className="sans album-rating__empty">아직 평가가 없어요</span>}
 				</div>
 			</div>
 
@@ -395,8 +395,8 @@ export default function AlbumRatingBlock({ albumId, openRating = false, display 
 												onChange={e => setMarkDraft(e.target.checked)}
 												disabled={saving}
 											/>
-											<span>나중에 평론으로 쓴다</span>
-											<span className="mono album-rating__private-note">나만 봅니다</span>
+											<span>평론 쓸 앨범</span>
+											<span className="mono album-rating__private-note">나만 보여요</span>
 										</label>
 									)}
 									{err && <div className="sans album-rating__error">{err}</div>}
@@ -455,9 +455,9 @@ export default function AlbumRatingBlock({ albumId, openRating = false, display 
 							aria-pressed={marked}
 							className={`album-modal__button album-modal__button--quiet${marked ? ' is-marked' : ''}`}
 						>
-							{marked ? '✓ 평론 쓸 것' : '평론 쓸 것으로 표시'}
+							{marked ? '✓ 평론 쓸 앨범' : '평론 쓸 앨범으로 표시'}
 						</button>
-						<span className="mono album-rating__private-note">나만 봅니다</span>
+						<span className="mono album-rating__private-note">나만 보여요</span>
 					</div>
 					)}
 
@@ -515,7 +515,7 @@ export default function AlbumRatingBlock({ albumId, openRating = false, display 
 						}}
 						onClose={() => setLoginOpen(false)}
 					>
-						평가는 회원 기능이에요. 로그인하면 이 앨범으로 돌아와 바로 평가를 남길 수 있어요.
+						로그인하면 이 앨범으로 돌아와요.
 					</LoginIntentSheet>
 				</div>
 			)}

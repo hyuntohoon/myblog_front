@@ -163,7 +163,7 @@ export default function NewReleasesCard({ initial }: { initial?: NewReleaseItem[
 						// Entry point to /releases/ (FEAT-release-calendar Step 7). Lives
 						// inside this component so it inherits the degradation contract —
 						// no card, no link.
-						<a className="nrl-cal mono" style={{ fontSize: 'var(--text-xs)', letterSpacing: '.06em', whiteSpace: 'nowrap' }} href="/releases/">캘린더 →</a>
+						<a className="nrl-cal mono" style={{ fontSize: 'var(--text-xs)', letterSpacing: '.06em', whiteSpace: 'nowrap' }} href="/releases/">모두 보기 →</a>
 					)}
 				/>
 				<HomeStrip>

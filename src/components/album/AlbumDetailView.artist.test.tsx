@@ -32,7 +32,7 @@ describe('albumDetailView header artist', () => {
 
 	it('keeps the artist the opener passed', async () => {
 		render(<AlbumDetailView albumId="album-1" title="Gemini Rights" artist="Steve Lacy" hideArtists />)
-		await screen.findByText('발매 정보 없음')
+		await screen.findByText('수록곡 정보가 없어요')
 		expect(header()).toHaveTextContent('Steve Lacy')
 		expect(header()).not.toHaveTextContent('Fousheé')
 	})

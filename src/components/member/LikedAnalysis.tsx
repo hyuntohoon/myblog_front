@@ -27,7 +27,7 @@ import { Seg } from './ui'
 type Source = 'import' | 'liked'
 
 const SOURCES: { v: Source, label: string }[] = [
-	{ v: 'import', label: '임포트(평생+라이브)' },
+	{ v: 'import', label: '들은 기록' },
 	{ v: 'liked', label: '좋아요' },
 ]
 const STYLES: { v: ChartStyle, label: string }[] = [
@@ -123,7 +123,7 @@ function LikedFlow({ rows }: { rows: LikedRowVM[] }) {
 			</div>
 			<div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 8, borderTop: '1px solid var(--color-border-soft)', paddingTop: 8 }}>
 				<span className="meta">{fmt(buckets[0].start)}</span>
-				<span className="meta">주 단위 · 좋아요 수</span>
+				<span className="meta">주별</span>
 				<span className="meta">{fmt(buckets[last].start)}</span>
 			</div>
 		</div>
@@ -141,7 +141,7 @@ function DecadeMini({ rows }: { rows: LikedRowVM[] }) {
 		.map(([name, count]) => ({ name, count }))
 		.sort((a, b) => b.name.localeCompare(a.name))
 	if (!data.length)
-		return <div className="meta">연대 정보 없음</div>
+		return <div className="meta">연대 정보가 없어요.</div>
 	const max = Math.max(1, ...data.map(d => d.count))
 	return (
 		<div style={{ display: 'flex', flexDirection: 'column', gap: 9 }}>
@@ -192,8 +192,8 @@ function UnclassifiedPanel({ dist }: { dist: Distribution | null }) {
 					parts.length > 0 ?
 						`${parts.join(' + ')}를 요청했어요. 잠시 후 미분류가 줄어듭니다.${failed ? ' (일부 요청 실패)' : ''}` :
 						failed ?
-							'요청에 실패했어요. 잠시 후 다시 시도해 주세요.' :
-							'정리할 미분류가 없어요.',
+							'요청하지 못했어요. 잠시 후 다시 시도해 주세요.' :
+							'채울 장르가 없어요.',
 				)
 			})
 			.finally(() => setClassifying(false))
@@ -229,7 +229,7 @@ function UnclassifiedPanel({ dist }: { dist: Distribution | null }) {
 					)}
 				</div>
 				<button type="button" className="btn btn-solid" disabled={classifying} onClick={onClassify} style={{ opacity: classifying ? 0.6 : 1 }}>
-					{classifying ? '요청 중…' : '분류하기'}
+					{classifying ? '요청 중…' : '장르 채우기'}
 				</button>
 			</div>
 			{classifyMsg && <div className="meta" style={{ color: 'var(--color-subtle)' }}>{classifyMsg}</div>}
@@ -316,29 +316,29 @@ export function LikedAnalysis({ rows, loadedCount, likedSourceAvailable = true }
 					<SourceNote dist={genreDist} />
 
 			<div style={{ display: 'grid', gap: 16, gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))' }}>
-				<Panel title="장르 분포" right={serverBasis}>
+				<Panel title="장르" right={serverBasis}>
 					{error ?
 						<div className="meta">불러오지 못했어요.</div> :
 						!loaded ?
 								<div className="meta" style={{ color: 'var(--color-faded)' }}>불러오는 중…</div> :
 								genreItems.length === 0 ?
-										<div className="meta">표시할 장르가 없어요.</div> :
+										<div className="meta">기록이 없어요.</div> :
 										<DistChart style={chartStyle} items={genreItems} unit={unit} />}
 				</Panel>
-				<Panel title="아티스트 분포" right={artistBasis}>
+				<Panel title="아티스트" right={artistBasis}>
 					{error ?
 						<div className="meta">불러오지 못했어요.</div> :
 						!loaded ?
 								<div className="meta" style={{ color: 'var(--color-faded)' }}>불러오는 중…</div> :
 								artistItems.length === 0 ?
-										<div className="meta">표시할 아티스트가 없어요.</div> :
+										<div className="meta">기록이 없어요.</div> :
 										<DistChart style={chartStyle} items={artistItems} unit={unit} />}
 				</Panel>
 			</div>
 
 			<div className="lk-flow-grid" style={{ display: 'grid', gap: 16, gridTemplateColumns: '1.5fr 1fr', marginTop: 16 }}>
-				<Panel title="좋아요 흐름" right={viewBasis}><LikedFlow rows={rows} /></Panel>
-				<Panel title="연대 분포" right={viewBasis}><DecadeMini rows={rows} /></Panel>
+				<Panel title="주별 좋아요" right={viewBasis}><LikedFlow rows={rows} /></Panel>
+				<Panel title="연대" right={viewBasis}><DecadeMini rows={rows} /></Panel>
 			</div>
 
 			<div className="meta" style={{ marginTop: 10, color: 'var(--color-faded)' }}>

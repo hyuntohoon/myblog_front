@@ -28,7 +28,7 @@ export function fmtTime(sec: number): string {
 /** Partial-fill stars from a 0–5 score. */
 export function Stars({ score, size = 16 }: { score: number | null, size?: number }) {
   if (score == null)
-    return <span className="unrated">미평가</span>
+    return <span className="unrated">평가 전</span>
   return (
     <span
 	className="stars"
@@ -175,7 +175,7 @@ export function BucketShortcut({ count, onGo }: { count: number, onGo: () => voi
       <span style={{ display: 'flex', alignItems: 'center', gap: 16, padding: 18, flex: 1 }}>
         <span style={{ flex: 1 }}>
           <span className="kicker" style={{ color: 'var(--color-accent)', display: 'block', marginBottom: 6 }}>담아 둔 앨범</span>
-          <span className="serif" style={{ fontSize: 21, fontWeight: 500, display: 'block' }}>My Buckit으로 이동</span>
+          <span className="serif" style={{ fontSize: 21, fontWeight: 500, display: 'block' }}>담은 앨범</span>
           <span className="sans" style={{ fontSize: 12.5, color: 'var(--color-subtle)' }}>
 {count}
 장이 기다리고 있어요

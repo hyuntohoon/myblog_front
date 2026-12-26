@@ -221,7 +221,7 @@ export async function tryPlayYouTubeTrack(intent: Extract<PlayIntent, { kind: 't
     return null
 
   if (!await playbackOwnership.ensureOwner())
-    return { ok: false, reason: 'transient', message: '재생 권한을 가져오지 못했어요. 다시 눌러주세요' }
+    return { ok: false, reason: 'transient', message: '재생하지 못했어요. 다시 눌러 주세요' }
   if (attempt !== generation)
     return CANCELLED
   if (current.provider === 'spotify') {
@@ -246,7 +246,7 @@ export async function tryPlayYouTubeTrack(intent: Extract<PlayIntent, { kind: 't
     if (attempt !== generation)
       return CANCELLED
     closeYouTubePlayer()
-    return { ok: false, reason: 'transient', message: 'YouTube 플레이어를 열 수 없어요. 창 너비를 480px 이상으로 넓혀 다시 눌러주세요' }
+    return { ok: false, reason: 'transient', message: '창이 좁아 영상을 열 수 없어요. 창을 넓히고 다시 눌러 주세요' }
   }
   const outcome = await startYouTube(attempt, videoId, intent.title)
   if (attempt !== generation) {

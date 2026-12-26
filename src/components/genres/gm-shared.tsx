@@ -197,7 +197,7 @@ function RelDiagram({ doc, nodeId, onNavigate }: { doc: GmDoc, nodeId: string, o
 				{inbound.length ?
 					(
 						<div className="gm-ego-group">
-							<div className="mono gm-ego-grouplabel">참조됨 · referenced by</div>
+							<div className="mono gm-ego-grouplabel">이 장르에서 나온 장르</div>
 							<div className="gm-ego-chips">
 								{inbound.map(({ node: n, rel }) => (
 									<button type="button" key={n.id} className="gm-ego-chip" data-rel={rel === 'child' ? 'parent' : rel} onClick={() => onNavigate(n.id)}>
@@ -208,7 +208,7 @@ function RelDiagram({ doc, nodeId, onNavigate }: { doc: GmDoc, nodeId: string, o
 							</div>
 						</div>
 					) :
-					<div className="gm-ego-none mono">연결된 관계가 없습니다</div>}
+					<div className="gm-ego-none mono">관련 장르가 없어요</div>}
 			</div>
 		)
 	}
@@ -321,7 +321,7 @@ export function EgoBody({ doc, node, onNavigate }: { doc: GmDoc, node: GmNode | 
 		<>
 			{hasDef ?
 				<Markdown text={node.def} /> :
-				<p className="gm-a-noempty">정의 준비 중입니다.</p>}
+				<p className="gm-a-noempty">아직 설명이 없어요.</p>}
 
 			{node.count > 0 && <GenreAlbums key={node.slug} slug={node.slug} count={node.count} />}
 
@@ -333,7 +333,7 @@ export function EgoBody({ doc, node, onNavigate }: { doc: GmDoc, node: GmNode | 
 				(
 					<div className="gm-ego">
 						<div className="gm-ego-head">
-							<span className="mono gm-ego-title">관계 보기 · Ego view</span>
+							<span className="mono gm-ego-title">관련 장르</span>
 							<RelLegend />
 						</div>
 						<RelDiagram doc={doc} nodeId={node.id} onNavigate={onNavigate} />

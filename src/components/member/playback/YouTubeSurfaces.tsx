@@ -57,7 +57,7 @@ export function YouTubeSurfaces() {
 	hasMapping
 	onClose={() => setMapping(null)}
 	onChanged={(change) => {
-          setNotice(change === 'confirmed' ? 'YouTube 영상을 연결했어요. 재생 버튼을 눌러 들어보세요.' : 'YouTube 연결을 해제했어요.')
+          setNotice(change === 'confirmed' ? 'YouTube 영상을 연결했어요.' : '영상 연결을 해제했어요.')
           setMapping(null)
         }}
         />

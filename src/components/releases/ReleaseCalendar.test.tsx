@@ -129,8 +129,8 @@ describe('releaseCalendar filters (audit #16)', () => {
 
 	it('says the filter, not the month, is empty', async () => {
 		mount('&type=album', { ...DATA, days: [{ date: `${MONTH}-10`, events: [ev('Single One', 'single', 'released')] }] })
-		expect(await screen.findByText('이 달엔 고른 조건에 맞는 발매가 없습니다.')).toBeInTheDocument()
-		expect(screen.queryByText('이 달엔 알려진 발매가 없습니다.')).toBeNull()
+		expect(await screen.findByText('조건에 맞는 발매가 없어요.')).toBeInTheDocument()
+		expect(screen.queryByText('아직 알려진 발매가 없어요.')).toBeNull()
 		fireEvent.click(chip(typeGroup(), /^전체/))
 		expect(screen.getByText('Single One')).toBeInTheDocument()
 	})

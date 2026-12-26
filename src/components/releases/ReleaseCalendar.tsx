@@ -150,7 +150,7 @@ function urlFor({ view, month, type, status }: CalendarUrlState): string {
 }
 
 function EmptyMonth({ filtered }: { filtered: boolean }) {
-	return <p className="rcal-note mono">{filtered ? '이 달엔 고른 조건에 맞는 발매가 없습니다.' : '이 달엔 알려진 발매가 없습니다.'}</p>
+	return <p className="rcal-note mono">{filtered ? '조건에 맞는 발매가 없어요.' : '아직 알려진 발매가 없어요.'}</p>
 }
 
 // Calendar-only: the filter chip rows (same pill language as .rcal-toggle).

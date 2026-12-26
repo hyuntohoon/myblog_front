@@ -68,7 +68,7 @@ describe('collectItems', () => {
 describe('crMeta', () => {
   it('tags the system to-listen bucket by kind, ignoring contents', () => {
     const b = bucket({ kind: TOLISTEN_KIND, albums: [album({ postId: 'p', alreadyReviewed: false } as Partial<BoardAlbum>)] })
-    expect(crMeta(b).tag).toBe('청취 예정')
+    expect(crMeta(b).tag).toBe('들을 앨범')
   })
 
   it('tags a done bucket 완료 (isDone wins over contents)', () => {
@@ -130,15 +130,15 @@ describe('crMeta — the playback queue', () => {
   const queue = bucket({ kind: PLAYBACK_KIND, type: PLAYBACK_TYPE })
 
   it('is tagged 재생 대기열', () => {
-    expect(crMeta(queue).tag).toBe('재생 대기열')
+    expect(crMeta(queue).tag).toBe('대기열')
   })
   it('stays 재생 대기열 after a rename (tagged by kind, not name)', () => {
-    expect(crMeta({ ...queue, name: '아무 이름' }).tag).toBe('재생 대기열')
+    expect(crMeta({ ...queue, name: '아무 이름' }).tag).toBe('대기열')
   })
   it('outranks every lifecycle rule — a queue is never 완료 / 작성 중 / 조사 중', () => {
-    expect(crMeta({ ...queue, isDone: true }).tag).toBe('재생 대기열')
-    expect(crMeta({ ...queue, albums: [album({ postId: 'p', alreadyReviewed: false })] }).tag).toBe('재생 대기열')
-    expect(crMeta({ ...queue, albums: [album({ researchStatus: 'running' })] }).tag).toBe('재생 대기열')
+    expect(crMeta({ ...queue, isDone: true }).tag).toBe('대기열')
+    expect(crMeta({ ...queue, albums: [album({ postId: 'p', alreadyReviewed: false })] }).tag).toBe('대기열')
+    expect(crMeta({ ...queue, albums: [album({ researchStatus: 'running' })] }).tag).toBe('대기열')
   })
 })
 
@@ -161,7 +161,7 @@ describe('isSystemBucket', () => {
 // "is this deletable" is a question about the subtree, never about the node alone. Mirrors
 // the backend's _system_bucket_in_subtree.
 describe('systemBucketInSubtree', () => {
-  const queue = bucket({ kind: PLAYBACK_KIND, type: PLAYBACK_TYPE, name: '재생 대기열' })
+  const queue = bucket({ kind: PLAYBACK_KIND, type: PLAYBACK_TYPE, name: '대기열' })
 
   it('finds the system bucket when it IS the bucket', () => {
     expect(systemBucketInSubtree(queue)).toBe(PLAYBACK_KIND)

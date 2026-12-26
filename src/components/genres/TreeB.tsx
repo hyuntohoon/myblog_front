@@ -175,7 +175,7 @@ export default function TreeB({ doc, selId, onSelect, onNavigate }: { doc: GmDoc
 			<div className="gm-b-cols">
 				<div className="gm-b-col gm-b-col1" style={{ flex: `0 0 ${col1W}px` }}>
 					<div className="gm-b-colhead mono">
-						장르 · Genre
+						장르
 						{' '}
 						<span className="gm-b-colhead-sub">포함 관계</span>
 					</div>

@@ -1,7 +1,7 @@
 // FEAT-album-rerating — the client's status mapping.
 //
 // The 409 branch is the one worth pinning: it is not a failure, it is the single
-// refusal a member can act on ("아직 평가하지 않은 앨범입니다"), and BOTH surfaces
+// refusal a member can act on ("아직 평가하지 않은 앨범이에요"), and BOTH surfaces
 // that can start a 재평가 — the 수정 panel and the 다시 들어볼 앨범 drop target —
 // print a different message for it. Collapsing it into a generic error would tell
 // someone to retry an action that can never succeed.

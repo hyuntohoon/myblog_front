@@ -102,7 +102,7 @@ function AlbumColl({ items, view, onOpen }: { items: SampleAlbum[], view: ViewKe
 	secondaryLine={(
               <span className="overview-album-card__card-secondary">
                 <span className="meta">{a.when}</span>
-                {a.rating != null ? <Stars score={a.rating} size={12} /> : <span className="meta" style={{ fontSize: 'var(--text-3xs)' }}>미평가</span>}
+                {a.rating != null ? <Stars score={a.rating} size={12} /> : <span className="meta" style={{ fontSize: 'var(--text-3xs)' }}>평가 전</span>}
               </span>
             )}
             />
@@ -215,10 +215,10 @@ function ViewToggle({ value, onChange }: { value: ViewKey, onChange: (v: ViewKey
 /* ── widget registry ─────────────────────────────────────── */
 const WIDGET_TITLES: Record<string, string> = {
   'nowplaying': '지금 듣는 음악',
-  'lastfm-nowplaying': 'Last.fm 지금 듣기',
+  'lastfm-nowplaying': 'Last.fm 재생 중',
   'recent-albums': '최근 들은 앨범',
-  'recent-tracks': '최근 재생 트랙',
-  'listened-albums': '들은 앨범 (누적)',
+  'recent-tracks': '최근 들은 곡',
+  'listened-albums': '많이 들은 앨범',
   'bucket': 'My Buckit',
   'latest-reviews': '최근 평론',
 }
@@ -454,9 +454,9 @@ export function RecentTracksModal({ items, view, onOpen, onClose, onOpenLyrics }
   }
   return createPortal(
     <div className="scrim" onClick={onClose} role="presentation">
-      <aside ref={modalRef} className="slideover" onClick={e => e.stopPropagation()} role="dialog" aria-modal="true" aria-label="최근 재생 트랙 전체">
+      <aside ref={modalRef} className="slideover" onClick={e => e.stopPropagation()} role="dialog" aria-modal="true" aria-label="최근 들은 곡 전체">
         <button type="button" className="iconbtn" onClick={onClose} aria-label="닫기" style={{ position: 'absolute', top: 16, right: 16, width: 30, height: 30, borderColor: 'var(--color-border-soft)' }}>✕</button>
-        <div className="kicker" style={{ marginBottom: 4 }}>최근 재생 트랙</div>
+        <div className="kicker" style={{ marginBottom: 4 }}>최근 들은 곡</div>
         <div className="meta" style={{ marginBottom: 18 }}>
           {items.length}
           곡
@@ -760,12 +760,12 @@ function Widget({ id, ctx, onRemove, handleProps, dragging }: { id: string, ctx:
 	style={{ padding: 18, transition: 'box-shadow .18s, border-color .18s', boxShadow: dragging ? '0 22px 50px -16px rgba(0,0,0,.45)' : undefined, borderColor: dragging ? 'color-mix(in srgb, var(--color-accent) 55%, var(--color-border))' : undefined }}
     >
       <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 10, rowGap: 8, marginBottom: 16, borderBottom: '1px solid var(--color-text)', paddingBottom: 10 }}>
-        <span {...handleProps} className="lf-drag-handle mono" style={{ ...handleProps.style, color: dragging ? 'var(--color-accent)' : 'var(--color-faded)', fontSize: 15, lineHeight: 1, userSelect: 'none' }} title="드래그하여 순서 변경">⠿</span>
+        <span {...handleProps} className="lf-drag-handle mono" style={{ ...handleProps.style, color: dragging ? 'var(--color-accent)' : 'var(--color-faded)', fontSize: 15, lineHeight: 1, userSelect: 'none' }} title="끌어서 순서 바꾸기">⠿</span>
         <span className="mono" style={{ fontSize: 'var(--text-xs)', fontWeight: 500, letterSpacing: '.1em', textTransform: 'uppercase', whiteSpace: 'nowrap', flexShrink: 0 }}>{widgetTitle(id, ctx.isOwner)}</span>
         <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 8 }}>
           {id === 'nowplaying' && <Seg value={ctx.npStyle} onChange={v => ctx.setNpStyle(v as NpStyle)} options={[{ v: 'banner', label: '배너' }, { v: 'full', label: '플레이어' }, { v: 'list', label: '리스트' }]} />}
           {hasView && <ViewToggle value={ctx.views[id]} onChange={v => ctx.setView(id, v)} />}
-          <button type="button" className="iconbtn danger" title="위젯 제거" onClick={() => onRemove(id)}>✕</button>
+          <button type="button" className="iconbtn danger" title="빼기" onClick={() => onRemove(id)}>✕</button>
         </div>
       </div>
       <WidgetBody id={id} ctx={ctx} />
@@ -872,7 +872,7 @@ export function OverviewDash({ isOwner, npStyle, setNpStyle, onOpen, goBucket, r
         )}
       />
       {flat.length === 0 ?
-        <div className="panel" style={{ padding: 40, textAlign: 'center' }}><span className="meta">위젯 없음</span></div> :
+        <div className="panel" style={{ padding: 40, textAlign: 'center' }}><span className="meta">위젯이 없어요</span></div> :
         <RowsBoard rows={rows} setRows={setRows} render={(id, handleProps, dragging) => <Widget id={id} ctx={ctx} onRemove={remove} handleProps={handleProps} dragging={dragging} />} />}
     </div>
   )

@@ -25,7 +25,7 @@ describe('recentTracksModal', () => {
   it('renders and closes through the button, scrim, and Escape but not the dialog body', () => {
     const onClose = vi.fn()
     render(<RecentTracksModal items={[]} view="list" onOpen={vi.fn()} onClose={onClose} />)
-    const dialog = screen.getByRole('dialog', { name: '최근 재생 트랙 전체' })
+    const dialog = screen.getByRole('dialog', { name: '최근 들은 곡 전체' })
 
     fireEvent.click(dialog)
     expect(onClose).not.toHaveBeenCalled()

@@ -91,7 +91,7 @@ function TreeARow({ node, idx, depth, parentId, ctx }: { node: GmNode, idx: numb
 						{hasKids ?
 							(
 								<div className="gm-a-children">
-									<div className="mono gm-a-children-head">하위 장르 · 포함(contains)</div>
+									<div className="mono gm-a-children-head">하위 장르</div>
 									{kids.map((c, ci) => (
 										<TreeARow key={c.id} node={c} idx={ci} depth={depth + 1} parentId={node.id} ctx={ctx} />
 									))}

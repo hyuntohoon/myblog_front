@@ -24,7 +24,7 @@ vi.mock('../../lib/useMusicSearch', () => ({
     tracks: [],
     loading: state.loading,
     spotifyCooldown: false,
-    status: 'Spotify 결과 · 동기화 요청됨',
+    status: '앨범을 추가하고 있어요. 잠시 후 다시 검색해 주세요.',
     syncRequested: state.syncRequested,
     hasMore: { album: 0, artist: 0, track: 0 },
     setQuery: vi.fn(),
@@ -45,14 +45,14 @@ beforeEach(() => {
 describe('commandPalette sync follow-up', () => {
   it('offers nothing until a sync request has been accepted', () => {
     renderPalette()
-    expect(screen.queryByRole('button', { name: '카탈로그 새로고침' })).toBeNull()
+    expect(screen.queryByRole('button', { name: '결과 새로고침' })).toBeNull()
   })
 
   it('offers the catalog re-read once a sync request is accepted', () => {
     state.syncRequested = true
     renderPalette()
 
-    fireEvent.click(screen.getByRole('button', { name: '카탈로그 새로고침' }))
+    fireEvent.click(screen.getByRole('button', { name: '결과 새로고침' }))
     expect(state.runDbSearch).toHaveBeenCalled()
   })
 

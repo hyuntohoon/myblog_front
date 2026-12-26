@@ -41,7 +41,7 @@ export type LyricsPhase =
 	{ k: 'ready', data: LyricsResponse }
 
 /** Both screens showed this exact sentence for a failed 번역 요청. */
-export const TR_REQUEST_FAILED = '번역 요청에 실패했어요'
+export const TR_REQUEST_FAILED = '번역을 요청하지 못했어요'
 
 /**
  * The catch-up schedule, as gaps between attempts. Three attempts, ~93s of
@@ -311,8 +311,8 @@ export function useLyricsDocument(spotifyTrackId: string, options: LyricsDocumen
   }, [pending])
 
   const emptyText = phase.k === 'ready' && phase.data.availability === 'no_lyrics' ?
-    '가사 없음 (연주곡)' :
-    '아직 연결된 가사가 없어요'
+    '연주곡이에요' :
+    '아직 가사가 없어요'
   const sourceKind = phase.k === 'ready' && phase.data.availability === 'ok' ? phase.data.source_kind : null
 
   return {

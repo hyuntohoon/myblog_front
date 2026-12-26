@@ -18,7 +18,7 @@ export async function completeExternalAlbumDrop(
     return null
   if (target.type === PLAYBACK_TYPE) {
     const added = await ops.expandTracks(target.id, albumId)
-    return added.length > 0 ? `${title} · 트랙 ${added.length}개를 재생 대기열에 추가했어요` : '이 앨범은 아직 트랙 정보가 없어요'
+    return added.length > 0 ? `${title} · 트랙 ${added.length}개를 재생 대기열에 추가했어요` : '이 앨범은 아직 곡 정보가 없어요'
   }
   if (target.type === 'artist') {
     const out = await ops.expandArtists(target.id, { albumId })

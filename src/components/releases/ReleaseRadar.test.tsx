@@ -9,7 +9,7 @@ it('opens the login-intent sheet for a signed-out visitor before leaving the sit
 	render(<ReleaseRadar />)
 	fireEvent.click(await screen.findByRole('button', { name: '로그인' }))
 
-	expect(screen.getByRole('dialog', { name: '로그인하고 발매 레이더 보기' })).toBeInTheDocument()
+	expect(screen.getByRole('dialog', { name: '로그인하고 내 발매 보기' })).toBeInTheDocument()
 	expect(auth.goLogin).not.toHaveBeenCalled()
 	fireEvent.click(screen.getByRole('button', { name: 'Google로 계속하기' }))
 	expect(auth.goLogin).toHaveBeenCalledWith(false, 'Google')

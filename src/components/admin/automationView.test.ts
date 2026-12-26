@@ -110,8 +110,8 @@ describe('judgeQueue', () => {
 	const judge = (q: ReturnType<typeof queue>, jobs = snap.jobs) => judgeQueue(q, jobs, now)
 
 	it('a failed read is 읽기 실패, an empty table is 행 없음 — both "can\'t see", never ok', () => {
-		expect(judge({ ...queue('lyrics_album_jobs'), counts: null })).toMatchObject({ tone: 'none', label: '읽기 실패' })
-		expect(judge(queue('lyrics_translation_work:chatgpt/genius-ko-v1'))).toMatchObject({ tone: 'none', label: '행 없음' })
+		expect(judge({ ...queue('lyrics_album_jobs'), counts: null })).toMatchObject({ tone: 'none', label: '읽지 못함' })
+		expect(judge(queue('lyrics_translation_work:chatgpt/genius-ko-v1'))).toMatchObject({ tone: 'none', label: '비어 있음' })
 	})
 
 	it('expired leases outrank frozen: the legacy queue is 손볼 것, and still says it is frozen', () => {
@@ -128,13 +128,13 @@ describe('judgeQueue', () => {
 	it('waiting rows whose every consumer is switched off in the inventory warn 처리기 꺼짐', () => {
 		const q = queue('lyrics_translation_work:chatgpt/lyrics-ko-v1')
 		const jobs = snap.jobs.map(j => (j.key === 'gpt-translate-poller' ? { ...j, declared_state: 'disabled' as const } : j))
-		expect(judge(q, jobs)).toMatchObject({ tone: 'warn', label: '처리기 꺼짐' })
+		expect(judge(q, jobs)).toMatchObject({ tone: 'warn', label: '작업 꺼짐' })
 	})
 
 	it('one active consumer is enough not to say 처리기 꺼짐', () => {
 		const q = queue('lyrics_translation_work:chatgpt/lyrics-ko-v1')
 		const jobs = [...snap.jobs, { ...snap.jobs[2], key: 'second', declared_state: 'disabled' as const }]
-		expect(judge(q, jobs).label).not.toBe('처리기 꺼짐')
+		expect(judge(q, jobs).label).not.toBe('작업 꺼짐')
 	})
 
 	it('a wait over one day is 1일 넘게 대기 — and never claims it is stuck', () => {
@@ -179,8 +179,8 @@ describe('buildFlows', () => {
 			'gpt-translate-poller',
 			'lyrics_translation_work:chatgpt/lyrics-ko-v1',
 		])
-		expect(flows.map(f => f.title)).not.toContain('디스코그래피 열거')
-		expect(flows.map(f => f.title)).not.toContain('요청형 (사이트 버튼 → Mac 폴러)')
+		expect(flows.map(f => f.title)).not.toContain('아티스트 앨범 목록 모으기')
+		expect(flows.map(f => f.title)).not.toContain('사이트에서 요청한 작업')
 	})
 
 	it('shows a queue no flow names under 그 밖의 대기열 instead of hiding it', () => {
@@ -217,14 +217,14 @@ describe('2f detail helpers', () => {
 		expect(flowSentence(0, 0)).toContain('없습니다')
 		expect(flowSentence(14, 19)).toContain('줄고 있습니다')
 		expect(flowSentence(19, 14)).toContain('늘고 있습니다')
-		expect(flowSentence(5, 5)).toBe('들어온 만큼 나갔습니다.')
+		expect(flowSentence(5, 5)).toBe('들어온 만큼 나갔어요.')
 	})
 
 	it('reasonName: Korean for known codes, the code itself otherwise, and null is said aloud', () => {
-		expect(reasonName('album_not_in_catalog')).toBe('카탈로그에 없는 앨범')
+		expect(reasonName('album_not_in_catalog')).toBe('buckit에 없는 앨범')
 		expect(reasonName('brand_new_code')).toBe('brand_new_code')
 		expect(reasonName('unrecognized')).toContain('본문은 표시하지 않음')
-		expect(reasonName(null)).toBe('사유 기록 없음')
+		expect(reasonName(null)).toBe('이유 기록 없음')
 	})
 })
 
@@ -247,7 +247,7 @@ describe('2d: AWS evidence', () => {
 		const at = '2026-10-13T03:13:11Z'
 		const s = summarizeAlarms([
 			{ name: 'a', status: 'ok', observed_at: at, state: 'OK' },
-			{ name: 'b', status: 'ok', observed_at: at, state: 'ALARM' },
+			{ name: 'b', status: 'ok', observed_at: at, state: '경보' },
 			{ name: 'c', status: 'ok', observed_at: at, state: 'INSUFFICIENT_DATA' },
 			{ name: 'd', status: 'unknown', observed_at: null, state: null },
 			{ name: 'e', status: 'unknown', observed_at: null, state: 'OK' },

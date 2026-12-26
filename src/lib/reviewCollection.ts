@@ -44,7 +44,7 @@ export function buildMemberReviews(entries: CollectionEntry<'blog'>[]): MemberRe
 			}
 			const rating = value == null ? null : scale === 10 ? value / 2 : value
 			const isReview = d.rating != null || mr != null || d.albumIds.length > 0
-			const type: MemberReviewType = mr?.subject === 'track' ? '트랙 리뷰' : isReview ? '앨범 리뷰' : '칼럼'
+			const type: MemberReviewType = mr?.subject === 'track' ? '곡 평론' : isReview ? '앨범 평론' : '칼럼'
 			const date = new Date(d.date)
 			return {
 				slug: d.slug ?? entry.id,

@@ -246,8 +246,8 @@ export default function CommandPalette({ currentSubjectId, onPick, onClose }: Pr
     }
     catch {
       setPickStatus(args.source === 'spotify' ?
-        '앨범을 다시 선택해주세요' :
-        '앨범 정보 조회 실패')
+        '앨범을 불러오지 못했어요. 잠시 후 다시 골라 주세요.' :
+        '앨범을 불러오지 못했어요. 다시 골라 주세요.')
     }
   }
 
@@ -276,7 +276,7 @@ export default function CommandPalette({ currentSubjectId, onPick, onClose }: Pr
         })
         return
       }
-      setPickStatus('앨범 정보 없음')
+      setPickStatus('이 곡의 앨범을 찾지 못했어요.')
       return
     }
     // Artist → open the drill-in panel.
@@ -443,7 +443,7 @@ export default function CommandPalette({ currentSubjectId, onPick, onClose }: Pr
 	ref={inputRef}
 	className="wr-palette-input"
 	aria-label="작품 검색"
-	placeholder={search.source === 'spotify' ? 'Spotify에서 검색…' : '평론할 작품 검색…'}
+	placeholder={search.source === 'spotify' ? 'Spotify에서 검색…' : '작품 검색'}
 	value={search.query}
 	onChange={e => search.setQuery(e.target.value)}
 	onKeyDown={onSearchKeyDown}
@@ -457,14 +457,14 @@ export default function CommandPalette({ currentSubjectId, onPick, onClose }: Pr
 	onClick={() => selectSource('db')}
 	disabled={search.loading && search.source !== 'db'}
                   >
-                    DB
+                    buckit
                   </button>
                   <button
 	type="button"
 	className={search.source === 'spotify' ? 'on spotify' : ''}
 	onClick={() => selectSource('spotify')}
 	disabled={(search.loading && search.source !== 'spotify') || (search.source !== 'spotify' && search.spotifyCooldown)}
-	title={search.source !== 'spotify' && search.spotifyCooldown ? '잠시 후 다시 시도 (Spotify 쿨다운)' : undefined}
+	title={search.source !== 'spotify' && search.spotifyCooldown ? '잠시 후 다시 눌러 주세요' : undefined}
                   >
                     <SpotifyMark size={11} color={search.source === 'spotify' ? '#fff' : '#1DB954'} />
                     Spotify
@@ -492,7 +492,7 @@ export default function CommandPalette({ currentSubjectId, onPick, onClose }: Pr
                 {(pickStatus || search.status) && <div className="wr-palette-status mono">{pickStatus || search.status}</div>}
                 {search.syncRequested && (
                   <button type="button" className="wr-palette-refresh mono" onClick={() => void search.runDbSearch()} disabled={search.loading}>
-                    {search.loading ? '불러오는 중…' : '카탈로그 새로고침'}
+                    {search.loading ? '불러오는 중…' : '다시 검색'}
                   </button>
                 )}
                 {!search.loading && visibleResults.length === 0 && !(pickStatus || search.status) && (

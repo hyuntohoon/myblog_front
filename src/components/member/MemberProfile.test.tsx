@@ -178,15 +178,15 @@ describe('memberProfile album-state synchronization', () => {
 
 			fireEvent.click(screen.getByRole('button', { name: '재평가 취소' }))
 
-			expect(await screen.findByRole('alert')).toHaveTextContent('재평가 취소는 완료됐지만 평가 목록을 확인하지 못했습니다.')
-			expect(screen.getByRole('button', { name: '다시 확인' })).toBeInTheDocument()
+			expect(await screen.findByRole('alert')).toHaveTextContent('재평가는 취소했어요. 목록은 불러오지 못했어요.')
+			expect(screen.getByRole('button', { name: '다시 시도' })).toBeInTheDocument()
 			expect(screen.queryByText('Kind of Blue')).not.toBeInTheDocument()
 			expect(events).toEqual([{ albumId: 'album-1', rating: 4.5 }])
 			// One initial read plus one confirmation read: the locally forwarded
 			// event is suppressed in this root instead of triggering a third fetch.
 			expect(api.fetchMemberProfile).toHaveBeenCalledTimes(2)
 
-			const retry = screen.getByRole('button', { name: '다시 확인' })
+			const retry = screen.getByRole('button', { name: '다시 시도' })
 			fireEvent.click(retry)
 			fireEvent.click(retry)
 			expect(retry).toBeDisabled()

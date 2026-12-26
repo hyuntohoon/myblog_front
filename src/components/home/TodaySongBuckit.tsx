@@ -134,7 +134,7 @@ export default function TodaySongBuckit() {
 			<SectionTitle
 				kicker="오늘, 한 곡"
 				title="오늘의 곡"
-				right={<button type="button" className="tsp-history-link" onClick={() => setHistoryOpen(true)}>지난 추천곡 →</button>}
+				right={<button type="button" className="tsp-history-link" onClick={() => setHistoryOpen(true)}>지난 곡 →</button>}
 			/>
 			{(status === 'loading' || status === 'error') && <Skeleton />}
 			{status === 'ready' && pick && (

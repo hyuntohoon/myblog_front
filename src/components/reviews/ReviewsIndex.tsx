@@ -203,7 +203,7 @@ export default function ReviewsIndex({
   const heroLead = isEditorial && !narrowed ? lead : undefined
   const gridSource = heroLead != null ? filtered.filter(r => r.slug !== heroLead.slug) : filtered
   const shown = gridSource.slice(0, visible)
-  const title = narrowed ? '검색 결과' : '최신 리뷰'
+  const title = narrowed ? '검색 결과' : '최신 평론'
 
   return (
     <>
@@ -332,7 +332,7 @@ export default function ReviewsIndex({
 	aria-pressed={filters.bnm}
 	onClick={() => commit({ ...filters, bnm: !filters.bnm })}
           >
-            BEST NEW만
+            추천만
           </button>
           <div className="rev-viewtoggle" role="group" aria-label="보기 방식">
             <button

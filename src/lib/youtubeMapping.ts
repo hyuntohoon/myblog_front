@@ -12,17 +12,17 @@ export async function youtubeMappingError(response: Response | null): Promise<st
   if (!response)
     return '연결하지 못했어요. 잠시 후 다시 시도해 주세요.'
   if (response.status === 403)
-    return '이 트랙을 내 버킷에 담은 뒤 영상을 고를 수 있어요.'
+    return '이 곡을 버킷에 담아야 영상을 고를 수 있어요.'
   if (response.status === 429) {
     const body = await response.json().catch(() => null) as { detail?: string } | null
     const quotaExhausted = typeof body?.detail === 'string' && body.detail.startsWith('youtube_quota_exhausted')
     const retry = response.headers.get('Retry-After')
     const seconds = retry && /^\d+$/.test(retry) ? Number(retry) : retry ? Math.max(0, Math.ceil((Date.parse(retry) - Date.now()) / 1000)) : null
     if (quotaExhausted || (seconds !== null && seconds > 60))
-      return '오늘의 YouTube 검색 한도에 도달했어요. 한도가 초기화된 뒤 다시 시도해 주세요.'
+      return '오늘 YouTube 검색 횟수를 다 썼어요. 나중에 다시 시도해 주세요.'
     return seconds !== null && Number.isFinite(seconds) ?
       `요청이 잠시 몰렸어요. ${Math.max(1, seconds)}초 후 다시 시도해 주세요.` :
-      '요청이 잠시 몰렸어요. 잠시 후 다시 시도해 주세요.'
+      '요청이 많아요. 잠시 후 다시 시도해 주세요.'
   }
   if (response.status === 503)
     return 'YouTube 연결을 잠시 사용할 수 없어요. 나중에 다시 시도해 주세요.'

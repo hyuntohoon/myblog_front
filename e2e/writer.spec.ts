@@ -10,7 +10,7 @@ test('a saved draft opens without a render error and publishes with its album, a
 			return { json: { id: 'post-1', slug: 'draft' } }
 		}).on('POST', '/api/publish', { status: 500, json: {} })
 	await page.addInitScript(() => localStorage.setItem('lowfreq-draft', JSON.stringify({
-		subject: { id: 'album-1', title: 'Album', cover_url: null, release_date: null, artists: [{ id: 'artist-1', name: 'Artist' }], tracks: [], kind: 'album' },
+		subject: { id: 'album-1', title: 'Album', cover_url: null, release_date: null, artists: [{ id: 'artist-1', name: '아티스트' }], tracks: [], kind: 'album' },
 		score: 4,
 		headline: '초안',
 		dek: '',

@@ -20,12 +20,12 @@ export const POLL_ATTEMPTS = 20
 
 export const VERDICT_LABEL: Record<string, string> = {
   picked: '자동 선택',
-  same_body: '선택과 같은 본문',
-  outvoted: '다수 본문에 밀림',
+  same_body: '고른 가사와 같음',
+  outvoted: '다른 가사가 더 많음',
   version_mismatch: '다른 버전',
-  fuzzy_title: '제목 유사 · 자동 불가',
-  no_body: '본문 없음',
-  undecided: '자동 결정 보류',
+  fuzzy_title: '제목만 비슷함',
+  no_body: '가사 없음',
+  undecided: '아직 못 정함',
   artist_mismatch: '아티스트 불일치',
   title_mismatch: '제목 불일치',
   duration_mismatch: '길이 불일치',
@@ -36,12 +36,12 @@ const STATUS_LABEL: Record<string, string> = {
   matched: '가사 연결됨',
   no_lyrics: '가사 없음',
   not_found: '후보 없음',
-  ambiguous: '후보 모호',
+  ambiguous: '고르기 어려움',
   review_required: '검토 필요',
 }
 
 const ERROR_LABEL: Record<string, string> = {
-  not_a_candidate: '저장된 후보 목록에 없는 가사예요. 후보를 새로 가져온 뒤 다시 골라 주세요.',
+  not_a_candidate: '목록에 없는 가사예요. 후보를 새로 가져와 주세요.',
   rejected: '거부한 후보는 고를 수 없어요.',
 }
 
@@ -50,7 +50,7 @@ function errorText(e: unknown): string {
     if (e.code && ERROR_LABEL[e.code])
       return ERROR_LABEL[e.code]
     if (e.status === 403)
-      return '오너만 쓸 수 있어요.'
+      return '운영자만 쓸 수 있어요.'
     if (e.status === 503)
       return '잠시 후 다시 시도해 주세요.'
     if (e.status === 0)
@@ -192,10 +192,10 @@ export function LyricsCandidatePanel({ spotifyTrackId, onClose, onChanged }: {
       }
       else {
         setNotice(res.outcome === 'no_change' ?
-'바뀐 것이 없어요.' :
+'그대로예요.' :
 {
           no_lyrics: '가사 없음으로 고정했어요.',
-          reject: res.recheck_enqueued ? '거부했어요. 내린 뒤 다시 찾는 중이에요.' : '거부했어요.',
+          reject: res.recheck_enqueued ? '거부했어요. 다른 가사를 찾는 중이에요.' : '거부했어요.',
           unlock: '잠금을 풀었어요. 자동으로 다시 확인해요.',
           pick: '',
           // 3b: the panel offers no keep button (the report queue does); typed for exhaustiveness.
@@ -241,7 +241,7 @@ export function LyricsCandidatePanel({ spotifyTrackId, onClose, onChanged }: {
       {current && (
         <div className="lyv-cand-current">
           <div className="lyv-cand-current-line">
-            <span>{current.match_status ? STATUS_LABEL[current.match_status] ?? current.match_status : '평가 기록 없음'}</span>
+            <span>{current.match_status ? STATUS_LABEL[current.match_status] ?? current.match_status : '확인 전'}</span>
             {current.lrclib_id != null && (
 <span className="mono">
 #
@@ -249,13 +249,13 @@ export function LyricsCandidatePanel({ spotifyTrackId, onClose, onChanged }: {
 </span>
 )}
             <span className={locked ? 'lyv-cand-lock is-locked mono' : 'lyv-cand-lock mono'}>{lockText(current)}</span>
-            {current.reason === 'owner_rejected' && <span className="mono">거부 후 재검색 대기</span>}
+            {current.reason === 'owner_rejected' && <span className="mono">다시 찾는 중</span>}
           </div>
           <div className="lyv-cand-actions">
             {arming === 'no_lyrics' ?
               (
                 <button type="button" className="lyv-cand-btn is-danger" disabled={busy != null} onClick={() => void decide('no_lyrics')}>
-                  가사 없음으로 고정 — 확인
+                  가사 없음으로 고정할까요?
                 </button>
               ) :
               (
@@ -287,7 +287,7 @@ export function LyricsCandidatePanel({ spotifyTrackId, onClose, onChanged }: {
 
       <ol className="lyv-cand-list">
         {data && candidates.length === 0 && (
-          <li className="lyv-cand-empty">저장된 후보가 없어요. "후보 새로 가져오기"를 눌러 주세요.</li>
+          <li className="lyv-cand-empty">저장된 후보가 없어요.</li>
         )}
         {candidates.map(c => (
           <CandidateRow
@@ -347,7 +347,7 @@ function CandidateRow({ c, busy, arming, servedLocked, onArm, onDecide }: {
         {!c.rejected && (arming === rejectKey ?
           (
             <button type="button" className="lyv-cand-btn is-danger" disabled={busy != null} onClick={() => void onDecide('reject', c.lrclib_id)}>
-              {c.current ? '거부하고 내리기 — 확인' : '거부 — 확인'}
+              {c.current ? '거부하고 내릴까요?' : '거부할까요?'}
             </button>
           ) :
           (

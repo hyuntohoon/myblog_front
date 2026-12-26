@@ -69,7 +69,7 @@ export default function ResearchDoc({ albumId, subject, onQuote }: Props) {
 	if (!loaded && !note && loading) {
 		return (
 			<div className="wr-rdoc">
-				<div className="rsh-loading">조사 정보를 불러오는 중…</div>
+				<div className="rsh-loading">불러오는 중…</div>
 			</div>
 		)
 	}
@@ -84,17 +84,17 @@ export default function ResearchDoc({ albumId, subject, onQuote }: Props) {
 				{error ?
 					(
 						<div className="rsh-empty">
-							<p className="rsh-empty-msg">조사 정보를 불러오지 못했습니다.</p>
+							<p className="rsh-empty-msg">조사 노트를 불러오지 못했어요.</p>
 							<button type="button" className="rsh-btn" onClick={() => void reload()}>다시 시도</button>
 						</div>
 					) :
 					(
 						<div className="rsh-empty">
-							<p className="rsh-empty-msg">아직 이 앨범의 조사 노트가 없습니다.</p>
+							<p className="rsh-empty-msg">아직 조사 노트가 없어요.</p>
 							<button type="button" className="rsh-btn rsh-btn-primary" disabled={busy} onClick={() => void trigger()}>
-								{busy ? '대기열에 추가 중…' : '🔎 조사하기'}
+								{busy ? '요청하는 중…' : '조사하기'}
 							</button>
-							<p className="rsh-empty-hint">웹을 조사해 크레딧·샘플·계보 등 근거를 모읍니다. 보통 3–8분.</p>
+							<p className="rsh-empty-hint">웹에서 크레딧, 샘플 같은 자료를 모아요. 보통 3~8분 걸려요.</p>
 						</div>
 					)}
 			</div>
@@ -161,7 +161,7 @@ export default function ResearchDoc({ albumId, subject, onQuote }: Props) {
 
 				{active && (
 					<div className="rsh-caption rsh-caption--run">
-						{refineInFlight ? '기존 노트에 보강 조사 중…' : '웹을 조사하고 있습니다… 보통 3–8분 걸립니다.'}
+						{refineInFlight ? '보강하는 중…' : '보통 3~8분 걸려요.'}
 					</div>
 				)}
 				{status === 'failed' && (
@@ -210,7 +210,7 @@ export default function ResearchDoc({ albumId, subject, onQuote }: Props) {
 
 				{action === 'restart' && (
 					<div className="rsh-confirm">
-						<p className="rsh-confirm-msg">기존 노트를 지우고 처음부터 다시 조사합니다. 되돌릴 수 없습니다.</p>
+						<p className="rsh-confirm-msg">지금 노트를 지우고 다시 조사해요. 되돌릴 수 없어요.</p>
 						<div className="rsh-actions">
 							<button type="button" className="rsh-btn-ghost" onClick={() => setAction(null)}>취소</button>
 							<button
@@ -222,7 +222,7 @@ export default function ResearchDoc({ albumId, subject, onQuote }: Props) {
 									setAction(null)
 								}}
 							>
-								처음부터 다시
+								지우고 재조사
 							</button>
 						</div>
 					</div>
@@ -268,7 +268,7 @@ export default function ResearchDoc({ albumId, subject, onQuote }: Props) {
 						</section>
 					)
 				}) :
-				<p className="rsh-caption">{active ? '결과가 생성되면 여기에 표시됩니다.' : '내용이 없습니다.'}</p>}
+				<p className="rsh-caption">{active ? '결과가 생성되면 여기에 표시됩니다.' : '내용이 없어요.'}</p>}
 		</div>
 	)
 }

@@ -55,7 +55,7 @@ function toMemberReview(r: PublicMemberReview): MemberReview {
 	return {
 		slug: '',
 		// FEAT-album-review-authoring Step 4 — this row is a 평가, and its readers
-		// print the type verbatim. Stamping '앨범 리뷰' here is what put the word
+		// print the type verbatim. Stamping '앨범 평론' here is what put the word
 		// 리뷰 on a member's own rating in the overview's 최근 평가 card.
 		type: '평가',
 		album: r.album_title,

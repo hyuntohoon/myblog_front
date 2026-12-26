@@ -46,7 +46,7 @@ function featNames(names?: string[] | null): string {
 
 function buildTracklistHtml(tracks: Track[]): string {
   if (tracks.length === 0)
-    return '<p class="lfq-tt-empty">트랙 정보가 아직 동기화되지 않았습니다.</p>'
+    return '<p class="lfq-tt-empty">아직 곡 정보가 없어요.</p>'
   const rows = tracks
     .map((t) => {
       const id = t.id ?? ''

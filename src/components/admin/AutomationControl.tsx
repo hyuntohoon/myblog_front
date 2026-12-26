@@ -49,14 +49,14 @@ export function newRequestId(): string {
 export function confirmText(job: AutomationJob, action: ControlAction): string {
 	if (action === 'resume') {
 		return job.group === 'local_agent' ?
-				'다음 확인 때부터 새 작업을 다시 시작합니다.' :
-				'다음 예약 실행부터 다시 돕니다. 건너뛴 회차를 따로 몰아서 실행하지는 않습니다.'
+				'새 작업을 다시 시작해요.' :
+				'다음 예약부터 다시 실행해요. 건너뛴 실행은 채우지 않아요.'
 	}
 	if (job.group === 'local_agent')
-		return '다음 확인 때(최대 5초) 새 작업을 시작하지 않습니다. 이미 진행 중인 건은 끝까지 저장됩니다.'
+		return '새 작업을 시작하지 않아요. 진행 중인 것은 끝까지 저장해요.'
 	if (job.key === 'lyrics_incremental')
-		return '다음 예약 실행부터 건너뜁니다. 앨범 동기화 뒤 자동으로 들어오는 실행도 건너뜁니다. 지금 도는 실행은 끝까지 갑니다.'
-	return '다음 예약 실행부터 건너뜁니다. 지금 도는 실행은 끝까지 갑니다. 사용자가 누른 요청(SQS 메시지)은 멈추지 않습니다.'
+		return '다음 예약부터 건너뛰어요. 앨범 추가 뒤의 자동 실행도 건너뛰어요. 진행 중인 실행은 멈추지 않아요.'
+	return '다음 예약부터 건너뛰어요. 진행 중인 실행과 사용자가 누른 요청은 멈추지 않아요.'
 }
 
 const VERB: Record<ControlAction, string> = { pause: '일시정지', resume: '재개' }
@@ -64,17 +64,17 @@ const VERB: Record<ControlAction, string> = { pause: '일시정지', resume: '�
 function outcomeNote(r: Extract<ControlResult, { kind: 'ok' }>['result']): string {
 	const base = r.outcome === 'applied' ?
 		`${VERB[r.action]}했습니다.` :
-		(r.action === 'pause' ? '이미 일시정지 상태였습니다.' : '이미 일시정지가 아니었습니다.')
+		(r.action === 'pause' ? '이미 일시정지 중이에요.' : '이미 재개된 상태예요.')
 	return r.replayed ? `${base} (같은 요청이 이미 처리돼 그 결과를 다시 받았습니다.)` : base
 }
 
 function failure(r: Exclude<ControlResult, { kind: 'ok' }>): { message: string, resend: boolean } {
 	if (r.kind === 'forbidden')
-		return { message: '오너 계정만 바꿀 수 있습니다(403).', resend: false }
+		return { message: '오너 계정으로 로그인해야 바꿀 수 있어요.', resend: false }
 	if (r.kind === 'rejected') {
 		return r.status === 404 ?
-				{ message: '이 작업에는 일시정지 기능이 없습니다(404).', resend: false } :
-				{ message: '이 요청 번호가 이미 다른 동작에 쓰였습니다(409). 닫고 다시 시도해 주세요.', resend: false }
+				{ message: '일시정지할 수 없는 작업이에요.', resend: false } :
+				{ message: '요청이 겹쳤어요. 닫고 다시 시도해 주세요.', resend: false }
 	}
 	// Only no answer or a 5xx leaves the outcome unknown (the COMMIT may have
 	// landed). Any other 4xx — a 401 from the API Gateway authorizer, a 422 —
@@ -194,7 +194,7 @@ export function JobControl({ job, control, beat, now, onPosted, onChanged }: {
 								onChanged()
 							}}
 						>
-							닫고 현황 다시 읽기
+							닫고 새로고침
 						</button>
 					</div>
 				</div>

@@ -10,7 +10,7 @@ el.textContent = m
 
 async function run() {
 	try {
-		log('🔄 콜백 처리 시작…')
+		log('로그인 중…')
 
 		const qs = new URLSearchParams(location.search)
 		const code = qs.get('code')
@@ -19,7 +19,7 @@ async function run() {
 		const savedState = sessionStorage.getItem('oauth_state')
 
 		if (!code) {
-			log('❌ code 없음. 다시 로그인합니다…')
+			log('다시 로그인하는 중…')
 			await goLogin(true)
 			return
 		}
@@ -29,10 +29,10 @@ async function run() {
 			return
 		}
 
-		log('🔑 토큰 교환 중…')
+		log('로그인 중…')
 		await handleCallback()
 
-		log('✅ 로그인 완료. 이동합니다…')
+		log('로그인했어요')
 		// 로그인 직전 페이지로 복귀(goLogin이 캡처, consumeReturnTo가 1회성
 		// 소비+경로 검증). 캡처가 없으면 홈 — 무조건 홈은 원래 의도(평가하려던
 		// 앨범 등)를 잃는다(audit 2026-07-14).

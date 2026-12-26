@@ -202,7 +202,7 @@ export async function handleCallback() {
 		// Committing here would silently resurrect a session the user already ended.
 		// Surfaced verbatim by `callback.client.ts`, which shows it next to a retry
 		// button — so it is written for the person reading it, not for a log.
-		throw new Error('로그인 처리 중 다른 탭에서 로그아웃되었습니다. 다시 로그인해 주세요.')
+		throw new Error('다른 탭에서 로그아웃됐어요. 다시 로그인해 주세요.')
 	}
 
 	localStorage.setItem(LS_ACCESS, json.access_token || '')

@@ -67,11 +67,11 @@ function firePocketDrop(
 // non-album row in quick-inspect (none exist in prod until Step 6; this is the
 // forward-compat fallback so a generalized row never renders blank).
 const ITEM_TYPE_LABEL: Record<string, string> = {
-  track: '트랙',
+  track: '곡',
   artist: '아티스트',
   review: '평론',
   playback: '재생',
-  snapshot: '스냅샷',
+  snapshot: '통계',
 }
 
 // FEAT-pocket-buckit Step 5b — a bucket item → a provider-neutral play target.
@@ -113,7 +113,7 @@ function PocketAlbumCardAdapter({ album: a, bucketId, onRemove }: { album: Board
     <button
 	type="button"
 	className="pb-minus pb-card-minus"
-	title="버킷에서 제거 (원본은 유지)"
+	title="버킷에서 빼기"
 	aria-label={`${a.title} 버킷에서 제거`}
 	draggable={false}
 	onPointerDown={e => e.stopPropagation()}
@@ -678,7 +678,7 @@ function DrawerPanel({ bucketId, z, index, design, editMode, onExpandPlayback }:
                     <button
 	type="button"
 	className="pb-minus pb-card-minus"
-	title="버킷에서 제거 (원본은 유지)"
+	title="버킷에서 빼기"
 	onPointerDown={e => e.stopPropagation()}
 	onClick={(e) => {
                         e.stopPropagation()
@@ -694,7 +694,7 @@ function DrawerPanel({ bucketId, z, index, design, editMode, onExpandPlayback }:
               </div>
             )
           })}
-          {bucket.albums.length === 0 && <span className="sans" style={{ fontSize: sc(12), color: 'var(--color-faded)' }}>비어 있음 — 드롭 영역으로 유지</span>}
+          {bucket.albums.length === 0 && <span className="sans" style={{ fontSize: sc(12), color: 'var(--color-faded)' }}>비어 있어요</span>}
         </div>
         ) :
         (
@@ -720,7 +720,7 @@ function DrawerPanel({ bucketId, z, index, design, editMode, onExpandPlayback }:
 	onDragEnd={() => window.dispatchEvent(new CustomEvent(PB_DND_END_EVENT))}
 	style={{ display: 'flex', alignItems: 'center', gap: sc(9), cursor: 'grab' }}
             >
-            {editMode && <button type="button" className="pb-minus" title="버킷에서 제거 (원본은 유지)" onClick={() => void removeItem(bucket.id, a.itemId, a.albumId, a.title)}>−</button>}
+            {editMode && <button type="button" className="pb-minus" title="버킷에서 빼기" onClick={() => void removeItem(bucket.id, a.itemId, a.albumId, a.title)}>−</button>}
             <Cover label={a.title} size={26} />
             {albumId ?
               <button type="button" className="serif" onClick={() => openAlbum({ albumId, title: a.title, artist: a.artist ?? undefined, cover: a.cover ?? null })} style={{ fontSize: sc(12.5), flex: 1, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', padding: 0, border: 'none', background: 'none', color: 'inherit', cursor: 'pointer', textAlign: 'left' }}>{a.title}</button> :
@@ -737,11 +737,11 @@ function DrawerPanel({ bucketId, z, index, design, editMode, onExpandPlayback }:
             </div>
           )
         })}
-          {bucket.albums.length === 0 && <span className="sans" style={{ fontSize: sc(12), color: 'var(--color-faded)' }}>비어 있음 — 드롭 영역으로 유지</span>}
+          {bucket.albums.length === 0 && <span className="sans" style={{ fontSize: sc(12), color: 'var(--color-faded)' }}>비어 있어요</span>}
       </div>
       )}
       {notice && <div className="pb-playnote" role="status">{notice}</div>}
-      <a className="btn" href="/members/?me&tab=bucket" style={{ display: 'block', textAlign: 'center', padding: `${sc(7)} 0`, fontSize: sc(11), marginTop: sc(10), textDecoration: 'none', borderColor: 'color-mix(in srgb, var(--bucket-accent) 40%, var(--color-border))' }}>전체 버킷 페이지 열기 ↗</a>
+      <a className="btn" href="/members/?me&tab=bucket" style={{ display: 'block', textAlign: 'center', padding: `${sc(7)} 0`, fontSize: sc(11), marginTop: sc(10), textDecoration: 'none', borderColor: 'color-mix(in srgb, var(--bucket-accent) 40%, var(--color-border))' }}>전체 버킷 보기</a>
     </div>
   )
 }

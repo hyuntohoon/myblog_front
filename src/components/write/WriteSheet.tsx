@@ -148,7 +148,7 @@ function Sheet({ onClose }: { onClose: () => void }) {
 				// editor loads the album from it — so this stops here rather than
 				// handing on a foreign-namespace id (the `unresolved` hazard
 				// OpenAlbumDetail documents).
-				setNotice('아직 카탈로그에 없는 앨범이에요. Spotify 싱크 후 다시 검색해 주세요.')
+				setNotice('아직 buckit에 없는 앨범이에요. 잠시 후 다시 검색해 주세요.')
 				return
 			}
 			if (kind === 'review') {
@@ -216,9 +216,9 @@ function Sheet({ onClose }: { onClose: () => void }) {
 						<p className="mono ws-kicker">쓰기</p>
 						<h2 className="serif ws-title">
 							{kind == null ?
-								'무엇을 쓰시겠어요?' :
+								'무엇을 쓸까요?' :
 								kind === 'review' ?
-									'어떤 앨범의 평론인가요?' :
+									'어떤 앨범을 평론할까요?' :
 									'어떤 앨범을 평가할까요?'}
 						</h2>
 					</div>
@@ -233,11 +233,11 @@ function Sheet({ onClose }: { onClose: () => void }) {
 					<div className="ws-kinds">
 						<button type="button" className="ws-kind" onClick={() => setKind('rating')}>
 							<span className="serif ws-kind-name">평가</span>
-							<span className="sans ws-kind-desc">별점과 한 줄. 남기면 바로 공개됩니다.</span>
+							<span className="sans ws-kind-desc">별점과 한 줄. 바로 공개돼요.</span>
 						</button>
 						<button type="button" className="ws-kind" onClick={() => setKind('review')}>
 							<span className="serif ws-kind-name">평론</span>
-							<span className="sans ws-kind-desc">편집 지면에 싣는 글. 에디터가 열립니다.</span>
+							<span className="sans ws-kind-desc">길게 쓰는 글. 편집 화면이 열려요.</span>
 						</button>
 					</div>
 				)}
@@ -246,7 +246,7 @@ function Sheet({ onClose }: { onClose: () => void }) {
 				{kind != null && (
 					<>
 						{isOwner === true && (
-							<button type="button" className="mono ws-back" onClick={backToKind}>← 종류 다시 고르기</button>
+							<button type="button" className="mono ws-back" onClick={backToKind}>← 뒤로</button>
 						)}
 						<div className="ws-searchrow">
 							<div className="ws-search">
@@ -254,7 +254,7 @@ function Sheet({ onClose }: { onClose: () => void }) {
 								<input
 									ref={inputRef}
 									className="sans ws-search-input"
-									placeholder="앨범을 검색…"
+									placeholder="앨범 검색"
 									value={search.query}
 									onChange={onQueryChange}
 									onKeyDown={onKeyDown}
@@ -267,9 +267,9 @@ function Sheet({ onClose }: { onClose: () => void }) {
 								className="mono ws-btn"
 								onClick={runSpotifySync}
 								disabled={search.loading || search.spotifyCooldown}
-								title={search.spotifyCooldown ? '잠시 후 다시 시도 (Spotify 쿨다운)' : 'Spotify에서 검색 + 카탈로그 동기화'}
+								title={search.spotifyCooldown ? '잠시 후 다시 눌러 주세요' : 'Spotify에서 찾아 buckit에 추가해요'}
 							>
-								Spotify 싱크
+								Spotify에서 찾기
 							</button>
 						</div>
 

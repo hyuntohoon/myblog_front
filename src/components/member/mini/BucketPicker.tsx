@@ -50,7 +50,7 @@ export function pickGroups(tree: BoardBucket[] | null): PickGroup[] {
 
 function syncedAt(iso: string | null | undefined): string {
   if (!iso)
-    return '아직 동기화한 적이 없어요'
+    return '아직 불러오지 않았어요'
   const at = new Date(iso)
   const time = at.toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit', hour12: false })
   return `마지막 동기화 ${at.toDateString() === new Date().toDateString() ? time : `${at.getMonth() + 1}/${at.getDate()} ${time}`}`
@@ -136,7 +136,7 @@ export default function BucketPicker({ idle, playing, busy, onNotice, onOpen, on
       )}
       {groups.length === 0 && (
         <p className="mini-pick-empty">
-          {error ? '버킷을 불러오지 못했어요' : tree == null || loading ? '버킷을 불러오는 중…' : '재생할 앨범이나 곡이 든 버킷이 없어요'}
+          {error ? '버킷을 불러오지 못했어요' : tree == null || loading ? '불러오는 중…' : '재생할 버킷이 없어요'}
           {error && <button type="button" onClick={() => void bucketStore.ensureFresh(true)}>다시 시도</button>}
         </p>
       )}
@@ -161,10 +161,10 @@ export default function BucketPicker({ idle, playing, busy, onNotice, onOpen, on
           {group.library && library.owner && (
             <div className="mini-sync">
               <span>
-                {library.failed ? '동기화하지 못했어요' : library.state?.needs_reauth ? 'Spotify 다시 연동이 필요해요' : syncedAt(library.state?.sync_finished_at)}
+                {library.failed ? '새로고침하지 못했어요' : library.state?.needs_reauth ? 'Spotify를 다시 연결해 주세요' : syncedAt(library.state?.sync_finished_at)}
               </span>
               <button type="button" disabled={library.syncing} onClick={() => void library.sync()}>
-                {library.syncing ? '동기화 중…' : '↻ 동기화'}
+                {library.syncing ? '새로고침 중…' : '↻ 새로고침'}
               </button>
             </div>
           )}

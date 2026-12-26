@@ -81,14 +81,14 @@ describe('the 평론 dashboard tab', () => {
 		expect(names).not.toContain('평론')
 		// Absence has to be surgical: a gate that dropped the whole nav, or all
 		// the dashboard tabs, would also satisfy the line above.
-		expect(names).toEqual(expect.arrayContaining(['평가', '개요', 'My Buckit', '분석 버킷', '연동']))
+		expect(names).toEqual(expect.arrayContaining(['평가', '개요', 'My Buckit', '분석', '연동']))
 	})
 
 	it('refuses to activate ?tab=reviews for a member, landing them on the 평가 list', async () => {
 		await mountSelf(MEMBER_HANDLE, '?tab=reviews')
 		// Not a blank dashboard: the public 평가 list is what renders when no
 		// dashboard tab is active, and 평가 is the tab shown as current.
-		await waitFor(() => expect(screen.getByText('아직 남긴 평가가 없어요.')).toBeTruthy())
+		await waitFor(() => expect(screen.getByText('아직 평가가 없어요.')).toBeTruthy())
 		expect(activeTabName()).toBe('평가')
 	})
 
@@ -114,7 +114,7 @@ describe('the 자동화 ↗ entry link', () => {
 	// FEAT-lyrics-match-correction 3b: the report queue sits next to it, same gate.
 	it('points the owner at /admin/lyrics-reports/ too', async () => {
 		const nav = await mountSelf(OWNER_HANDLE)
-		expect(navLinks(nav)).toContainEqual({ text: '가사 신고 ↗', href: '/admin/lyrics-reports/' })
+		expect(navLinks(nav)).toContainEqual({ text: '가사 신고', href: '/admin/lyrics-reports/' })
 	})
 
 	it('is not offered to a member, who keeps 설정', async () => {

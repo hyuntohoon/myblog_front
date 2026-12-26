@@ -89,7 +89,7 @@ describe('albumDetail add-track wiring', () => {
 	})
 
 	it('memo adapter preserves the frozen identity after legacy removal', () => {
-		// ARCH-bucket-album-modal-unification Step 1 dropped the dead "미평가"
+		// ARCH-bucket-album-modal-unification Step 1 dropped the dead "평가 전"
 		// placeholder this test used to pin — the live rating control now renders
 		// via MemoWindow's `belowCard` slot (MemoRatingBlock), not inside this
 		// adapter, so an isolated render of the adapter alone no longer has it.

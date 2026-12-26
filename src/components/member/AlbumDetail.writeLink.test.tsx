@@ -4,7 +4,7 @@
 // Surfaced by the security review of this step, not by the RFC: `MemoWindow`
 // opens for ANY member's own bucket album (the branch needs only `writable` +
 // a bucket-item handle, and members create buckets through AddAlbumModal), so
-// `전체 에디터에서 작성 →` was offering /write — a 평론 editor 하드 룰 1 reserves
+// `평론 쓰기 →` was offering /write — a 평론 editor 하드 룰 1 reserves
 // for editors — to people the page guard then bounces.
 //
 // The memo itself stays theirs. Only the hand-off is gated, so the negative

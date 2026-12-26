@@ -77,7 +77,7 @@ describe('albumCard Stage 8 editorial adapter', () => {
     const onScoreChange = vi.fn()
     render(<SubjectHero {...props({ onOpenSearch, onSubjectBestNewChange, onScoreChange })} />)
 
-    fireEvent.click(screen.getByRole('button', { name: '작품 변경 ↺' }))
+    fireEvent.click(screen.getByRole('button', { name: '변경' }))
     fireEvent.click(screen.getByRole('button', { name: 'Kind of Blue 작품 변경' }))
     fireEvent.click(screen.getByRole('button', { name: 'BEST NEW MUSIC' }))
     fireEvent.keyDown(screen.getByRole('slider'), { key: 'ArrowRight' })
@@ -94,7 +94,7 @@ describe('albumCard Stage 8 editorial adapter', () => {
 
     rerender(<SubjectHero {...props({ subject: ARTIST })} />)
     expect(screen.getByRole('heading', { level: 1, name: 'Miles Davis' })).toBeInTheDocument()
-    expect(screen.getByText('리뷰 · 아티스트')).toBeInTheDocument()
+    expect(screen.getByText('아티스트')).toBeInTheDocument()
     expect(container.querySelector('.album-card')).toBeNull()
   })
 

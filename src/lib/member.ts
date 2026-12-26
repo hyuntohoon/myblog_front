@@ -25,12 +25,12 @@ export type { BucketNode, DistItem, LibraryStatus, NowPlaying, SampleAlbum, Samp
  * `'평가'` (FEAT-album-review-authoring Step 4) is the non-editor row: a member's
  * own public rating, mapped by SelfDashboard's toMemberReview. It exists because
  * the row's TYPE is what the surfaces render — a member's rating used to arrive
- * stamped '앨범 리뷰', so their overview announced their own 평가 as a 리뷰, in a
+ * stamped '앨범 평론', so their overview announced their own 평가 as a 리뷰, in a
  * word the terminology decision (평론 = review, 평가 = rating; 한국어 "리뷰" 금지)
  * bans for both concepts. Naming the data fixes every reader at once, which is
  * why this is a type value and not a per-surface label branch.
  */
-export type MemberReviewType = '앨범 리뷰' | '칼럼' | '트랙 리뷰' | '평가'
+export type MemberReviewType = '앨범 평론' | '칼럼' | '곡 평론' | '평가'
 
 /** JSON-safe review shape consumed by the member dashboard. */
 export interface MemberReview {
@@ -165,7 +165,7 @@ export function publicMemberLabel(displayName: string | null | undefined, handle
  */
 export const OWNER_HANDLE = 'user-0468fd3c'
 
-export const REVIEW_TYPES: readonly ('전체' | MemberReviewType)[] = ['전체', '앨범 리뷰', '칼럼', '트랙 리뷰']
+export const REVIEW_TYPES: readonly ('전체' | MemberReviewType)[] = ['전체', '앨범 평론', '칼럼', '곡 평론']
 
 /* ── sample-backed getters (the swap seam) ──────────────────────────────── */
 export const SAMPLE_NOTICE = '샘플'

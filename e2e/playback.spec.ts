@@ -135,13 +135,13 @@ async function openPlaying(page: Page, api: ApiMock, count: number, song: number
 		.on('GET', '/api/buckets', { json: queueOf(count) })
 		.on('GET', '/api/playback/spotify-token', { json: { access_token: 'e2e', expires_in: 3600 } })
 	await page.goto('/')
-	const bar = page.getByRole('region', { name: '전역 재생 제어' })
+	const bar = page.getByRole('region', { name: '재생 바' })
 	await expect(bar).toContainText(SONGS[song])
 	await expect(bar.getByRole('button', { name: '일시정지' })).toBeEnabled()
 	return { spotify, bar }
 }
 
-const FAILED = '제어에 실패했어요. 잠시 후 다시 시도해 주세요'
+const FAILED = '조작하지 못했어요. 잠시 후 다시 시도해 주세요'
 const RESTRICTED = { status: 403, json: { error: { status: 403, message: 'Player command failed: Restriction violated', reason: 'UNKNOWN' } } }
 
 test('다음 on the last song stops the sound, then the bar goes away', async ({ page, api }) => {

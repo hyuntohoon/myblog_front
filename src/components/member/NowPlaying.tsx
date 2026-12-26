@@ -150,8 +150,8 @@ function SyncControl({ iso, onSync, syncing }: { iso?: string | null, onSync?: (
 	className="iconbtn mono"
 	onClick={onSync}
 	disabled={syncing}
-	aria-label="지금 재생 상태 동기화"
-	title="동기화"
+	aria-label="새로고침"
+	title="새로고침"
 	style={{ width: 26, height: 26, fontSize: 14, lineHeight: 1, flex: '0 0 auto' }}
         >
           {syncing ? '…' : '↻'}
@@ -358,14 +358,14 @@ export function useNowPlaying() {
       // to the standing the settings matrix reads — and the sentence names the one
       // thing that fixes it instead of telling the member their account cannot.
       playbackSession.recordControlFailure(r)
-      flashNote('Spotify에 재생 중인 기기가 없어요. 앱에서 재생을 시작해 주세요')
+      flashNote('재생 중인 기기가 없어요. Spotify 앱에서 재생을 시작해 주세요')
       return
     }
     if (r.reason === 'token') {
       playbackSession.recordControlFailure(r)
       return
     }
-    flashNote('제어에 실패했어요. 잠시 후 다시 시도해 주세요')
+    flashNote('조작하지 못했어요. 잠시 후 다시 시도해 주세요')
   }
 
   const playPause = async () => {
@@ -962,7 +962,7 @@ function WhyNoControlsLine() {
 	className="mono"
 	style={{ width: '100%', textAlign: 'left', borderTop: '1px solid var(--color-border-soft)', borderLeft: 0, borderRight: 0, borderBottom: 0, background: 'transparent', padding: '7px 16px 8px', fontSize: 'var(--text-xs)', letterSpacing: '.03em', color: 'var(--color-faded)', cursor: 'pointer' }}
       >
-        왜 컨트롤이 없나요?
+        재생 버튼이 안 보이나요?
       </button>
       {open && (
         <div
@@ -972,7 +972,7 @@ function WhyNoControlsLine() {
           {!conn && <div className="mono" style={{ fontSize: 'var(--text-xs)', color: 'var(--color-faded)' }}>확인 중…</div>}
           {conn && !why && (
             <div className="sans" style={{ fontSize: 12.5, lineHeight: 1.55, color: 'var(--color-subtle)' }}>
-              컨트롤을 막는 조건은 없어요. 재생 중인 기기가 없으면 잠시 뒤 다시 보입니다.
+              재생 중인 기기가 있으면 잠시 후 다시 보여요.
             </div>
           )}
           {why && (
@@ -996,9 +996,9 @@ function WhyNoControlsLine() {
 function ReconnectLine() {
   return (
     <div className="mono" style={{ borderTop: '1px solid var(--color-border-soft)', padding: '7px 16px 8px', fontSize: 'var(--text-xs)', letterSpacing: '.03em', color: 'var(--color-accent)' }}>
-      Spotify 연동이 만료됐어요 —
+      Spotify 연결이 끊겼어요.
       {' '}
-      <a href="/settings/" style={{ color: 'inherit' }}>설정에서 재연동</a>
+      <a href="/settings/" style={{ color: 'inherit' }}>설정에서 다시 연결</a>
     </div>
   )
 }
@@ -1061,10 +1061,10 @@ function LyricsEntry({ onOpen }: { onOpen: OnOpenLyrics }) {
     }
   }
   if (state === 'gone')
-    return <span className="mono" style={{ fontSize: 'var(--text-xs)', color: 'var(--color-faded)', letterSpacing: '.04em' }}>재생 중 아님</span>
+    return <span className="mono" style={{ fontSize: 'var(--text-xs)', color: 'var(--color-faded)', letterSpacing: '.04em' }}>재생 중인 곡이 없어요</span>
   return (
     <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
-      {state === 'failed' && <span className="mono" style={{ fontSize: 'var(--text-xs)', color: 'var(--color-faded)', letterSpacing: '.04em' }}>확인 실패</span>}
+      {state === 'failed' && <span className="mono" style={{ fontSize: 'var(--text-xs)', color: 'var(--color-faded)', letterSpacing: '.04em' }}>확인하지 못했어요</span>}
       {/* Quiet text-link entry (not a boxed button) — same borderless control
           family as the dashboard's 새로고침; keeps the narrow control row on
           one line next to the ↻ iconbtn. */}
@@ -1130,10 +1130,10 @@ function ResumeLastButton({ latest, onStarted, onNote }: { latest: RecentTrackIt
 	disabled={busy}
 	className="sans"
 	aria-label={`${latest.track_name} 이어듣기`}
-	title="마지막에 들은 곡부터 이어듣기"
+	title="이어듣기"
 	style={{ padding: '5px 11px', borderRadius: 5, border: '1px solid var(--color-border)', background: 'transparent', color: 'var(--color-text)', cursor: busy ? 'default' : 'pointer', opacity: busy ? 0.55 : 1, fontSize: 'var(--text-xs)', whiteSpace: 'nowrap' }}
     >
-      {busy ? '재생 요청 중…' : '▶ 이어듣기'}
+      {busy ? '재생 준비 중…' : '▶ 이어듣기'}
     </button>
   )
 }
@@ -1155,7 +1155,7 @@ function IdleBox({ compact = false, iso, latest, onSync, syncing, reconnect = fa
                   <div className="sans" style={{ fontSize: 'var(--text-xs)', color: 'var(--color-subtle)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{latest.artist_name}</div>
                 </>
               ) :
-            <div className="serif italic" style={{ fontSize: compact ? 16 : 18, color: 'var(--color-subtle)' }}>재생 중 아님</div>}
+            <div className="serif italic" style={{ fontSize: compact ? 16 : 18, color: 'var(--color-subtle)' }}>재생 중인 곡이 없어요</div>}
         </div>
         <span style={{ marginLeft: 'auto', display: 'inline-flex', alignItems: 'center', gap: 8 }}>
           {latest?.spotify_track_id && isLoggedIn() && (
@@ -1191,7 +1191,7 @@ function NowPlayingFull({ np, state, sync, syncing, latest, onOpenLyrics, moment
         <div style={{ flex: 1, minWidth: 0 }}>
           <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 8, rowGap: 6, marginBottom: 6 }}>
             <Equalizer playing={!paused} h={12} />
-            <span className="kicker" style={{ color: 'var(--color-accent)', whiteSpace: 'nowrap' }}>NOW PLAYING</span>
+            <span className="kicker" style={{ color: 'var(--color-accent)', whiteSpace: 'nowrap' }}>재생 중</span>
             <span style={{ marginLeft: 'auto', display: 'flex', flexWrap: 'wrap', justifyContent: 'flex-end', alignItems: 'center', gap: 10, rowGap: 6, minWidth: 0 }}>
               {onOpenLyrics && <LyricsEntry onOpen={onOpenLyrics} />}
               <SyncControl iso={np.updated_at} onSync={onSync} syncing={syncing} />
@@ -1268,7 +1268,7 @@ function NowPlayingList({ np, state, sync, syncing, latest, onOpenLyrics, moment
       <div style={{ padding: '10px 8px 8px' }}>
         <div className="meta" style={{ padding: '0 8px 8px' }}>최근 들은 앨범</div>
         {recent == null && <div className="meta" style={{ padding: '4px 8px' }}>불러오는 중…</div>}
-        {recent != null && recent.length === 0 && <div className="meta" style={{ padding: '4px 8px' }}>기록이 없습니다</div>}
+        {recent != null && recent.length === 0 && <div className="meta" style={{ padding: '4px 8px' }}>기록이 없어요</div>}
         {(recent ?? []).slice(0, 6).map((it, i) => (
           <button type="button" key={it.album_id} onClick={() => openAlbum({ albumId: it.album_id, title: it.album?.title, artist: (it.album?.artist_names ?? []).join(', ') || undefined, cover: it.album?.cover_url })} style={{ display: 'flex', gap: 12, alignItems: 'center', width: '100%', border: 'none', background: 'none', padding: 8, cursor: 'pointer', textAlign: 'left', font: 'inherit', color: 'inherit', borderTop: i ? '1px solid var(--color-border-soft)' : 'none' }}>
             <Cover src={it.album?.cover_url} label={it.album?.title ?? '?'} size={32} radius={2} />
@@ -1322,7 +1322,7 @@ function NowPlayingBanner({ np, state, sync, syncing, latest, onOpenLyrics, mome
         <AlbumCoverLink id={live ? live.album_id : latest?.album_id} title={live ? live.album : latest?.album_name} artist={live ? live.artist : latest?.artist_name} cover={live ? live.album_cover_url : (latest?.album?.cover_url ?? null)} label={(live ? live.album ?? live.track : latest ? latest.album_name ?? latest.track_name : '—') ?? '—'} size={narrow ? 84 : 116} radius={4} />
         <div style={{ flex: 1, minWidth: 0 }}>
           <div className="kicker" style={{ marginBottom: 8, display: 'flex', flexWrap: 'wrap', gap: 10, rowGap: 6, alignItems: 'center' }}>
-            <span style={{ whiteSpace: 'nowrap', color: live ? 'var(--color-accent)' : latest ? 'var(--color-text)' : 'var(--color-faded)' }}>{live || !latest ? 'NOW PLAYING' : '최근 재생'}</span>
+            <span style={{ whiteSpace: 'nowrap', color: live ? 'var(--color-accent)' : latest ? 'var(--color-text)' : 'var(--color-faded)' }}>{live || !latest ? '재생 중' : '최근 재생'}</span>
             <span style={{ marginLeft: 'auto', display: 'flex', flexWrap: 'wrap', justifyContent: 'flex-end', alignItems: 'center', gap: 10, rowGap: 6, minWidth: 0 }}>
               {live && onOpenLyrics && <LyricsEntry onOpen={onOpenLyrics} />}
               {!live && latest?.spotify_track_id && isLoggedIn() && (
@@ -1382,7 +1382,7 @@ function NowPlayingBanner({ np, state, sync, syncing, latest, onOpenLyrics, mome
                 ) :
               (
                   <div className="serif italic" style={{ fontSize: narrow ? 'clamp(18px,5vw,22px)' : 'clamp(22px,3vw,30px)', fontWeight: 500, color: 'var(--color-subtle)', lineHeight: 1.1, padding: '6px 0 4px' }}>
-                    재생 중 아님
+                    재생 중인 곡이 없어요
                   </div>
                 )}
         </div>

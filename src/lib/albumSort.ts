@@ -4,17 +4,17 @@ import type { BoardAlbum } from '@lib/buckets'
 export type SortMode = 'manual' | 'newest' | 'oldest' | 'popular' | 'saved_desc' | 'saved_asc'
 
 export const SORT_OPTS: { v: SortMode, l: string }[] = [
-  { v: 'manual', l: '수동' },
-  { v: 'newest', l: '최신' },
-  { v: 'oldest', l: '오래된' },
-  { v: 'popular', l: '인기' },
+  { v: 'manual', l: '내 순서' },
+  { v: 'newest', l: '최신순' },
+  { v: 'oldest', l: '오래된순' },
+  { v: 'popular', l: '인기순' },
 ]
 export const LIB_SORT_OPTS: { v: SortMode, l: string }[] = [
-  { v: 'saved_desc', l: '저장 최신' },
-  { v: 'saved_asc', l: '저장 오래된' },
-  { v: 'newest', l: '발매 최신' },
-  { v: 'oldest', l: '발매 오래된' },
-  { v: 'popular', l: '인기' },
+  { v: 'saved_desc', l: '최근 저장순' },
+  { v: 'saved_asc', l: '오래된 저장순' },
+  { v: 'newest', l: '최신 발매순' },
+  { v: 'oldest', l: '오래된 발매순' },
+  { v: 'popular', l: '인기순' },
 ]
 // Spotify saved time (ISO) of an album, for the library's saved_* sorts. Absent
 // outside the library bucket — those sorts are never offered there.

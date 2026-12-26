@@ -126,7 +126,7 @@ const IN_PAGE_OK = { ok: true, rung: 'in-page', degraded: true, message: '이 �
 const FAILURE = {
   ok: false,
   reason: 'transient',
-  message: '재생 토큰을 가져오지 못했어요. 잠시 후 다시 시도해 주세요.',
+  message: '재생하지 못했어요. 잠시 후 다시 시도해 주세요.',
 } as const
 
 let nextPlayOutcome: typeof OK | typeof IN_PAGE_OK | typeof FAILURE
@@ -1163,7 +1163,7 @@ describe('▶ replaces the queue', () => {
     expect(mocks.replacePlaybackQueue).toHaveBeenCalledWith('playback-bucket', { trackIds: ['t9'] })
     expect(queueTrackIds()).toEqual(['t9'])
     expect(mocks.play).toHaveBeenLastCalledWith({ kind: 'uris', uris: ['provider:track:t9'] })
-    expect(outcome).toMatchObject({ ok: true, message: '재생 대기열을 이 곡으로 바꿨어요' })
+    expect(outcome).toMatchObject({ ok: true, message: '대기열을 이 곡으로 바꿨어요' })
   })
 
   it('plays through the ladder without writing when the user has no Playback Bucket', async () => {
@@ -1232,10 +1232,10 @@ describe('▶ replace — failures preserve', () => {
     expect(queueTrackIds()).toEqual(['track-a', 'track-b'])
     expect(server.map(item => item.trackId)).toEqual(['track-a', 'track-b'])
     expect(mocks.play).not.toHaveBeenCalled()
-    expect(outcome).toMatchObject({ ok: false, message: '재생 대기열을 바꾸지 못했어요', undo: null })
+    expect(outcome).toMatchObject({ ok: false, message: '대기열을 바꾸지 못했어요', undo: null })
     expect(playbackSession.getSnapshot()).toMatchObject({
       busy: false,
-      notice: { tone: 'error', message: '재생 대기열을 바꾸지 못했어요' },
+      notice: { tone: 'error', message: '대기열을 바꾸지 못했어요' },
     })
   })
 
@@ -1254,7 +1254,7 @@ describe('▶ replace — failures preserve', () => {
     await settleAll()
     const outcome = await pending
 
-    expect(outcome).toMatchObject({ ok: false, message: '재생 대기열을 바꾸지 못했어요', undo: null })
+    expect(outcome).toMatchObject({ ok: false, message: '대기열을 바꾸지 못했어요', undo: null })
     expect(mocks.listBuckets).toHaveBeenCalled()
     expect(queueTrackIds()).toEqual(['t1', 't2'])
   })
@@ -1275,7 +1275,7 @@ describe('▶ replace — failures preserve', () => {
     const pending = playbackSession.replaceQueueAndPlay({ kind: 'album', albumId: 'alb-1' })
     await vi.advanceTimersByTimeAsync(16_000)
     const outcome = await pending
-    expect(outcome).toMatchObject({ ok: false, message: '재생 대기열을 바꾸지 못했어요' })
+    expect(outcome).toMatchObject({ ok: false, message: '대기열을 바꾸지 못했어요' })
     // The immediate re-read saw the server before its commit — honestly the old queue.
     expect(queueTrackIds()).toEqual(['track-a', 'track-b'])
 
@@ -1294,7 +1294,7 @@ describe('▶ replace — failures preserve', () => {
 
     expect(queueTrackIds()).toEqual(['track-a', 'track-b'])
     expect(mocks.play).not.toHaveBeenCalled()
-    expect(outcome).toMatchObject({ ok: false, message: '이 앨범은 아직 트랙 정보가 없어요', undo: null })
+    expect(outcome).toMatchObject({ ok: false, message: '이 앨범은 아직 곡 정보가 없어요', undo: null })
   })
 
   it('keeps the replaced queue and still offers Undo when the play fails', async () => {
@@ -1334,7 +1334,7 @@ describe('▶ replace — Undo', () => {
     expect(mocks.replacePlaybackQueue).toHaveBeenLastCalledWith('playback-bucket', { trackIds: ['track-a', 'track-b'] })
     expect(queueTrackIds()).toEqual(['track-a', 'track-b'])
     expect(server.map(item => item.trackId)).toEqual(['track-a', 'track-b'])
-    expect(undone).toMatchObject({ ok: true, message: '이전 재생 대기열로 되돌렸어요' })
+    expect(undone).toMatchObject({ ok: true, message: '이전 대기열로 되돌렸어요' })
     // The restored rows are NEW memberships, so the id the session held addresses a
     // row that no longer exists. It must not keep pointing at it.
     expect(playbackSession.getSnapshot().currentItemId).toBeNull()
@@ -2614,7 +2614,7 @@ describe('queue execution invariant', () => {
     expect(playbackSession.getSnapshot()).toMatchObject({
       currentItemId: 'a',
       playing: true,
-      notice: { tone: 'error', message: '대기열 순서를 재생기에 반영하지 못했어요. 잠시 후 다시 시도해 주세요' },
+      notice: { tone: 'error', message: '바꾼 순서대로 재생하지 못해요. 잠시 후 다시 시도해 주세요' },
     })
 
     // And the debt stands, exactly as on the play-failed branch: a later track

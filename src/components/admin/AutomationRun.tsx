@@ -31,7 +31,7 @@ type Phase =
 	{ kind: 'failed', requestId: string, message: string, resend: boolean, basis: Basis }
 
 export const RUN_CONFIRM_TEXT =
-	'예약 실행과 같은 작업을 지금 한 번 시작합니다. 버튼은 시작 요청만 보내고, 결과는 실행이 끝난 뒤 이 줄에 나타납니다. 시작한 뒤 10분 동안은 다시 누를 수 없습니다.'
+	'예약 실행과 같은 작업을 지금 한 번 실행해요. 시작하면 10분 동안 다시 누를 수 없어요.'
 
 export type PostedRuns = ReadonlyMap<string, { run: RunState, basis: Basis }>
 
@@ -43,27 +43,27 @@ export function effectiveRun(job: AutomationJob, posted: PostedRuns): RunState |
 
 function outcomeNote(r: Extract<RunResult, { kind: 'ok' }>['result']): string {
 	const base = r.outcome === 'invoked' ?
-		'실행을 시작했습니다. 끝나면 결과가 여기에 표시됩니다.' :
+		'실행을 시작했어요.' :
 			(r.outcome === 'invoke_failed' ?
-				'워커 호출에 실패해 시작되지 않았습니다. 다시 눌러도 됩니다.' :
-				'요청은 기록됐지만 호출 결과를 확인하지 못했습니다.')
+				'시작하지 못했어요. 다시 눌러 주세요.' :
+				'시작했는지 알 수 없어요.')
 	return r.replayed ? `${base} (같은 요청이 이미 처리돼 그 결과를 다시 받았습니다.)` : base
 }
 
 export function runFailure(r: Exclude<RunResult, { kind: 'ok' }>): { message: string, resend: boolean } {
 	if (r.kind === 'forbidden')
-		return { message: '오너 계정만 실행할 수 있습니다(403).', resend: false }
+		return { message: '오너 계정으로 로그인해야 실행할 수 있어요.', resend: false }
 	if (r.kind === 'unknown_job')
-		return { message: '이 작업에는 지금 실행 기능이 없습니다(404).', resend: false }
+		return { message: '지금 실행할 수 없는 작업이에요.', resend: false }
 	if (r.kind === 'rejected') {
 		const x = r.rejection
 		if (x.code === 'job_paused')
-			return { message: '일시정지 중이라 실행하지 않았습니다(409). 먼저 재개하세요.', resend: false }
+			return { message: '일시정지 중이라 실행하지 않았어요. 먼저 재개해 주세요.', resend: false }
 		if (x.code === 'cooldown') {
 			const at = kst(x.cooldown_until)
 			return { message: `방금 실행한 작업이라 실행하지 않았습니다(409).${at ? ` ${at} 이후 다시 실행할 수 있습니다.` : ''}`, resend: false }
 		}
-		return { message: '이 요청 번호가 이미 다른 동작에 쓰였습니다(409). 닫고 다시 시도해 주세요.', resend: false }
+		return { message: '요청이 겹쳤어요. 닫고 다시 시도해 주세요.', resend: false }
 	}
 	if (r.status != null && r.status < 500)
 		return { message: `요청이 거절됐습니다(HTTP ${r.status}). 실행되지 않았습니다.`, resend: false }
@@ -158,7 +158,7 @@ export function JobRun({ job, run, paused, now, onPosted, onChanged }: {
 					<div className="auto-ctl-buttons">
 						{phase.resend && (
 							<button type="button" className="auto-button auto-button--strong" onClick={() => void send(phase.requestId)}>
-								같은 요청(지금 실행) 다시 보내기
+								다시 보내기
 							</button>
 						)}
 						<button
@@ -169,7 +169,7 @@ export function JobRun({ job, run, paused, now, onPosted, onChanged }: {
 								onChanged()
 							}}
 						>
-							닫고 현황 다시 읽기
+							닫고 새로고침
 						</button>
 					</div>
 				</div>

@@ -235,9 +235,9 @@ export default function BrowseGenres() {
 			{status === 'loading' ?
 				<Skeleton /> :
 				status === 'error' ?
-					<div className="meta" style={{ padding: '28px 4px', color: 'var(--color-faded)' }}>장르 분포를 불러오지 못했습니다.</div> :
+					<div className="meta" style={{ padding: '28px 4px', color: 'var(--color-faded)' }}>장르를 불러오지 못했어요.</div> :
 					rows.length === 0 ?
-						<div className="meta" style={{ padding: '28px 4px', color: 'var(--color-faded)' }}>아직 분류된 장르가 없습니다.</div> :
+						<div className="meta" style={{ padding: '28px 4px', color: 'var(--color-faded)' }}>아직 장르가 없어요.</div> :
 						(
 								<>
 									<p className="serif" style={{ color: 'var(--color-subtle)', fontSize: 13.5, lineHeight: 1.4, margin: '0 0 4px' }}>

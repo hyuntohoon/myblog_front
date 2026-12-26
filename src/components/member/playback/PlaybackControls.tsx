@@ -14,10 +14,10 @@ export const playbackControlCopy = {
   // the two helpers the Global Player actually routes seek and modes through fell
   // to the generic "잠시 후 다시 시도" — the retry sentence, for the one failure a
   // retry cannot fix, shown beside the correct sentence at the same moment.
-  noDevice: 'Spotify에 재생 중인 기기가 없어요. 앱에서 재생을 시작해 주세요',
-  failed: '제어에 실패했어요. 잠시 후 다시 시도해 주세요',
-  likeFailed: '좋아요 변경에 실패했어요. 잠시 후 다시 시도해 주세요',
-  fixedVolume: '이 기기는 볼륨 조절을 지원하지 않아요',
+  noDevice: '재생 중인 기기가 없어요. Spotify 앱에서 재생을 시작해 주세요',
+  failed: '조작하지 못했어요. 잠시 후 다시 시도해 주세요',
+  likeFailed: '좋아요를 바꾸지 못했어요. 잠시 후 다시 시도해 주세요',
+  fixedVolume: '이 기기는 볼륨을 조절할 수 없어요',
   modeFailed: '설정을 바꾸지 못했어요. 잠시 후 다시 시도해 주세요',
 } as const
 
@@ -154,7 +154,7 @@ export function PlaybackLikeControl({ state, onToggle, size }: { state: LikedSta
   const style: CSSProperties = { width: size, height: size, border: 'none', background: 'none', display: 'grid', placeItems: 'center', flex: '0 0 auto', padding: 0, color: liked ? 'var(--color-accent)' : 'var(--color-text)', fontSize: Math.round(size * 0.62), lineHeight: 1, textDecoration: 'none', opacity: state === 'loading' || state === 'unknown' ? 0.38 : 1 }
   if (state === 'scope-missing') {
     return (
-      <a href="/settings/" aria-label="좋아요 권한 재동의하기" title="좋아요 기능을 쓰려면 재동의가 필요해요" style={{ ...style, cursor: 'pointer', color: 'var(--color-faded)' }}>
+      <a href="/settings/" aria-label="Spotify 다시 연결" title="Spotify를 다시 연결하면 좋아요를 쓸 수 있어요" style={{ ...style, cursor: 'pointer', color: 'var(--color-faded)' }}>
         ♡
       </a>
     )
@@ -288,7 +288,7 @@ export function PlaybackDevicePicker({ name, devices, activeDeviceId, onRefresh,
     const result = await onRefresh()
     if (!result.ok) {
       setError(result.reason === 'no-capability' ?
-        '기기 목록은 Spotify Premium 계정에서 볼 수 있어요.' :
+        '기기 목록은 Spotify Premium이 필요해요.' :
         '기기 목록을 가져오지 못했어요.')
     }
   }
@@ -301,7 +301,7 @@ export function PlaybackDevicePicker({ name, devices, activeDeviceId, onRefresh,
     setBusy(null)
     if (!result.ok) {
       setError(result.reason === 'no-capability' ?
-        '이 전환은 Spotify Premium 계정에서 사용할 수 있어요.' :
+        '기기 전환은 Spotify Premium이 필요해요.' :
         '기기를 바꾸지 못했어요.')
       return
     }
@@ -317,7 +317,7 @@ export function PlaybackDevicePicker({ name, devices, activeDeviceId, onRefresh,
     setBusy(null)
     if (!result.ok) {
       setError(result.reason === 'no-capability' ?
-        '이 브라우저 재생은 Spotify Premium 계정에서 사용할 수 있어요.' :
+        '이 브라우저에서 재생하려면 Spotify Premium이 필요해요.' :
         '이 브라우저로 옮기지 못했어요.')
       return
     }
@@ -379,7 +379,7 @@ export function PlaybackDevicePicker({ name, devices, activeDeviceId, onRefresh,
           )}
           {devices?.length === 0 && (
             <div className="mono" style={{ padding: '6px 9px 8px', fontSize: 'var(--text-3xs)', color: 'var(--color-faded)', lineHeight: 1.5 }}>
-              다른 기기가 없어요. Spotify 앱을 켜면 여기에 나타납니다.
+              다른 기기가 없어요. Spotify 앱을 켜면 여기에 보여요.
             </div>
           )}
         </div>,

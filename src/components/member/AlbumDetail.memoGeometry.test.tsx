@@ -88,7 +88,7 @@ describe('memoWindow surface geometry', () => {
 		await waitFor(() => expect(modal).toHaveClass('is-surface-mounted'))
 		expect(screen.getByRole('textbox', { name: '메모' })).toBeInTheDocument()
 		expect(screen.queryByRole('button', { name: '테스트 분리' })).not.toBeInTheDocument()
-		expect(screen.queryByRole('button', { name: '리서치 노트 열기' })).not.toBeInTheDocument()
+		expect(screen.queryByRole('button', { name: '조사 노트' })).not.toBeInTheDocument()
 		// Centred at its own width, with no empty column where the panel would be.
 		expect(Number.parseFloat(modal.style.left) * 2 + Number.parseFloat(modal.style.width)).toBeCloseTo(1600, 5)
 	})
@@ -196,6 +196,6 @@ describe('memoWindow surface geometry', () => {
 		expect(container.querySelector('[data-resize-edge]')).not.toBeInTheDocument()
 		// the phone panel is a modal over the memo, so it waits for an explicit open
 		expect(screen.queryByRole('button', { name: '테스트 분리' })).not.toBeInTheDocument()
-		expect(screen.getByRole('button', { name: '리서치 노트 열기' })).toBeInTheDocument()
+		expect(screen.getByRole('button', { name: '조사 노트' })).toBeInTheDocument()
 	})
 })

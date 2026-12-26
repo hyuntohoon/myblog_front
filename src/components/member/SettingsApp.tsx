@@ -44,7 +44,7 @@ interface GuideFeature {
 function IntegrationGuide({ standing, features, next, helpHref }: { standing: string, features: GuideFeature[], next: string, helpHref?: string }) {
 	return (
 		<div style={{ marginTop: 2, padding: '13px 14px', border: '1px solid var(--color-border-soft)', borderRadius: 'var(--radius-sm)', display: 'flex', flexDirection: 'column', gap: 10 }}>
-			<div className="kicker">이 연동으로 열리는 기능</div>
+			<div className="kicker">쓸 수 있는 기능</div>
 			<div className="mono" style={{ fontSize: 'var(--text-xs)', letterSpacing: '0.03em', color: 'var(--color-faded)' }}>{standing}</div>
 			<div style={{ display: 'grid', gridTemplateColumns: 'minmax(128px, .8fr) minmax(0, 1.2fr)', gap: '7px 12px' }}>
 				{features.map(feature => (
@@ -55,7 +55,7 @@ function IntegrationGuide({ standing, features, next, helpHref }: { standing: st
 				))}
 			</div>
 			<div className="sans" style={{ borderTop: '1px solid var(--color-border-soft)', paddingTop: 9, fontSize: 12.5, lineHeight: 1.55, color: 'var(--color-subtle)' }}>{next}</div>
-			{helpHref && <a className="sans" href={helpHref} style={{ fontSize: 'var(--text-xs)', color: 'var(--color-accent)' }}>기능별 조건 자세히 보기 →</a>}
+			{helpHref && <a className="sans" href={helpHref} style={{ fontSize: 'var(--text-xs)', color: 'var(--color-accent)' }}>기능별 조건 보기 →</a>}
 		</div>
 	)
 }
@@ -83,7 +83,7 @@ function SpotifyCapabilityGuide({ conn }: { conn: Integration | null }) {
 	// them now — deleting them is the point of the refactor, not a side effect of it.
 	const probe = readSpotifyCapabilityStanding()
 	const next = !connected ?
-		(conn ? '재동의하면 라이브 바·가사·기기 안내와 무료 계정에서도 가능한 좋아요가 열려요. 재생 컨트롤은 Premium 전용이에요.' : '연동하면 스냅샷·라이브 바·가사·기기 안내와 무료 계정에서도 가능한 좋아요가 열려요. 재생 컨트롤은 Premium 전용이에요.') :
+		(conn ? '다시 연결하면 재생 중인 곡, 가사, 기기 전환, 좋아요를 쓸 수 있어요. 재생 조작은 Premium만 돼요.' : '가사, 기기 전환, 좋아요는 무료 계정도 돼요. 재생 조작은 Premium만 돼요.') :
 		generation === 'legacy' ?
 '재동의 한 번으로 기기 안내와 좋아요 권한까지 열려요. 좋아요는 무료 계정도 쓸 수 있고, 재생 컨트롤만 Premium 전용이에요.' :
 			generation === 'playback' ? '재동의하면 좋아요가 열려요. 좋아요는 무료 계정도 사용할 수 있어요.' : generation === 'library' ? '재동의하면 팔로우한 아티스트의 가사 번역까지 열려요. 지금 권한으로도 나머지 기능은 모두 쓸 수 있어요.' : '현재 권한으로 모든 기능이 열려요. 재생 컨트롤만 Spotify Premium이 필요해요.'
@@ -143,7 +143,7 @@ function LastfmConnect({ initial }: { initial: Integration | null }) {
 	if (conn) {
 		const isError = conn.status === 'error'
 		const statusLabel = isError ?
-			'사용자를 찾지 못했어요 — 이름을 확인하고 다시 연결해 주세요' :
+			'사용자를 찾지 못했어요. 이름을 확인하고 다시 연결해 주세요' :
 			conn.status === 'connected' ? '연결됨' : conn.status
 		return (
 			<div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
@@ -164,7 +164,7 @@ function LastfmConnect({ initial }: { initial: Integration | null }) {
 	return (
 		<div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
 			<p className="sans" style={{ margin: 0, fontSize: 13.5, color: 'var(--color-subtle)' }}>
-				Last.fm 사용자 이름을 연결하면 최근 들은 곡이 프로필에 나타나요. OAuth 없이 공개 프로필만 읽어요.
+				연결하면 최근 들은 곡이 프로필에 보여요. Last.fm 공개 프로필만 읽어요.
 			</p>
 			<LastfmCapabilityGuide connected={false} />
 			<Field label="Last.fm 사용자 이름">
@@ -233,7 +233,7 @@ function SpotifyConnect({ initial }: { initial: Integration | null }) {
 		// `user-follow-read`, so the re-consent prompt has to fire for that case too.
 		const needsFollowReconsent = conn.status === 'connected' && spotifyGrantLacksFollowScope(conn.scope)
 		const statusLabel = needsReauth ?
-			'다시 연결이 필요해요 — 재생 기록을 읽지 못하고 있어요' :
+			'연결이 끊겼어요. 다시 연결해 주세요' :
 			conn.status === 'connected' ? '연결됨' : conn.status
 		return (
 			<div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
@@ -248,12 +248,12 @@ function SpotifyConnect({ initial }: { initial: Integration | null }) {
 				)}
 				{needsLibraryReconsent && (
 					<span className="meta" style={{ padding: '8px 10px', color: 'var(--color-accent)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-sm)', textTransform: 'none' }}>
-						좋아요 기능을 쓰려면 재동의가 필요해요 — 무료 계정도 재동의 후 좋아요를 쓸 수 있어요.
+						다시 연결하면 좋아요를 쓸 수 있어요. 무료 계정도 돼요.
 					</span>
 				)}
 				{needsFollowReconsent && !needsLibraryReconsent && (
 					<span className="meta" style={{ padding: '8px 10px', color: 'var(--color-accent)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-sm)', textTransform: 'none' }}>
-						팔로우한 아티스트의 가사 번역을 받으려면 재동의가 필요해요 — 팔로우 목록은 읽기만 하고 Spotify에는 쓰지 않아요.
+						다시 연결하면 팔로우한 아티스트의 가사 번역을 받을 수 있어요. 팔로우 목록은 읽기만 해요.
 					</span>
 				)}
 				<SpotifyCapabilityGuide conn={conn} />
@@ -269,11 +269,11 @@ function SpotifyConnect({ initial }: { initial: Integration | null }) {
 	return (
 		<div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
 			<p className="sans" style={{ margin: 0, fontSize: 13.5, color: 'var(--color-subtle)' }}>
-				Spotify 계정을 연결하면 최근 들은 곡과 지금 재생 중인 곡이 프로필에 나타나요. 재생 기록·컨트롤과 좋아요 권한을 요청해요.
+				연결하면 최근 들은 곡과 재생 중인 곡이 프로필에 보여요. 재생 기록, 재생 조작, 좋아요, 팔로우 목록 권한을 요청해요.
 			</p>
 			<SpotifyCapabilityGuide conn={null} />
 			<div style={{ display: 'flex', alignItems: 'center', gap: 12, justifyContent: 'flex-end' }}>
-				{!available && <span className="meta" style={{ textTransform: 'none' }}>연결 준비 중이에요</span>}
+				{!available && <span className="meta" style={{ textTransform: 'none' }}>지금은 연결할 수 없어요</span>}
 				<button type="button" className="btn btn-solid" disabled={!available} onClick={onAuthorize}>Spotify 연결</button>
 			</div>
 		</div>
@@ -416,7 +416,7 @@ export function SettingsApp() {
 			<div style={{ maxWidth: 560 }}>
 				<SectionTitle kicker="ACCOUNT" title="설정" />
 				<div className="panel" style={{ padding: 24, textAlign: 'center' }}>
-					<span className="meta">프로필을 불러오지 못했어요 — 새로고침해 주세요.</span>
+					<span className="meta">불러오지 못했어요. 새로고침해 주세요.</span>
 				</div>
 			</div>
 		)
@@ -455,14 +455,14 @@ export function SettingsApp() {
 									</div>
 								</Field>
 
-								<Field label="표시 이름" hint="리뷰·버킷에 작성자로 보이는 이름이에요.">
+								<Field label="닉네임" hint="평가와 버킷에 보이는 이름이에요.">
 									<input
 										className="sans"
 										style={FIELD_STYLE}
 										value={displayName}
 										onChange={e => edit(setDisplayName)(e.target.value)}
 										maxLength={80}
-										aria-label="표시 이름"
+										aria-label="닉네임"
 									/>
 								</Field>
 
@@ -477,7 +477,7 @@ export function SettingsApp() {
 
 							{/* 연동 — FEAT-multi-user 3a Last.fm + 3b Spotify (AI keys later) */}
 							<section className="panel" style={{ padding: 22, display: 'flex', flexDirection: 'column', gap: 16 }}>
-								<div className="serif" style={{ fontSize: 21, fontWeight: 500, lineHeight: 1.1 }}>연동</div>
+								<div className="serif" style={{ fontSize: 21, fontWeight: 500, lineHeight: 1.1 }}>연결</div>
 								<IntegrationsPanel />
 							</section>
 

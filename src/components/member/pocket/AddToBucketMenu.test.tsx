@@ -170,7 +170,7 @@ describe('home album-card add fallback', () => {
 describe('album add fallback into the Playback Bucket', () => {
 	const playbackBucket = {
 		id: 'pb-1',
-		name: '재생 대기열',
+		name: '대기열',
 		color: null,
 		isDone: false,
 		kind: 'playback_queue',
@@ -193,7 +193,7 @@ describe('album add fallback into the Playback Bucket', () => {
 
 		fireEvent.click(screen.getByRole('button', { name: '버킷에 담기' }))
 		await screen.findByRole('dialog', { name: '버킷 선택' })
-		fireEvent.click(screen.getByRole('button', { name: '재생 대기열' }))
+		fireEvent.click(screen.getByRole('button', { name: '대기열' }))
 
 		await waitFor(() => expect(buckets.expandAlbumTracks).toHaveBeenCalledWith('pb-1', 'album-1'))
 		expect(buckets.addBucketItem).not.toHaveBeenCalled()
@@ -208,8 +208,8 @@ describe('album add fallback into the Playback Bucket', () => {
 
 		fireEvent.click(screen.getByRole('button', { name: '버킷에 담기' }))
 		await screen.findByRole('dialog', { name: '버킷 선택' })
-		fireEvent.click(screen.getByRole('button', { name: '재생 대기열' }))
+		fireEvent.click(screen.getByRole('button', { name: '대기열' }))
 
-		await screen.findByText('이 앨범은 아직 트랙 정보가 없어요')
+		await screen.findByText('이 앨범은 아직 곡 정보가 없어요')
 	})
 })

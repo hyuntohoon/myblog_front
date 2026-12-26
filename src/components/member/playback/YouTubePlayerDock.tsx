@@ -60,7 +60,7 @@ export function YouTubePlayerDock({ onChooseVideo }: { onChooseVideo: () => void
   }, [fits])
 
   if (!fits) {
-    return <aside className="yt-player-size" role="status">영상을 표시하려면 가로 480px 이상의 화면이 필요해요. 창을 넓히거나 화면을 회전해 주세요.</aside>
+    return <aside className="yt-player-size" role="status">화면이 좁아 영상을 볼 수 없어요. 창을 넓히거나 기기를 돌려 주세요.</aside>
   }
   return (
     <section className="yt-player-dock" aria-label="YouTube 플레이어">

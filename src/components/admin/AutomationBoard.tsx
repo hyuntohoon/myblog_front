@@ -136,7 +136,7 @@ export default function AutomationBoard() {
 	if (state.kind === 'loading') {
 		return (
 			<div className="auto">
-				<h1 className="auto-title">자동화 현황</h1>
+				<h1 className="auto-title">자동화</h1>
 				<p className="auto-status" role="status">불러오는 중…</p>
 			</div>
 		)
@@ -145,9 +145,9 @@ export default function AutomationBoard() {
 	if (state.kind === 'forbidden') {
 		return (
 			<div className="auto">
-				<h1 className="auto-title">자동화 현황</h1>
+				<h1 className="auto-title">자동화</h1>
 				<p className="auto-status" role="alert">
-					이 페이지는 오너 계정만 볼 수 있습니다. 지금 로그인한 계정에는 권한이 없습니다(403).
+					오너 계정으로 로그인해야 볼 수 있어요.
 				</p>
 				<a className="auto-link" href="/">홈으로 가기</a>
 			</div>
@@ -157,16 +157,16 @@ export default function AutomationBoard() {
 	if (state.kind === 'error') {
 		return (
 			<div className="auto">
-				<h1 className="auto-title">자동화 현황</h1>
+				<h1 className="auto-title">자동화</h1>
 				<p className="auto-status" role="alert">
 					{state.status == null ?
-						'서버가 응답하지 않아 현황을 불러오지 못했습니다.' :
+						'서버가 응답하지 않아요.' :
 						`현황을 불러오지 못했습니다 (HTTP ${state.status}).`}
 					{' '}
-					화면에 보이는 것이 없다는 것은 작업이 없다는 뜻이 아닙니다.
+					작업 상태는 알 수 없어요.
 				</p>
 				<button type="button" className="auto-button" onClick={() => void load()} disabled={reloading}>
-					{reloading ? '읽는 중…' : '다시 읽기'}
+					{reloading ? '불러오는 중…' : '다시 시도'}
 				</button>
 			</div>
 		)
@@ -240,7 +240,7 @@ function Snapshot({ snapshot, reloading, onReload }: { snapshot: AutomationSnaps
 	return (
 		<div className="auto">
 			<header className="auto-head">
-				<h1 className="auto-title">자동화 현황</h1>
+				<h1 className="auto-title">자동화</h1>
 				<p className="auto-verdict">
 					대기열
 					{' '}
@@ -280,7 +280,7 @@ function Snapshot({ snapshot, reloading, onReload }: { snapshot: AutomationSnaps
 						KST
 					</span>
 					<button type="button" className="auto-button" onClick={onReload} disabled={reloading}>
-						{reloading ? '읽는 중…' : '다시 읽기'}
+						{reloading ? '불러오는 중…' : '새로고침'}
 					</button>
 					<div className="auto-seg" role="group" aria-label="보기 전환">
 						<button type="button" aria-pressed={view === 'flow'} onClick={() => switchView('flow')}>흐름</button>
@@ -298,7 +298,7 @@ function Snapshot({ snapshot, reloading, onReload }: { snapshot: AutomationSnaps
 				<aside className="auto-detail" ref={detailRef} aria-label="대기열 상세">
 					{current ?
 							<QueueDetail queue={current} verdict={verdicts.get(current.key)!} jobs={snapshot.jobs} beats={beats} now={now} detail={detail} ctl={ctl} /> :
-							<p className="auto-lede">대기열이 없습니다.</p>}
+							<p className="auto-lede">대기열이 없어요.</p>}
 				</aside>
 			</div>
 
@@ -330,7 +330,7 @@ function Snapshot({ snapshot, reloading, onReload }: { snapshot: AutomationSnaps
 			</details>
 
 			<section className="auto-section" aria-labelledby="auto-sources">
-				<h2 id="auto-sources" className="auto-h2">어디서 읽었나</h2>
+				<h2 id="auto-sources" className="auto-h2">읽은 곳</h2>
 				<p className="auto-lede">연결되지 않은 출처의 작업은 정상이 아니라 &lsquo;증거 없음&rsquo;으로 표시됩니다.</p>
 				<ul className="auto-sources">
 					{snapshot.sources.map(s => <SourceItem key={s.key} source={s} />)}
@@ -340,7 +340,7 @@ function Snapshot({ snapshot, reloading, onReload }: { snapshot: AutomationSnaps
 			<AwsSection aws={snapshot.aws ?? null} now={now} />
 
 			<section className="auto-section" aria-labelledby="auto-heartbeats">
-				<h2 id="auto-heartbeats" className="auto-h2">로컬 하트비트</h2>
+				<h2 id="auto-heartbeats" className="auto-h2">Mac 신호</h2>
 				{snapshot.heartbeats.length === 0 ?
 						(
 							<p className="auto-lede">
@@ -381,7 +381,7 @@ function AwsSection({ aws, now }: { aws: AutomationAws | null, now: number }) {
 			<h2 id="auto-aws" className="auto-h2">AWS 상태</h2>
 			<p className="auto-lede">
 				AWS가 직접 보고한 값입니다. 각 칸의 시각은 그 값을 읽은 때이고, 읽지 못한 칸은 0이 아니라 &lsquo;?&rsquo;로 표시됩니다.
-				EventBridge 규칙은 위 작업 목록에서 전달 기록으로 판정합니다(전달만 확인, 처리 성공은 아래 오류·DLQ로 봅니다).
+				예약 작업의 ‘최근 확인’은 시작 신호까지만 뜻해요. 실패는 아래 오류와 DLQ를 보세요.
 			</p>
 			<div className="auto-aws">
 				<div className="auto-aws-block">
@@ -449,7 +449,7 @@ function AwsSection({ aws, now }: { aws: AutomationAws | null, now: number }) {
 							{alarms.firing.map(n => (
 								<li key={n} className="auto-aws-item">
 <code>{n}</code>
-<span className="auto-aws-bad">ALARM</span>
+<span className="auto-aws-bad">경보</span>
         </li>
 							))}
 							{alarms.other.map(a => (
@@ -478,9 +478,9 @@ function LivenessMark({ status }: { status: LivenessStatus }) {
 function waitingText(queue: AutomationQueue, now: number): { big: string, sub: string } {
 	const r = readQueue(queue)
 	if (r.kind === 'unknown')
-		return { big: '?', sub: '읽기 실패' }
+		return { big: '?', sub: '읽지 못함' }
 	if (r.kind === 'empty')
-		return { big: '—', sub: '행 없음' }
+		return { big: '—', sub: '비어 있음' }
 	if (r.waiting === 0)
 		return { big: '0', sub: '대기 없음' }
 	const w = waitedFor(queue.oldest_waiting_at, now)
@@ -568,9 +568,9 @@ function TableView({ snapshot, flows, verdicts, selected, now, onPick }: { snaps
 						<th scope="col">상태 분포</th>
 						<th scope="col" className="r">대기</th>
 						<th scope="col" className="r">가장 오래</th>
-						<th scope="col" className="r">리스 만료</th>
+						<th scope="col" className="r">멈춘 실행</th>
 						<th scope="col" className="r">마지막 변경</th>
-						<th scope="col">판정</th>
+						<th scope="col">상태</th>
 					</tr>
 				</thead>
 				<tbody>
@@ -584,7 +584,7 @@ function TableView({ snapshot, flows, verdicts, selected, now, onPick }: { snaps
 									<button type="button" className="auto-rowpick">{q.label}</button>
 									<span className="auto-row-flow">{flowOf.get(q.key) ?? ''}</span>
 								</td>
-								<td>{r.kind === 'counted' ? <StateBar queue={q} /> : <span className="auto-faded">{r.kind === 'empty' ? '행 없음' : '읽기 실패'}</span>}</td>
+								<td>{r.kind === 'counted' ? <StateBar queue={q} /> : <span className="auto-faded">{r.kind === 'empty' ? '비어 있음' : '읽지 못함'}</span>}</td>
 								<td className="r">{r.kind === 'counted' ? r.waiting.toLocaleString('ko-KR') : '—'}</td>
 								<td className="r">{r.kind === 'counted' && r.waiting > 0 ? (waitedFor(q.oldest_waiting_at, now) ?? '—') : '—'}</td>
 								<td className={`r${q.stale_running ? ' auto-hot' : ''}`}>{q.stale_running == null ? '—' : q.stale_running.toLocaleString('ko-KR')}</td>
@@ -642,7 +642,7 @@ function QueueDetail({ queue, verdict, jobs, beats, now, detail, ctl }: { queue:
 			</div>
 
 			<div className="auto-d-sec">
-				<h3 className="auto-d-h">지금 숫자</h3>
+				<h3 className="auto-d-h">현재</h3>
 				{r.kind === 'counted' ?
 						(
 							<>
@@ -652,7 +652,7 @@ function QueueDetail({ queue, verdict, jobs, beats, now, detail, ctl }: { queue:
 										<dd>{r.waiting.toLocaleString('ko-KR')}</dd>
 									</div>
 									<div>
-										<dt>가장 오래 기다린 행</dt>
+										<dt>가장 오래 기다림</dt>
 										<dd>
 											{queue.oldest_waiting_at ?
 													<time dateTime={queue.oldest_waiting_at} title={`${kst(queue.oldest_waiting_at)} KST`}>{`${waitedFor(queue.oldest_waiting_at, now)}째`}</time> :
@@ -660,7 +660,7 @@ function QueueDetail({ queue, verdict, jobs, beats, now, detail, ctl }: { queue:
 										</dd>
 									</div>
 									<div>
-										<dt>리스 만료</dt>
+										<dt>멈춘 실행</dt>
 										<dd className={queue.stale_running ? 'auto-hot' : undefined}>{queue.stale_running == null ? '—' : queue.stale_running.toLocaleString('ko-KR')}</dd>
 									</div>
 									<div>
@@ -684,13 +684,13 @@ function QueueDetail({ queue, verdict, jobs, beats, now, detail, ctl }: { queue:
 								</ul>
 							</>
 						) :
-						<p className="auto-lede">{r.kind === 'empty' ? '행 없음 — 읽기는 성공했습니다.' : '읽기 실패 — 건수를 알 수 없습니다.'}</p>}
+						<p className="auto-lede">{r.kind === 'empty' ? '비어 있어요.' : '읽지 못해 몇 건인지 알 수 없어요.'}</p>}
 			</div>
 
 			<div className="auto-d-sec">
 				<h3 className="auto-d-h">처리하는 작업</h3>
 				{consumers.length === 0 ?
-						<p className="auto-lede">카탈로그에 이 대기열을 처리하는 작업이 적혀 있지 않습니다.</p> :
+						<p className="auto-lede">목록에 작업이 없어요.</p> :
 						(
 							<ul className="auto-consumers">
 								{consumers.map(j => (
@@ -721,19 +721,19 @@ function QueueDetail({ queue, verdict, jobs, beats, now, detail, ctl }: { queue:
 
 function DetailSections({ detail }: { detail: DetailState | null }) {
 	if (!detail || detail.kind === 'loading')
-		return <p className="auto-lede" role="status">사유와 흐름을 불러오는 중…</p>
+		return <p className="auto-lede" role="status">불러오는 중…</p>
 	if (detail.kind === 'forbidden')
-		return <p className="auto-lede" role="alert">상세는 오너 계정만 볼 수 있습니다(403).</p>
+		return <p className="auto-lede" role="alert">오너 계정으로 로그인해야 볼 수 있어요.</p>
 	if (detail.kind === 'error') {
 		return (
 			<p className="auto-lede" role="alert">
-				{detail.status == null ? '서버가 응답하지 않아 상세를 불러오지 못했습니다.' : `상세를 불러오지 못했습니다 (HTTP ${detail.status}).`}
+				{detail.status == null ? '서버가 응답하지 않아 상세를 볼 수 없어요.' : `상세를 불러오지 못했습니다 (HTTP ${detail.status}).`}
 			</p>
 		)
 	}
 	const d = detail.detail
 	if (d.status !== 'ok')
-		return <p className="auto-lede" role="alert">상세 읽기에 실패했습니다. 사유와 흐름을 알 수 없습니다.</p>
+		return <p className="auto-lede" role="alert">상세를 읽지 못했어요.</p>
 	const at = Date.parse(d.observed_at ?? '') || Date.now()
 	return (
 		<>
@@ -784,11 +784,11 @@ function Reasons({ detail }: { detail: QueueDetailData }) {
 				</p>
 			)}
 			{waiting.length === 0 ?
-					<p className="auto-lede">기다리는 행이 없습니다.</p> :
+					<p className="auto-lede">기다리는 것이 없어요.</p> :
 					<ReasonList rows={waiting} waiting />}
 			{other.length > 0 && (
 				<details className="auto-reasons-other">
-					<summary>다른 상태의 사유</summary>
+					<summary>다른 상태의 이유</summary>
 					<ReasonList rows={other} waiting={false} />
 				</details>
 			)}
@@ -847,7 +847,7 @@ function OldestSection({ detail, now }: { detail: QueueDetailData, now: number }
 				개
 			</h3>
 			{rows.length === 0 ?
-					<p className="auto-lede">기다리는 행이 없습니다.</p> :
+					<p className="auto-lede">기다리는 것이 없어요.</p> :
 					(
 						<ol className="auto-oldest">
 							{rows.map(r => (
@@ -949,7 +949,7 @@ function JobRow({ job, beat, queueLabels, now, onPick, ctl }: { job: AutomationJ
 				<JobRun job={job} run={effectiveRun(job, ctl.postedRuns)} paused={effectiveControl(job, ctl.posted)?.paused ?? null} now={now} onPosted={ctl.onRunPosted} onChanged={ctl.onChanged} />
 			</div>
 			<div className="auto-declared">
-				<span className="auto-declared-label">인벤토리</span>
+				<span className="auto-declared-label">목록상</span>
 				<span className={`auto-declared-state auto-declared--${job.declared_state}`}>
 					{DECLARED_LABEL[job.declared_state] ?? job.declared_state}
 				</span>
@@ -966,8 +966,8 @@ function HeartbeatRow({ beat, now }: { beat: AutomationHeartbeat, now: number })
 				<code>{beat.agent_key}</code>
 				{' '}
 				<time dateTime={beat.observed_at} title={`${kst(beat.observed_at)} KST`}>{relativeAge(beat.observed_at, now) ?? beat.observed_at}</time>
-				{beat.enabled === false && <span className="auto-tag">꺼짐 보고</span>}
-				{!beat.catalogued && <span className="auto-tag auto-tag--warn">카탈로그에 없음</span>}
+				{beat.enabled === false && <span className="auto-tag">꺼짐</span>}
+				{!beat.catalogued && <span className="auto-tag auto-tag--warn">목록에 없는 작업</span>}
 			</p>
 			{beat.last_outcome && <p className="auto-beat-outcome">{beat.last_outcome}</p>}
 			{details && <pre className="auto-beat-details">{details}</pre>}

@@ -118,7 +118,7 @@ describe('the write sheet', () => {
 		// …and nothing anywhere in the sheet says 평론.
 		const dialog = screen.getByRole('dialog', { name: '쓰기' })
 		expect(dialog.textContent).not.toContain('평론')
-		expect(screen.queryByRole('button', { name: '← 종류 다시 고르기' })).toBeNull()
+		expect(screen.queryByRole('button', { name: '← 뒤로' })).toBeNull()
 	})
 
 	it('hands 평가 to the existing rating editor with the album preselected', async () => {
@@ -204,7 +204,7 @@ describe('the write sheet', () => {
 		await mountAs(true)
 		fireEvent.click(await screen.findByRole('button', { name: /평가/ }))
 		expect(await screen.findByLabelText('앨범 검색')).toBeTruthy()
-		fireEvent.click(screen.getByRole('button', { name: '← 종류 다시 고르기' }))
+		fireEvent.click(screen.getByRole('button', { name: '← 뒤로' }))
 		expect(await screen.findByRole('button', { name: /평론/ })).toBeTruthy()
 	})
 })

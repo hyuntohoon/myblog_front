@@ -44,7 +44,7 @@ describe('lyricsReportsBoard', () => {
     render(<LyricsReportsBoard />)
     expect(await screen.findByText('Go Go')).toBeTruthy()
     expect(screen.getByText('신고가 열린 곡 2곡')).toBeTruthy()
-    expect(screen.getAllByText('재검사 뒤 가사가 바뀌었어요 — 확인해 주세요')).toHaveLength(1)
+    expect(screen.getAllByText('가사가 바뀌었어요. 확인해 주세요.')).toHaveLength(1)
     expect(screen.getByText(/<img src=x onerror=alert\(1\)>/)).toBeTruthy()
     expect(document.querySelector('.lrq img')).toBeNull()
   })
@@ -80,7 +80,7 @@ describe('lyricsReportsBoard', () => {
     fireEvent.click(await screen.findByRole('button', { name: '지금 가사가 맞아요' }))
     await waitFor(() => expect(decide).toHaveBeenCalledWith('sid-go-go', 'keep'))
     expect(await screen.findByText('「Go Go」 신고 2건을 닫았어요.')).toBeTruthy()
-    expect(await screen.findByText('열린 신고가 없어요.')).toBeTruthy()
+    expect(await screen.findByText('신고가 없어요.')).toBeTruthy()
     expect(get).toHaveBeenCalledTimes(2)
   })
 

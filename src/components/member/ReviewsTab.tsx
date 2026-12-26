@@ -56,7 +56,7 @@ function ReviewCard({ r, onOpen, onDelete, bucketName, hasResearch, boardHref }:
       openAlbum({ albumId, title: r.album, artist: r.artist || undefined, cover: r.cover })
       return
     }
-    onOpen({ album: r.album, artist: r.artist, genre: r.genre, year: r.year, rating: r.rating, track: r.type === '트랙 리뷰' ? r.album : undefined })
+    onOpen({ album: r.album, artist: r.artist, genre: r.genre, year: r.year, rating: r.rating, track: r.type === '곡 평론' ? r.album : undefined })
   }
   return (
     <article className="panel" style={{ padding: 16, display: 'flex', gap: 16, background: 'var(--color-bg)' }}>
@@ -131,7 +131,7 @@ function DraftCard({ d }: { d: PostListItem }) {
         </div>
         <div className="serif italic" style={{ fontSize: 17, fontWeight: 500, lineHeight: 1.2, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{d.title || '제목 없음'}</div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginTop: 5 }}>
-          {d.rating != null ? <Stars score={d.rating} size={13} /> : <span className="meta" style={{ textTransform: 'none', letterSpacing: 0 }}>평점 미정</span>}
+          {d.rating != null ? <Stars score={d.rating} size={13} /> : <span className="meta" style={{ textTransform: 'none', letterSpacing: 0 }}>별점 없음</span>}
           <span className="mono" style={{ marginLeft: 'auto', fontSize: 'var(--text-xs)', color: 'var(--color-subtle)', letterSpacing: '.06em', textTransform: 'uppercase' }}>이어쓰기 →</span>
         </div>
       </div>
@@ -229,7 +229,7 @@ export function ReviewsTab({ reviews, onOpen }: { reviews: MemberReview[], onOpe
     if (pending == null)
       return
     if (!pending.postId) {
-      setErr('이 평론에는 연결된 글 ID가 없어 삭제할 수 없습니다.')
+      setErr('이 평론은 여기서 삭제할 수 없어요.')
       return
     }
     setBusy(true)
@@ -242,7 +242,7 @@ export function ReviewsTab({ reviews, onOpen }: { reviews: MemberReview[], onOpe
       setPending(null)
     }
     else {
-      setErr(await readErrorDetail(res, '삭제에 실패했습니다. 잠시 후 다시 시도해 주세요.'))
+      setErr(await readErrorDetail(res, '삭제하지 못했어요. 잠시 후 다시 시도해 주세요.'))
       setBusy(false)
     }
   }
@@ -253,7 +253,7 @@ export function ReviewsTab({ reviews, onOpen }: { reviews: MemberReview[], onOpe
       <ReviewCandidates />
       {drafts.length > 0 && (
         <div style={{ marginBottom: 30 }}>
-          <SectionTitle kicker={`${drafts.length}개`} title="작성 중인 초안" />
+          <SectionTitle kicker={`${drafts.length}개`} title="초안" />
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px,1fr))', gap: 12 }}>
             {drafts.map(d => <DraftCard key={d.id} d={d} />)}
           </div>
@@ -261,8 +261,8 @@ export function ReviewsTab({ reviews, onOpen }: { reviews: MemberReview[], onOpe
       )}
       <SectionTitle
 	kicker={`${view.length}편`}
-	title="내가 쓴 평론"
-	right={<Seg value={sort} onChange={v => setSort(v as SortKey)} options={[{ v: 'recent', label: '최신' }, { v: 'score', label: '평점' }]} />}
+	title="평론"
+	right={<Seg value={sort} onChange={v => setSort(v as SortKey)} options={[{ v: 'recent', label: '최신' }, { v: 'score', label: '별점' }]} />}
       />
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 20 }}>
         {REVIEW_TYPES.map(g => <span key={g} className="chip" data-on={type === g} onClick={() => setType(g as TypeFilter)}>{g}</span>)}
@@ -294,7 +294,7 @@ export function ReviewsTab({ reviews, onOpen }: { reviews: MemberReview[], onOpe
             />
           )
         })}
-        {view.length === 0 && <div className="panel" style={{ padding: 40, textAlign: 'center' }}><span className="meta">평론 없음</span></div>}
+        {view.length === 0 && <div className="panel" style={{ padding: 40, textAlign: 'center' }}><span className="meta">평론이 없어요</span></div>}
       </div>
       {pending != null && typeof document !== 'undefined' && createPortal(
         <div className="scrim" style={{ justifyContent: 'center', alignItems: 'center' }} onClick={closeDialog}>
