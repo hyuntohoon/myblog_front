@@ -182,30 +182,6 @@ export const ADD_POOL = sample.ADD_POOL
 export const albumDetail = sample.albumDetail
 
 /* localStorage keys (Step 1 persistence; superseded by backend in later steps). */
-export const BUCKETS_KEY = 'lf_buckets'
 export const LIBRARY_KEY = 'lf_library'
 export const OV_ROWS_KEY = 'lf_ov_rows'
 export const OV_VIEWS_KEY = 'lf_ov_views'
-
-/**
- * Count of albums across the (sample) nested bucket tree, read from
- *  localStorage so the overview shortcut matches the bucket tab.
- */
-export function bucketCount(): number {
-	let tree: sample.BucketNode[] | null = null
-	try {
-		const raw = localStorage.getItem(BUCKETS_KEY)
-		if (raw)
-			tree = JSON.parse(raw)
-	}
-	catch { /* ignore */ }
-	if (!Array.isArray(tree))
-		tree = sample.bucketsInit()
-	let n = 0
-	const walk = (arr: sample.BucketNode[]) => arr.forEach((b) => {
-		n += b.albums.length
-		walk(b.children)
-	})
-	walk(tree)
-	return n
-}

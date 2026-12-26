@@ -9,13 +9,16 @@
 // localStorage. Ported from overview.jsx (kept pointer-based, NOT @dnd-kit).
 import type { CSSProperties, ReactNode } from 'react'
 import type { NpStyle, OnOpenLyrics } from './NowPlaying'
+import type { BoardBucket } from '@lib/buckets'
 import type { DetailTarget, MemberReview, SampleAlbum, SampleTrack } from '@lib/member'
 import { useCallback, useEffect, useReducer, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { CatalogAlbumCardAdapter } from '@components/shared/CatalogAlbumCardAdapter'
 import { CoverImage } from '@components/shared/CoverImage'
 import { TrackCard } from '@components/shared/TrackCard'
-import { bucketCount, OV_ROWS_KEY, OV_VIEWS_KEY } from '@lib/member'
+import { SLIB_KIND } from '@lib/buckets'
+import { OV_ROWS_KEY, OV_VIEWS_KEY } from '@lib/member'
+import { useBucketStore } from '@lib/pocketBuckit/bucketStore'
 import { useDismissable } from '@lib/useDismissable'
 import { LastfmNowPlaying } from './LastfmNowPlaying'
 import { NowPlaying } from './NowPlaying'
@@ -565,6 +568,17 @@ function ListenedAlbumsWidget({ view, onOpen }: { view: ViewKey, onOpen: (t: Det
   return <AlbumColl items={items} view={view} onOpen={onOpen} />
 }
 
+/** Albums in the member's own buckets; the Spotify library mirror is not theirs to have collected. */
+function countAlbums(buckets: BoardBucket[]): number {
+  return buckets.reduce((n, b) => n + countAlbums(b.children) + (b.kind === SLIB_KIND ? 0 : b.albums.filter(a => a.itemType === 'album').length), 0)
+}
+
+/** Reads the store the tray and the board share, so it needs no visit to My Buckit first. */
+export function BucketWidget({ onGo }: { onGo: () => void }) {
+  const { tree } = useBucketStore()
+  return <BucketShortcut count={tree && countAlbums(tree)} onGo={onGo} />
+}
+
 function WidgetBody({ id, ctx }: { id: string, ctx: DashCtx }) {
   // Defence in depth. `rows` is filtered on restore, on default and in the add
   // menu, so an owner-only id should never arrive here — but this is the single
@@ -578,7 +592,7 @@ function WidgetBody({ id, ctx }: { id: string, ctx: DashCtx }) {
     case 'recent-albums': return <RecentAlbumsWidget view={ctx.views['recent-albums']} onOpen={ctx.onOpen} />
     case 'recent-tracks': return <RecentTracksWidget view={ctx.views['recent-tracks']} onOpen={ctx.onOpen} onOpenLyrics={ctx.onOpenTrackLyrics} />
     case 'listened-albums': return <ListenedAlbumsWidget view={ctx.views['listened-albums']} onOpen={ctx.onOpen} />
-    case 'bucket': return <BucketShortcut count={bucketCount()} onGo={ctx.goBucket} />
+    case 'bucket': return <BucketWidget onGo={ctx.goBucket} />
     // MiniReview key: runtime member rows (merge PR2) carry slug '' → fall back to the album id.
     case 'latest-reviews': return <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>{ctx.reviews.slice(0, 2).map(r => <MiniReview key={r.slug || r.albumIds[0]} r={r} onOpen={ctx.onOpen} />)}</div>
     default: return null

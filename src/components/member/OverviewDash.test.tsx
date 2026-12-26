@@ -1,7 +1,10 @@
-import { fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen } from '@testing-library/react'
+import type { BoardBucket } from '@lib/buckets'
 import type { MemberReview } from '@lib/member'
 import { describe, expect, it, vi } from 'vitest'
-import { MiniReview, RecentAlbumsModal, RecentTracksModal } from './OverviewDash'
+import { SLIB_KIND } from '@lib/buckets'
+import { bucketStore } from '@lib/pocketBuckit/bucketStore'
+import { BucketWidget, MiniReview, RecentAlbumsModal, RecentTracksModal } from './OverviewDash'
 
 vi.mock('@lib/auth', () => ({ isLoggedIn: () => true, goLogin: vi.fn() }))
 
@@ -54,6 +57,22 @@ describe('recentTracksModal', () => {
     fireEvent.click(screen.getByLabelText('So What 가사 보기'))
     expect(onOpenLyrics).toHaveBeenCalledWith('spotify-track-1')
     expect(screen.queryByLabelText('Freddie Freeloader 가사 보기')).toBeNull()
+  })
+})
+
+describe('bucketWidget', () => {
+  const node = (kind: string, types: string[], children: BoardBucket[] = []) => ({ kind, albums: types.map(itemType => ({ itemType })), children }) as unknown as BoardBucket
+
+  it('shows no number before the buckets load, then the member\'s own albums', () => {
+    render(<BucketWidget onGo={vi.fn()} />)
+    expect(screen.getByRole('button')).toHaveTextContent(/^담은 앨범$/)
+
+    act(() => bucketStore.setTree([
+      node('review', ['album', 'album', 'track'], [node('review', ['album'])]),
+      node(SLIB_KIND, ['album', 'album']),
+      node('playback_queue', ['playback']),
+    ]))
+    expect(screen.getByRole('button')).toHaveTextContent(/^담은 앨범3$/)
   })
 })
 

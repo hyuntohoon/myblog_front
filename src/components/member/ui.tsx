@@ -163,7 +163,7 @@ export function Seg({ value, options, onChange }: { value: string, options: { v:
 }
 
 /** Bucket shortcut card (accent left rail). */
-export function BucketShortcut({ count, onGo }: { count: number, onGo: () => void }) {
+export function BucketShortcut({ count, onGo }: { /** null while the buckets are still loading. */ count: number | null, onGo: () => void }) {
   return (
     <button
 	type="button"

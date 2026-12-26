@@ -41,7 +41,6 @@ import type { ResearchStatus } from '@lib/research'
 import { RESEARCH_STATUS_LABEL, researchStatusColor, useResearchStatusMap } from '@lib/research'
 import { useDismissable } from '@lib/useDismissable'
 import { BucketPickerSheet } from './BucketPickerSheet'
-import { BUCKETS_KEY } from '@lib/member'
 import AddAlbumModal from './AddAlbumModal'
 import AddArtistModal from './AddArtistModal'
 import { ActionSheet } from './ActionSheet'
@@ -2473,17 +2472,6 @@ ids.push(a.albumId)
       alive = false
     }
   }, [])
-
-  // Mirror the album count to localStorage so the overview's bucket shortcut
-  // (lib/member.ts bucketCount(), read synchronously) matches the live board.
-  useEffect(() => {
-    if (tree == null)
-      return
-    try {
-      localStorage.setItem(BUCKETS_KEY, JSON.stringify(tree))
-    }
-    catch { /* ignore */ }
-  }, [tree])
 
   useEffect(() => {
     try {
