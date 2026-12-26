@@ -115,6 +115,14 @@ export function fetchGenreRoots(): Promise<GenreRootSlim[]> {
   return genreRootsPromise
 }
 
+export type GenreAlbum = components['schemas']['Backend_GenreAlbumItem']
+
+/** GET /api/genres/{slug}/albums — one page of the albums tagged with a genre (public read). */
+export async function fetchGenreAlbums(slug: string, limit: number, offset: number): Promise<{ items: GenreAlbum[], total: number }> {
+  const res = await apiFetch(`${BASE}/api/genres/${encodeURIComponent(slug)}/albums?limit=${limit}&offset=${offset}`, { method: 'GET' })
+  return asJson<components['schemas']['Backend_GenreAlbumsResponse']>(res)
+}
+
 /** Read-only deep link to a genre's ego view. */
 export function genreMapHref(slug: string): string {
   return `/genres/?g=${encodeURIComponent(slug)}`

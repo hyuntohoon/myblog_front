@@ -506,6 +506,38 @@
    ============================================================ */
 .gm-ego-containsnote { margin: 14px 0 0; font-size: var(--text-xs); letter-spacing: 0.04em; color: var(--color-faded); }
 
+/* albums of the opened genre: one row (it scrolls sideways when narrow), then a
+   grid once the reader asks for more */
+.gm-albums { margin-top: 22px; }
+.gm-albums-title { margin: 0 0 12px; font-family: var(--font-serif); font-size: 18px; font-weight: 500; }
+.gm-albums-list {
+	display: grid;
+	grid-auto-flow: column;
+	grid-auto-columns: minmax(118px, 1fr);
+	gap: 16px 14px;
+	overflow-x: auto;
+	padding-top: 4px; /* room for the cover's hover lift */
+	scrollbar-width: thin;
+}
+.gm-albums-list.is-open { grid-auto-flow: row; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); }
+.gm-albums-ph::before { content: ''; display: block; aspect-ratio: 1; border-radius: 4px; background: var(--color-paper); }
+.gm-albums-ph::after { content: ''; display: block; height: 42px; }
+.gm-albums-more { display: flex; align-items: center; gap: 12px; margin-top: 14px; }
+.gm-albums-more button {
+	min-height: 36px;
+	padding: 0 16px;
+	border: 1px solid var(--color-border);
+	border-radius: var(--radius-md);
+	background: var(--color-bg);
+	color: var(--color-text);
+	font-size: var(--text-xs);
+	cursor: pointer;
+}
+.gm-albums-more button:hover:not(:disabled) { border-color: var(--color-text); }
+.gm-albums-more button:disabled { opacity: 0.5; cursor: default; }
+.gm-albums-err { margin: 0; font-size: var(--text-xs); color: var(--color-subtle); }
+@media (pointer: coarse) { .gm-albums-more button { min-height: 44px; } }
+
 .gm-ego { margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--color-border); }
 .gm-ego-head { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; margin-bottom: 12px; }
 .gm-ego-title { font-size: 10px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--color-faded); }
