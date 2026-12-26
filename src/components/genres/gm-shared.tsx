@@ -8,6 +8,7 @@
 // never a global web.
 import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import { useDismissable } from '@lib/useDismissable'
+import { GenreAlbums } from './GenreAlbums'
 import type { GmDoc, GmNode, RelType } from './gm-model'
 import {
 	GM_RELS,
@@ -321,6 +322,8 @@ export function EgoBody({ doc, node, onNavigate }: { doc: GmDoc, node: GmNode | 
 			{hasDef ?
 				<Markdown text={node.def} /> :
 				<p className="gm-a-noempty">정의 준비 중입니다.</p>}
+
+			{node.count > 0 && <GenreAlbums key={node.slug} slug={node.slug} count={node.count} />}
 
 			{node.tier === 0 && childCount > 0 ?
 				<p className="gm-ego-containsnote mono">{`이 장르는 ${childCount}개의 하위 장르를 포함합니다 — 트리에서 펼쳐 보세요`}</p> :

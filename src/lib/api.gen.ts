@@ -477,6 +477,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/genres/{slug}/albums": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Genre Albums */
+        get: operations["genre_albums_api_genres__slug__albums_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/integrations": {
         parameters: {
             query?: never;
@@ -3239,6 +3256,30 @@ export interface components {
              * @default queued
              */
             status: string;
+        };
+        /** GenreAlbumItem */
+        Backend_GenreAlbumItem: {
+            /** Artist Names */
+            artist_names?: string[];
+            /** Cover Url */
+            cover_url?: string | null;
+            /** Id */
+            id: string;
+            /** Release Date */
+            release_date?: string | null;
+            /** Title */
+            title: string;
+        };
+        /**
+         * GenreAlbumsResponse
+         * @description One page of the albums tagged with a genre. `total` is the same number
+         *     the genre map shows as that genre's `album_count`.
+         */
+        Backend_GenreAlbumsResponse: {
+            /** Items */
+            items: components["schemas"]["Backend_GenreAlbumItem"][];
+            /** Total */
+            total: number;
         };
         /**
          * GenreEdge
@@ -6293,6 +6334,40 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Backend_GenreNode"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Backend_HTTPValidationError"];
+                };
+            };
+        };
+    };
+    genre_albums_api_genres__slug__albums_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Backend_GenreAlbumsResponse"];
                 };
             };
             /** @description Validation Error */
