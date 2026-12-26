@@ -21,6 +21,7 @@ import { isRemoteOnly, preferredDevice } from './playback/remoteOnly'
 import type { components } from '@lib/api.gen'
 import { getAuthHeader, isLoggedIn, refreshAccessToken } from '@lib/auth'
 import type { AuthEpoch } from '@lib/authIdentity'
+import type { ClockAnchor } from '@lib/clockEstimate'
 import { captureAuthEpoch, isAuthEpochCurrent } from '@lib/authIdentity'
 
 type SpotifyStreamingTokenResponse = components['schemas']['Backend_SpotifyStreamingTokenResponse']
@@ -78,6 +79,24 @@ export interface PlaybackOutcome {
 type TokenResult =
 	| { ok: true, token: string, expiresAt: number } |
 	{ ok: false, status: Exclude<StreamingStatus, 'ready'>, httpStatus?: number }
+
+/**
+ * How long one request may hang. A healthy one answers in well under a second;
+ * unbounded, a stalled one held the press behind it — and with it every transport
+ * control — until the browser gave up on the connection.
+ */
+const REQUEST_TIMEOUT_MS = 8_000
+
+/**
+ * `fetch` that rejects after `REQUEST_TIMEOUT_MS`. The timer is left running once the
+ * headers are in, so it bounds reading the body too; aborting a finished request does
+ * nothing.
+ */
+function fetchWithTimeout(url: string, init: RequestInit): Promise<Response> {
+  const ctrl = new AbortController()
+  setTimeout(() => ctrl.abort(), REQUEST_TIMEOUT_MS)
+  return fetch(url, { ...init, signal: ctrl.signal })
+}
 
 // ── token seam (the single swappable source) ──────────────────────────────────
 let cachedToken: { token: string, expiresAt: number, epoch: AuthEpoch } | null = null
@@ -323,12 +342,17 @@ const EPOCH_RESTART_MS = 5_000
 /**
  * Which rung last produced sound, or null before any play this session.
  *
- * Only meaningful as "where the last successful play went" — Spotify may move
- * playback elsewhere without telling us (D28: no polling, so we do not watch for
- * it). Transport commands use it to decide whether to address our own device
- * explicitly; a stale value costs one 404, never a wrong device.
+ * Only meaningful as "where the last successful play went" — the member may move
+ * playback elsewhere in the Spotify app. `readDeviceId` is what says where it is now.
  */
 let activeRung: PlayRung | null = null
+/** The active device in the last player read; undefined = none since sound was last put here. */
+let readDeviceId: string | null | undefined
+
+/** A player read named the active device: transport stops addressing this tab once that is another one. */
+export function noteActiveDevice(id: string | null): void {
+  readDeviceId = id
+}
 
 /** The in-page device id, or null if this tab has never been raised as a device. */
 export function getInPageDeviceId(): string | null {
@@ -353,6 +377,9 @@ function notifyPlaybackChanged(): void {
 async function ensureConnectedDevice(token: string): Promise<string> {
   if (deviceId)
     return deviceId
+  // A player whose device was lost must not come back beside the new one.
+  player?.disconnect()
+  player = null
   const startedAt = Date.now()
   const Spotify = await withDeadline(ensureSdk(), READY_TIMEOUT_MS)
   return new Promise<string>((resolve, reject) => {
@@ -385,13 +412,23 @@ async function ensureConnectedDevice(token: string): Promise<string> {
     }
     timer = setTimeout(() => fail('ready_timeout'), Math.max(0, READY_TIMEOUT_MS - (Date.now() - startedAt)))
     p.addListener('ready', ({ device_id }) => {
-      if (!device_id || settled)
+      if (!device_id)
         return
+      if (settled) {
+        // The SDK reconnected by itself, possibly under a new id.
+        if (player === p)
+          deviceId = device_id
+        return
+      }
       settled = true
       clearTimeout(timer)
       player = p
       deviceId = device_id
       resolve(device_id)
+    })
+    p.addListener('not_ready', () => {
+      if (player === p)
+        deviceId = null
     })
     p.addListener('initialization_error', () => fail('init_error'))
     p.addListener('authentication_error', () => fail('auth_error'))
@@ -443,7 +480,7 @@ async function resolveProviderUri(target: PlaybackTarget): Promise<string> {
     throw new Error('resolve-no-base')
   const id = target.kind === 'album' ? target.albumId : target.trackId
   const url = `${BASE}${RESOLVE_PATH}?type=${target.kind}&id=${encodeURIComponent(id)}`
-  const res = await fetch(url, { headers: { ...getAuthHeader() } })
+  const res = await fetchWithTimeout(url, { headers: { ...getAuthHeader() } })
   if (!res.ok)
     throw new Error(`resolve-failed-${res.status}`)
   const body = (await res.json()) as PlaybackResolveResponse
@@ -520,7 +557,14 @@ export type PlayIntent =
 export type PlayRung = 'remote' | 'in-page'
 
 /** `degraded` is true on rung 2 — the caller must say the audio is quality-limited. */
-export interface PlaySuccess { ok: true, rung: PlayRung, degraded: boolean, message: string }
+export interface PlaySuccess {
+  ok: true
+  rung: PlayRung
+  degraded: boolean
+  message: string
+  /** Where the first song of the sent list is, when the read-back measured it. */
+  anchor?: ClockAnchor
+}
 /** `status`/`httpStatus` are present only for `reason: 'token'`. */
 export interface PlayFailure {
 	ok: false
@@ -545,32 +589,16 @@ async function playBodyFor(intent: PlayIntent): Promise<object> {
   return intent.kind === 'album' ? { context_uri: uri } : { uris: [uri] }
 }
 
-/**
- * How long one play PUT may hang. A healthy one answers in well under a second;
- * unbounded, a stalled request held the press's pending state — and with it every
- * transport control, which is refused while a ▶ is starting — until the browser
- * gave up on the connection.
- */
-const PUT_PLAY_TIMEOUT_MS = 8_000
-
 /** One PUT /me/player/play. `deviceId` omitted = rung 1, present = rung 2. Throws on timeout. */
 async function putPlay(token: string, body: object, deviceId?: string): Promise<Response> {
   const url = deviceId ?
     `${PLAYER_BASE}/play?device_id=${encodeURIComponent(deviceId)}` :
     `${PLAYER_BASE}/play`
-  const ctrl = new AbortController()
-  const timer = setTimeout(() => ctrl.abort(), PUT_PLAY_TIMEOUT_MS)
-  try {
-    return await fetch(url, {
-      method: 'PUT',
-      headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify(body),
-      signal: ctrl.signal,
-    })
-  }
-  finally {
-    clearTimeout(timer)
-  }
+  return fetchWithTimeout(url, {
+    method: 'PUT',
+    headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  })
 }
 
 /**
@@ -589,10 +617,11 @@ const REMOTE_CONFIRM_READ_TIMEOUT_MS = 4_000
 let remoteConfirmAtMs: readonly number[] = REMOTE_CONFIRM_AT_MS
 
 /** `unknown` = the read itself failed; that is not evidence against the device. */
-type RemoteVerdict = 'started' | 'not-started' | 'unknown'
+interface RemoteVerdict { state: 'started' | 'not-started' | 'unknown', anchor?: ClockAnchor }
 
 interface PlayerReadPayload {
   is_playing?: boolean
+  progress_ms?: number | null
   context?: { uri?: string } | null
   item?: { uri?: string, linked_from?: { uri?: string } | null, album?: { uri?: string } | null } | null
 }
@@ -616,19 +645,36 @@ function readShowsBody(state: PlayerReadPayload, body: object): boolean {
   return b.offset?.uri != null && playing.includes(b.offset.uri)
 }
 
-async function confirmRemoteStart(token: string, body: object): Promise<RemoteVerdict> {
+/**
+ * The read's position, when it can only belong to this play. A stale answer may still
+ * describe the same song from before the press, so a position further along than the
+ * time since the PUT left is not used.
+ */
+function measuredAnchor(state: PlayerReadPayload, body: object, sentMs: number, requestMs: number): ClockAnchor | undefined {
+  const first = (body as { uris?: string[] }).uris?.[0]
+  const nowMs = performance.now()
+  const ms = state.progress_ms
+  if (first == null || typeof ms !== 'number' || ms > nowMs - sentMs)
+    return undefined
+  if (state.item?.uri !== first && state.item?.linked_from?.uri !== first)
+    return undefined
+  return { ms, wallMs: (requestMs + nowMs) / 2 }
+}
+
+async function confirmRemoteStart(token: string, body: object, sentMs: number): Promise<RemoteVerdict> {
   const startedAt = Date.now()
   for (const at of remoteConfirmAtMs) {
     await new Promise(resolve => setTimeout(resolve, Math.max(0, at - (Date.now() - startedAt))))
     const ctrl = new AbortController()
     const timer = setTimeout(() => ctrl.abort(), REMOTE_CONFIRM_READ_TIMEOUT_MS)
+    const requestMs = performance.now()
     let res: Response
     try {
       // `market` makes Spotify report `linked_from` when it plays a relinked copy.
       res = await fetch(`${PLAYER_BASE}?market=from_token`, { headers: { Authorization: `Bearer ${token}` }, signal: ctrl.signal })
     }
     catch {
-      return 'unknown'
+      return { state: 'unknown' }
     }
     finally {
       clearTimeout(timer)
@@ -637,18 +683,18 @@ async function confirmRemoteStart(token: string, body: object): Promise<RemoteVe
     if (res.status === 204)
       continue
     if (res.status !== 200)
-      return 'unknown'
+      return { state: 'unknown' }
     let state: PlayerReadPayload
     try {
       state = (await res.json()) as PlayerReadPayload
     }
     catch {
-      return 'unknown'
+      return { state: 'unknown' }
     }
     if (readShowsBody(state, body))
-      return 'started'
+      return { state: 'started', anchor: measuredAnchor(state, body, sentMs, requestMs) }
   }
-  return 'not-started'
+  return { state: 'not-started' }
 }
 
 /**
@@ -698,6 +744,7 @@ async function playOnIdleDevice(body: object, skipActive: boolean, confirm: bool
     const stuck = list.devices.find(d => d.isActive)
     return { ok: false, reason: 'transient', message: stuck ? `${stuck.name}에서 소리가 시작되지 않았어요. Spotify를 다시 켜 주세요.` : NO_SPOTIFY_MESSAGE }
   }
+  const sentMs = performance.now()
   let res: Response
   try {
     res = await putPlay(tok.token, body, target.id)
@@ -707,11 +754,12 @@ async function playOnIdleDevice(body: object, skipActive: boolean, confirm: bool
   }
   if (!res.ok)
     return { ok: false, reason: 'transient', message: `${target.name}에서 재생을 시작하지 못했어요.` }
-  if (confirm && await confirmRemoteStart(tok.token, body) === 'not-started')
+  const verdict = confirm ? await confirmRemoteStart(tok.token, body, sentMs) : null
+  if (verdict?.state === 'not-started')
     return { ok: false, reason: 'transient', message: `${target.name}에서 소리가 시작되지 않았어요. Spotify를 다시 켜 주세요.` }
   activeRung = 'remote'
   notifyPlaybackChanged()
-  return { ok: true, rung: 'remote', degraded: false, message: REMOTE_MESSAGE }
+  return { ok: true, rung: 'remote', degraded: false, message: REMOTE_MESSAGE, anchor: verdict?.anchor }
 }
 
 export async function play(intent: PlayIntent, opts: PlayOptions = {}): Promise<PlayOutcome> {
@@ -740,6 +788,7 @@ export async function play(intent: PlayIntent, opts: PlayOptions = {}): Promise<
     const tok = attempt === 0 ? first : await getStreamingToken()
     if (!tok.ok)
       return { ok: false, reason: 'token', status: tok.status, httpStatus: tok.httpStatus, message: messageFor(tok.status) }
+    const sentMs = performance.now()
     let res: Response
     try {
       res = await putPlay(tok.token, body)
@@ -751,14 +800,15 @@ export async function play(intent: PlayIntent, opts: PlayOptions = {}): Promise<
       // A device that accepted and never played is no device: hand off to rung 2,
       // whose `device_id` PUT also moves playback off it. A failed read is not
       // evidence, so it keeps the 204's answer.
-      if (opts.confirmRemote !== false && await confirmRemoteStart(tok.token, body) === 'not-started') {
+      const verdict = opts.confirmRemote === false ? null : await confirmRemoteStart(tok.token, body, sentMs)
+      if (verdict?.state === 'not-started') {
         sawNoDevice = true
         sawSilentDevice = true
         break
       }
       activeRung = 'remote'
       notifyPlaybackChanged()
-      return { ok: true, rung: 'remote', degraded: false, message: REMOTE_MESSAGE }
+      return { ok: true, rung: 'remote', degraded: false, message: REMOTE_MESSAGE, anchor: verdict?.anchor }
     }
     if (res.status === 401 && attempt === 0) {
       cachedToken = null
@@ -784,33 +834,46 @@ export async function play(intent: PlayIntent, opts: PlayOptions = {}): Promise<
   if (!tok.ok)
     return { ok: false, reason: 'token', status: tok.status, httpStatus: tok.httpStatus, message: messageFor(tok.status) }
 
-  let device: string
-  try {
-    device = await ensureConnectedDevice(tok.token)
-  }
-  catch (e) {
-    // Only account_error (the SDK requires Premium) means "you cannot do this" —
-    // rung 3. auth_error / init_error / a failed SDK script load / no `ready` in
-    // time are transient, so a Premium listener on a flaky network is never wrongly
-    // told to upgrade.
-    const reason = e instanceof Error ? e.message : ''
-    if (reason === 'account_error')
-      return { ok: false, reason: 'no-capability', message: messageFor('unsupported') }
-    return { ok: false, reason: 'transient', message: inPageFailureMessage(reason) }
-  }
-
+  // Twice only when a device that worked before is gone (404): that is the device
+  // lost, not the track refused, so connect again once.
   let res: Response
-  try {
-    res = await putPlay(tok.token, body, device)
-  }
-  catch {
-    return { ok: false, reason: 'transient', message: messageFor('error') }
+  let reconnected = false
+  for (;;) {
+    const cached = deviceId !== null
+    let device: string
+    try {
+      device = await ensureConnectedDevice(tok.token)
+    }
+    catch (e) {
+      // Only account_error (the SDK requires Premium) means "you cannot do this" —
+      // rung 3. auth_error / init_error / a failed SDK script load / no `ready` in
+      // time are transient, so a Premium listener on a flaky network is never wrongly
+      // told to upgrade.
+      const reason = e instanceof Error ? e.message : ''
+      if (reason === 'account_error')
+        return { ok: false, reason: 'no-capability', message: messageFor('unsupported') }
+      return { ok: false, reason: 'transient', message: inPageFailureMessage(reason) }
+    }
+
+    try {
+      res = await putPlay(tok.token, body, device)
+    }
+    catch {
+      return { ok: false, reason: 'transient', message: messageFor('error') }
+    }
+    if (res.status !== 404 || !cached || reconnected)
+      break
+    deviceId = null
+    reconnected = true
   }
   if (res.ok) {
     activeRung = 'in-page'
+    readDeviceId = undefined
     notifyPlaybackChanged()
     return { ok: true, rung: 'in-page', degraded: true, message: IN_PAGE_MESSAGE }
   }
+  if (res.status === 404 && reconnected)
+    return { ok: false, reason: 'transient', message: inPageFailureMessage('') }
   // 403/404 here is a restriction or a market-unavailable item — never a false 'started'.
   if (res.status === 403 || res.status === 404)
     return { ok: false, reason: 'unavailable', message: '이 트랙은 현재 계정/지역에서 재생할 수 없어요.' }
@@ -870,15 +933,37 @@ export type PlayerCommandOutcome =
    */
 	{ ok: false, reason: 'no-active-device' } |
 	{ ok: false, reason: 'token', status: Exclude<StreamingStatus, 'ready'>, httpStatus?: number } |
-	{ ok: false, reason: 'transient' }
+  /**
+   * `restricted`: a 403 about this moment, not the account — already paused, no
+   * next track. The caller's picture of the player is out of date; read it again.
+   */
+	{ ok: false, reason: 'transient', restricted?: true }
+
+/** The reasons Spotify gives for a refusal that depends on what the player is doing now. */
+const RESTRICTION_REASONS = new Set(['ALREADY_PAUSED', 'NOT_PAUSED', 'ALREADY_PLAYING', 'NO_NEXT_TRACK', 'NO_PREV_TRACK'])
+
+/**
+ * Anything not recognised stays a capability refusal (owner decision 5). Spotify often
+ * sends `reason: "UNKNOWN"` with "Restriction violated", so the sentence counts too.
+ */
+async function isRestriction(res: Response): Promise<boolean> {
+  try {
+    const { error } = (await res.json()) as { error?: { reason?: string, message?: string } }
+    return RESTRICTION_REASONS.has(error?.reason ?? '') || /restriction violated/i.test(error?.message ?? '')
+  }
+  catch {
+    return false
+  }
+}
 
 /** One transport command to the member's active device. Never throws. */
 export async function sendPlayerCommand(cmd: PlayerCommand): Promise<PlayerCommandOutcome> {
   // Address our own device explicitly while rung 2 owns the sound. Spotify treats
   // the in-page device as active once played to, so this is belt-and-braces — but
   // without it, a transport command racing a device change 404s and the bar reads
-  // as "no capability" when the real answer is "wrong device".
-  const own = activeRung === 'in-page' && deviceId ? deviceId : null
+  // as "no capability" when the real answer is "wrong device". Once a read names
+  // another device the sound has left, and addressing this tab would miss it.
+  const own = activeRung === 'in-page' && deviceId && (readDeviceId === undefined || readDeviceId === deviceId) ? deviceId : null
   const q = own ? `device_id=${encodeURIComponent(own)}` : ''
   const withQ = (base: string, existing?: string) => {
     const parts = [existing, q].filter(Boolean)
@@ -920,7 +1005,7 @@ export async function sendPlayerCommand(cmd: PlayerCommand): Promise<PlayerComma
       return { ok: false, reason: 'token', status: tok.status, httpStatus: tok.httpStatus }
     let res: Response
     try {
-      res = await fetch(url, body ?
+      res = await fetchWithTimeout(url, body ?
         {
           method,
           body,
@@ -944,6 +1029,9 @@ export async function sendPlayerCommand(cmd: PlayerCommand): Promise<PlayerComma
     // one reason until now, and the comment 100 lines up already said why that
     // was wrong ("a transport command racing a device change 404s and the bar
     // reads as 'no capability' when the real answer is 'wrong device'").
+    // A volume 403 is the device's own limit whatever it says (`sendPlaybackMode`).
+    if (res.status === 403 && cmd.kind !== 'volume' && await isRestriction(res))
+      return { ok: false, reason: 'transient', restricted: true }
     if (res.status === 403)
       return { ok: false, reason: 'no-capability' }
     if (res.status === 404)
@@ -1037,7 +1125,7 @@ export async function queueTrack(target: { trackId: string, title?: string }): P
       return { ok: false, reason: 'token', message: messageFor(tok.status) }
     let res: Response
     try {
-      res = await fetch(`${PLAYER_BASE}/queue?uri=${encodeURIComponent(uri)}`, {
+      res = await fetchWithTimeout(`${PLAYER_BASE}/queue?uri=${encodeURIComponent(uri)}`, {
         method: 'POST',
         headers: { Authorization: `Bearer ${tok.token}` },
       })
@@ -1089,7 +1177,7 @@ export async function listDevices(): Promise<DeviceListOutcome> {
       return { ok: false, reason: 'token' }
     let res: Response
     try {
-      res = await fetch(`${PLAYER_BASE}/devices`, { headers: { Authorization: `Bearer ${tok.token}` }, signal: AbortSignal.timeout(PUT_PLAY_TIMEOUT_MS) })
+      res = await fetchWithTimeout(`${PLAYER_BASE}/devices`, { headers: { Authorization: `Bearer ${tok.token}` } })
     }
     catch {
       return { ok: false, reason: 'transient' }
@@ -1147,6 +1235,7 @@ export async function transferPlayback(targetDeviceId: string, opts?: { raiseInP
     return { ok: false, reason: 'token' }
 
   let id = targetDeviceId
+  const cached = deviceId !== null
   if (opts?.raiseInPageFirst) {
     try {
       id = await ensureConnectedDevice(first.token)
@@ -1163,7 +1252,7 @@ export async function transferPlayback(targetDeviceId: string, opts?: { raiseInP
       return { ok: false, reason: 'token' }
     let res: Response
     try {
-      res = await fetch(PLAYER_BASE, {
+      res = await fetchWithTimeout(PLAYER_BASE, {
         method: 'PUT',
         headers: { 'Authorization': `Bearer ${tok.token}`, 'Content-Type': 'application/json' },
         body: JSON.stringify({ device_ids: [id], play: !opts?.keepPaused }),
@@ -1174,6 +1263,7 @@ export async function transferPlayback(targetDeviceId: string, opts?: { raiseInP
     }
     if (res.ok) {
       activeRung = deviceId && id === deviceId ? 'in-page' : 'remote'
+      readDeviceId = undefined
       notifyPlaybackChanged()
       return { ok: true }
     }
@@ -1183,6 +1273,11 @@ export async function transferPlayback(targetDeviceId: string, opts?: { raiseInP
     }
     if (res.status === 403)
       return { ok: false, reason: 'no-capability' }
+    // The lost device again (see `play`): drop it and raise a new one, once.
+    if (res.status === 404 && opts?.raiseInPageFirst && cached) {
+      deviceId = null
+      return transferPlayback(targetDeviceId, opts)
+    }
     return { ok: false, reason: 'transient' }
   }
   return { ok: false, reason: 'transient' }
@@ -1210,7 +1305,7 @@ export async function getTrackLiked(trackId: string): Promise<TrackLikedOutcome>
       return { ok: false, reason: 'token', status: tok.status, httpStatus: tok.httpStatus }
     let res: Response
     try {
-      res = await fetch(url, { headers: { Authorization: `Bearer ${tok.token}` } })
+      res = await fetchWithTimeout(url, { headers: { Authorization: `Bearer ${tok.token}` } })
     }
     catch {
       return { ok: false, reason: 'transient' }
@@ -1244,7 +1339,7 @@ export async function setTrackLiked(trackId: string, liked: boolean): Promise<Se
       return { ok: false, reason: 'token', status: tok.status, httpStatus: tok.httpStatus }
     let res: Response
     try {
-      res = await fetch(url, {
+      res = await fetchWithTimeout(url, {
         method: liked ? 'PUT' : 'DELETE',
         headers: { Authorization: `Bearer ${tok.token}` },
       })
@@ -1273,6 +1368,7 @@ export function __resetPlaybackState(): void {
   player = null
   deviceId = null
   activeRung = null
+  readDeviceId = undefined
   sdkPromise = null
   lastSdkTrackId = null
   remoteConfirmAtMs = REMOTE_CONFIRM_AT_MS

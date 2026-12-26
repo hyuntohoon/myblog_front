@@ -37,6 +37,7 @@ vi.mock('@lib/spotifyPlayback', () => ({
   IN_PAGE_MESSAGE: '이 브라우저에서 재생 중 (음질 제한)',
   getInPageDeviceId: () => null,
   MYBLOG_PLAYBACK_CHANGED: 'myblog:playback-changed',
+  noteActiveDevice: vi.fn(),
   play: mocks.spotifyPlay,
   sendPlayerCommand: mocks.spotifyCommand,
   getStreamingToken: vi.fn(async () => ({ ok: true, token: 'test', expiresAt: Date.now() + 60_000 })),
@@ -221,6 +222,24 @@ describe('mapped single-track session playback', () => {
     expect(mocks.deleteItem).not.toHaveBeenCalled()
     expect(mocks.resolveTail).not.toHaveBeenCalled()
     expect(mocks.spotifyPlay).not.toHaveBeenCalled()
+  })
+
+  it('sends no command to Spotify, or to the video, for 다음 or a removed queue row', async () => {
+    mocks.live.mockImplementation(() => afterDelay(50, () => spotifyLive('track-b')))
+    await finish(playbackSession.syncFromLive())
+    expect(playbackSession.getSnapshot().currentItemId).toBe('b') // the last row
+    await startYouTube()
+    // Starting the video pauses Spotify once; that one is wanted.
+    expect(mocks.spotifyCommand.mock.calls).toEqual([[{ kind: 'pause' }]])
+    mocks.spotifyCommand.mockClear()
+
+    await finish(playbackSession.next())
+    bucketStore.setTree([bucket([row('a')])])
+    await finish(playbackSession.onRemoved('b'))
+
+    expect(mocks.spotifyCommand).not.toHaveBeenCalled()
+    expect(mocks.youtubeCommand).not.toHaveBeenCalled()
+    expect(playbackSession.getSnapshot()).toMatchObject({ playing: true, notice: null, external: { deviceName: 'YouTube' } })
   })
 
   it('preserves the queue when a mapped video reports a delayed playback error', async () => {

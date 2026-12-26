@@ -5,7 +5,7 @@ import { getAuthIdentity } from '@lib/authIdentity'
 import { bucketStore } from '@lib/pocketBuckit/bucketStore'
 import { MYBLOG_PLAYBACK_CHANGED } from '@lib/spotifyPlayback'
 import { playbackQueue } from './queue'
-import { EXTERNAL_BLOCKED_RETRY_MS, EXTERNAL_IDLE_INTERVAL_MS, EXTERNAL_PAUSED_WATCH_MS, EXTERNAL_SEEK_TOLERANCE_MS, EXTERNAL_WATCH_FAILURE_BUDGET, EXTERNAL_WATCH_INTERVAL_MS, LOCAL_WRITE_SETTLE_MS, PLAYBACK_SIGNAL_EVENT, PLAYBACK_SIGNAL_READS_MS, playbackSession } from './session'
+import { EXTERNAL_BLOCKED_RETRY_MS, EXTERNAL_IDLE_INTERVAL_MS, EXTERNAL_PAUSED_WATCH_MS, EXTERNAL_SEEK_TOLERANCE_MS, EXTERNAL_WATCH_FAILURE_BUDGET, EXTERNAL_WATCH_INTERVAL_MS, LOCAL_WRITE_SETTLE_MS, PLAYBACK_SIGNAL_EVENT, PLAYBACK_SIGNAL_READS_MS, playbackSession, SKIP_CONFIRM_MS } from './session'
 
 const mocks = vi.hoisted(() => ({
   deleteBucketItem: vi.fn(),
@@ -30,6 +30,7 @@ const mocks = vi.hoisted(() => ({
   rememberSpotifyUri: vi.fn(),
   readLivePlayback: vi.fn(),
   inPageDeviceId: null as string | null,
+  noteActiveDevice: vi.fn(),
   ownershipState: {
     tabId: 'test-tab',
     isOwner: true,
@@ -61,6 +62,7 @@ vi.mock('@lib/buckets', async (importOriginal) => {
 vi.mock('@lib/spotifyPlayback', () => ({
   IN_PAGE_MESSAGE: '이 브라우저에서 재생 중 (음질 제한)',
   getInPageDeviceId: () => mocks.inPageDeviceId ?? null,
+  noteActiveDevice: mocks.noteActiveDevice,
   MYBLOG_PLAYBACK_CHANGED: 'myblog:playback-changed',
   play: mocks.play,
   sendPlayerCommand: mocks.sendPlayerCommand,
@@ -595,6 +597,72 @@ describe('queue-preserving transitions', () => {
     await vi.advanceTimersByTimeAsync(1)
     await removing
     expect(playbackSession.getSnapshot()).toMatchObject({ busy: false, currentItemId: 'c', playing: true })
+  })
+
+  describe('nothing follows the song that is left', () => {
+    const leave: Array<[string, string[], () => Promise<void>]> = [
+      ['⏭ on the last row', ['a', 'b'], () => playbackSession.next()],
+      ['removing the only row', ['b'], () => playbackSession.onRemoved('b')],
+      ['removing the last of several', ['a', 'b'], () => playbackSession.onRemoved('b')],
+    ]
+
+    it.each(leave)('%s sends one pause, then clears the player', async (_, ids, act) => {
+      setQueue(ids.map(row))
+      await startAt('b')
+
+      const acting = act()
+      await vi.advanceTimersByTimeAsync(PLAYBACK_LAG_MS - 1)
+      const during = playbackSession.getSnapshot()
+      expect(during.playing && (during.currentItemId ?? during.external?.title)).toBeTruthy()
+      await vi.advanceTimersByTimeAsync(1)
+      await acting
+
+      expect(mocks.sendPlayerCommand.mock.calls).toEqual([[{ kind: 'pause' }]])
+      expect(playbackSession.getSnapshot()).toMatchObject({ currentItemId: null, external: null, playing: false })
+    })
+
+    it.each(leave)('%s keeps the song and its controls when the pause fails', async (_, ids, act) => {
+      mocks.cachedUri.mockImplementation((trackId: string) => `spotify:track:${trackId}`)
+      setQueue(ids.map(row))
+      await startAt('b')
+      mocks.sendPlayerCommand.mockResolvedValue({ ok: false, reason: 'transient' })
+
+      await act()
+
+      const after = playbackSession.getSnapshot()
+      expect(after).toMatchObject({ playing: true, notice: { reason: 'transient' } })
+      expect(playbackSession.currentRow()?.title ?? after.external?.title).toBe('Title b')
+      expect(playbackSession.currentSpotifyTrackId()).toBe('track-b')
+      // ⏯ still reaches Spotify.
+      mocks.sendPlayerCommand.mockClear()
+      mocks.sendPlayerCommand.mockResolvedValue({ ok: true })
+      await playbackSession.togglePlay()
+      expect(mocks.sendPlayerCommand).toHaveBeenCalledWith({ kind: 'pause' })
+    })
+
+    it('sends nothing when the song was already paused', async () => {
+      setQueue([row('a')])
+      await startAt('a')
+      await finishPlayback(playbackSession.togglePlay())
+      mocks.sendPlayerCommand.mockClear()
+
+      await playbackSession.next()
+
+      expect(mocks.sendPlayerCommand).not.toHaveBeenCalled()
+      expect(playbackSession.getSnapshot().currentItemId).toBeNull()
+    })
+
+    it('a mirror asks the owner to stop instead of sending its own pause', async () => {
+      setQueue([row('a')])
+      await startAt('a')
+      setOwnership({ isOwner: false, ownerTabId: 'other-tab', ownerPresent: true })
+      mocks.ownershipPost.mockClear()
+
+      await playbackSession.onRemoved('a')
+
+      expect(mocks.sendPlayerCommand).not.toHaveBeenCalled()
+      expect(mocks.ownershipPost).toHaveBeenCalledWith({ type: 'command', cmd: { kind: 'toggle-play' } })
+    })
   })
 
   it('play-from-n sends the whole tail and keeps the pre-ack state intermediate', async () => {
@@ -1916,6 +1984,96 @@ describe('identity follows what actually started', () => {
   })
 })
 
+describe('the song position after ▶ and ⏭ is measured', () => {
+  /** Reads answer with this as of the instant they are made. */
+  let player: { trackId: string, startedAtMs: number }
+  const position = () => {
+    const { anchor } = playbackSession.getSnapshot()
+    return anchor!.ms + performance.now() - anchor!.wallMs
+  }
+  const real = () => performance.now() - player.startedAtMs
+
+  beforeEach(() => {
+    mocks.cachedUri.mockImplementation((trackId: string) => `spotify:track:${trackId}`)
+    mocks.readLivePlayback.mockImplementation(async () => ({
+      ...liveTrack(player.trackId),
+      progressMs: Math.max(0, real()),
+      readAtMs: performance.now(),
+      durationMs: 180_000,
+    }))
+  })
+
+  async function playingA(startedMsAgo = 0): Promise<void> {
+    player = { trackId: 'track-a', startedAtMs: performance.now() - startedMsAgo }
+    setQueue([row('a'), row('b'), row('c')])
+    await startAt('a')
+    await playbackSession.syncFromLive()
+    mocks.readLivePlayback.mockClear()
+  }
+  const reads = () => mocks.readLivePlayback.mock.calls.length
+
+  it('▶ starts the clock at the position the play read back, not at zero', async () => {
+    setQueue([row('a')])
+    const anchor = { ms: 430, wallMs: performance.now() }
+    mocks.play.mockResolvedValueOnce({ ...OK, anchor })
+    await playbackSession.playAt('a')
+    expect(playbackSession.getSnapshot().anchor).toEqual(anchor)
+  })
+
+  it.each([
+    ['⏭', 'a', 'b', () => playbackSession.next()],
+    ['⏮', 'b', 'a', () => playbackSession.previous()],
+  ])('%s makes one read and takes the real position', async (_, from, to, press) => {
+    await playingA()
+    if (from !== 'a')
+      await startAt(from)
+    mocks.readLivePlayback.mockClear()
+    await finishPlayback(press())
+    // The device starts 700 ms after the command was accepted.
+    player = { trackId: `track-${to}`, startedAtMs: performance.now() + 700 }
+    expect(Math.round(position() - real())).toBe(700)
+
+    await vi.advanceTimersByTimeAsync(SKIP_CONFIRM_MS)
+    expect(Math.round(position() - real())).toBe(0)
+    await vi.advanceTimersByTimeAsync(60_000)
+    expect(reads()).toBe(1)
+    expect(playbackSession.getSnapshot().currentItemId).toBe(to)
+  })
+
+  it('ignores an answer that still names the song just left, and never deletes its row', async () => {
+    // Skipped near its end: adopting the late answer would make A current again at
+    // 175 s, and the next change would delete it as finished.
+    await playingA(170_000)
+    await finishPlayback(playbackSession.next())
+    await vi.advanceTimersByTimeAsync(SKIP_CONFIRM_MS)
+    expect(reads()).toBe(1)
+    expect(playbackSession.getSnapshot().currentItemId).toBe('b')
+
+    await vi.advanceTimersByTimeAsync(10_000)
+    player = { trackId: 'track-b', startedAtMs: performance.now() - 12_000 }
+    await playbackSession.syncFromLive()
+    expect(mocks.deleteBucketItem).not.toHaveBeenCalled()
+    expect(queueIds()).toEqual(['a', 'b', 'c'])
+  })
+
+  it('ignores the same song from before the skip (a track queued twice in a row)', async () => {
+    player = { trackId: 'track-a', startedAtMs: performance.now() - 170_000 }
+    setQueue([row('a'), { ...row('b'), trackId: 'track-a' }])
+    await startAt('a')
+    await finishPlayback(playbackSession.next())
+    await vi.advanceTimersByTimeAsync(SKIP_CONFIRM_MS)
+    expect(position()).toBeLessThan(5_000)
+  })
+
+  it('makes no read once a newer press has replaced the guess', async () => {
+    await playingA()
+    await finishPlayback(playbackSession.next())
+    await finishPlayback(playbackSession.togglePlay())
+    await vi.advanceTimersByTimeAsync(10_000)
+    expect(reads()).toBe(0)
+  })
+})
+
 describe('spotify queue jump', () => {
   const items = [
     { id: 'now', uri: 'spotify:track:now', name: 'Now', artist: null, mediaType: 'track' as const },
@@ -2594,6 +2752,51 @@ describe('capability splits into a durable half and a recoverable one (E1)', () 
     expect(after.notice?.reason).toBe('no-capability')
   })
 
+  describe('a 403 that is only a restriction', () => {
+    const RESTRICTED = { ok: false, reason: 'transient', restricted: true } as const
+
+    it('⏸ on a song already paused elsewhere reads once and shows it paused, with no error', async () => {
+      await playbackSession.resolveCapability()
+      await playingExternal()
+      mocks.readLivePlayback.mockClear()
+      mocks.readLivePlayback.mockResolvedValue(liveTrack('track-x', 'paused'))
+      mocks.sendPlayerCommand.mockResolvedValue(RESTRICTED)
+
+      await playbackSession.togglePlay()
+
+      expect(mocks.readLivePlayback).toHaveBeenCalledTimes(1)
+      expect(mocks.rememberSpotifyTransportProbe).not.toHaveBeenCalledWith('no-capability')
+      expect(playbackSession.getSnapshot()).toMatchObject({ playing: false, capabilityTier: 'full', notice: null })
+      expect(playbackSession.getSnapshot().external?.spotifyTrackId).toBe('track-x')
+    })
+
+    it('says it failed when the read shows nothing changed', async () => {
+      await playbackSession.resolveCapability()
+      await playingExternal()
+      mocks.sendPlayerCommand.mockResolvedValue(RESTRICTED)
+
+      await playbackSession.togglePlay()
+
+      expect(playbackSession.getSnapshot()).toMatchObject({ playing: true, capabilityTier: 'full', notice: { reason: 'transient' } })
+    })
+
+    it.each([
+      ['⏭', () => playbackSession.next()],
+      ['seek', () => playbackSession.seekTo(1_000)],
+    ])('%s reads again', async (_, press) => {
+      await playingExternal()
+      mocks.readLivePlayback.mockClear()
+      mocks.readLivePlayback.mockResolvedValue(liveTrack('track-y'))
+      mocks.sendPlayerCommand.mockResolvedValue(RESTRICTED)
+
+      await press()
+      await vi.advanceTimersByTimeAsync(1)
+
+      expect(mocks.readLivePlayback).toHaveBeenCalledTimes(1)
+      expect(playbackSession.getSnapshot().external?.spotifyTrackId).toBe('track-y')
+    })
+  })
+
   it('an empty device list does NOT clear it — nothing appeared', async () => {
     await playingExternal()
     mocks.sendPlayerCommand.mockResolvedValue({ ok: false, reason: 'no-active-device' })
@@ -2634,6 +2837,25 @@ describe('a press made during a press is remembered, not swallowed (E2, E3)', ()
     expect(playbackSession.getSnapshot().currentItemId).toBe('c')
   })
 
+  it('a ⏭ remembered behind a command that stalled to its timeout is dropped, and says so', async () => {
+    // The timed-out pause answers 8 s later; running the ⏭ then would skip a song
+    // long after the press.
+    setQueue([row('a'), row('b')])
+    await startAt('a')
+    mocks.play.mockClear()
+    mocks.sendPlayerCommand.mockImplementation(() =>
+      new Promise(resolve => window.setTimeout(() => resolve({ ok: false, reason: 'transient' }), 8_000)))
+
+    const pause = playbackSession.togglePlay()
+    await vi.advanceTimersByTimeAsync(1_000)
+    await playbackSession.next()
+    await vi.advanceTimersByTimeAsync(20_000)
+    await pause
+
+    expect(mocks.play).not.toHaveBeenCalled()
+    expect(playbackSession.getSnapshot()).toMatchObject({ currentItemId: 'a', transportBusy: false, notice: { tone: 'error', reason: 'transient' } })
+  })
+
   it('a volume drag issues the FIRST and the LAST value, and nothing in between', async () => {
     await playbackSession.resolveCapability()
     // The stub has to LAG. An instant resolve erases the very window the coalescer
@@ -2649,6 +2871,49 @@ describe('a press made during a press is remembered, not swallowed (E2, E3)', ()
     // And the session's own value is where the member left the slider, not where
     // the race happened to stop.
     expect(playbackSession.getSnapshot().volumePercent).toBe(70)
+  })
+
+  describe('the volume thumb during a drag', () => {
+    const volume = () => playbackSession.getSnapshot().volumePercent
+    async function drag(...outcomes: Array<{ ok: boolean, reason?: string }>): Promise<Array<number | null>> {
+      mocks.readLivePlayback.mockResolvedValue({ ...liveTrack('track-x'), readAtMs: performance.now(), volumePercent: 60 })
+      await playbackSession.syncFromLive()
+      for (const outcome of outcomes) {
+        mocks.sendPlaybackMode.mockImplementationOnce(() =>
+          new Promise(resolve => window.setTimeout(() => resolve(outcome), PLAYBACK_LAG_MS)))
+      }
+      const seen: Array<number | null> = []
+      for (const percent of [50, 40, 30]) {
+        void playbackSession.setMode({ kind: 'volume', percent })
+        await vi.advanceTimersByTimeAsync(100)
+        seen.push(volume())
+      }
+      await vi.advanceTimersByTimeAsync(PLAYBACK_LAG_MS * 3)
+      return seen
+    }
+
+    it('stays where it was dragged while the first value is still being sent', async () => {
+      expect(await drag({ ok: true }, { ok: true })).toEqual([50, 40, 30])
+      expect(volume()).toBe(30)
+    })
+
+    it('goes back to the last volume the device really had when it refuses', async () => {
+      await drag({ ok: false, reason: 'unsupported-on-device' }, { ok: false, reason: 'unsupported-on-device' })
+      expect(volume()).toBe(60)
+      await drag({ ok: true }, { ok: false, reason: 'no-active-device' })
+      expect(volume()).toBe(50)
+    })
+
+    it('goes back when both values fail and the read between them is out of date', async () => {
+      const failure = { ok: false, reason: 'transient' }
+      const dragging = drag(failure, failure)
+      await vi.advanceTimersByTimeAsync(0)
+      mocks.readLivePlayback.mockImplementation(() => new Promise(resolve =>
+        window.setTimeout(() => resolve({ ...liveTrack('track-x'), readAtMs: performance.now(), volumePercent: 60 }), PLAYBACK_LAG_MS * 2)))
+      await dragging
+      await vi.advanceTimersByTimeAsync(PLAYBACK_LAG_MS * 3)
+      expect(volume()).toBe(60)
+    })
   })
 
   it('coalesces per command family, so a drag cannot swallow a shuffle toggle', async () => {
@@ -3157,6 +3422,13 @@ describe('home entry discovery', () => {
       expect(playbackSession.boundaryConfirmationPending()).toBe(true)
     })
 
+    it('tells the player where the adopted song sounds, so commands follow it', async () => {
+      ownerless()
+      reads({ ...onPhone(ON_PHONE, 5_000), deviceId: 'phone' })
+      await playbackSession.syncFromLive()
+      expect(mocks.noteActiveDevice).toHaveBeenLastCalledWith('phone')
+    })
+
     it('leaves the end to the SDK while the adopted device is this tab', async () => {
       mocks.inPageDeviceId = 'this-tab'
       ownerless()
@@ -3585,6 +3857,19 @@ describe('external watch (OPS-project-stabilization Step 2A, OQ2)', () => {
     expect(reads()).toBe(0)
   })
 
+  it('an agreeing read still says where the sound is, and lifts "no device"', async () => {
+    await watching()
+    mocks.sendPlayerCommand.mockResolvedValue({ ok: false, reason: 'no-active-device' })
+    await playbackSession.togglePlay()
+    expect(playbackSession.getSnapshot().noActiveDevice).toBe(true)
+    mocks.noteActiveDevice.mockClear()
+
+    await vi.advanceTimersByTimeAsync(TEN_S)
+
+    expect(mocks.noteActiveDevice).toHaveBeenLastCalledWith('phone')
+    expect(playbackSession.getSnapshot().noActiveDevice).toBe(false)
+  })
+
   it('stops when the surface closes', async () => {
     ownerless()
     await playbackSession.syncFromLive()
@@ -3955,6 +4240,29 @@ describe('external watch (OPS-project-stabilization Step 2A, OQ2)', () => {
     await vi.advanceTimersByTimeAsync(TEN_S)
 
     expect(reads()).toBe(2)
+  })
+
+  it('keeps watching the phone after the tab that owned playback closed', async () => {
+    // The owner had played in its own tab, then the sound moved to the phone: its rung
+    // still says in-page. Without the device beside it, the tab left behind believed
+    // the closed tab's player would report changes, and never asked.
+    onPhone({})
+    await playbackSession.syncFromLive()
+    const sent = mocks.ownershipPost.mock.calls.map(([m]) => m as OwnershipMessage).filter(m => m.type === 'state').at(-1) as Extract<OwnershipMessage, { type: 'state' }>
+    expect(sent.state).toMatchObject({ activeDeviceId: 'phone' })
+
+    playbackSession.__reset()
+    setOwnership({ isOwner: false, ownerTabId: 'other-tab', ownerPresent: true })
+    receiveOwnership({ type: 'state', from: 'other-tab', state: { ...(sent.state as object), rung: 'in-page' } })
+    watch()
+    expect(playbackSession.getSnapshot().activeDeviceId).toBe('phone')
+
+    setOwnership({ ownerTabId: null, ownerPresent: false })
+    mocks.readLivePlayback.mockClear()
+    onPhone({ trackId: 'track-b', baseMs: 0 })
+    await vi.advanceTimersByTimeAsync(TEN_S)
+    expect(reads()).toBe(1)
+    expect(playbackSession.getSnapshot().external?.spotifyTrackId).toBe('track-b')
   })
 
   it('does not carry a stop across an account change', async () => {
