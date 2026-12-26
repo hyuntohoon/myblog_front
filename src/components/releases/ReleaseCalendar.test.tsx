@@ -4,6 +4,7 @@
 import { POPSTATE_CLAIM } from '@lib/entityEvents'
 import { replacePageUrl } from '@lib/pageHistory'
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { renderToString } from 'react-dom/server'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import ReleaseCalendar, { filterDays } from './ReleaseCalendar'
 
@@ -178,5 +179,151 @@ describe('releaseCalendar months are Back steps (UX audit 2026-12-25)', () => {
 
 		act(() => window.history.forward())
 		await waitFor(() => expect(screen.getByText(/^APRIL ·/)).toBeInTheDocument())
+	})
+})
+
+describe('the current month starts at today', () => {
+	const DEC = '2026-12'
+	const day = (d: string, ...events: [title: string, type: string, status?: string][]) =>
+		({ date: `${DEC}-${d}`, events: events.map(([t, type, status = 'announced']) => ev(t, type, status, `${DEC}-${d}`)) })
+	const DECEMBER = [
+		day('01', ['First Single', 'single'], ['First LP', 'album', 'released']),
+		day('24', ['Eve Single', 'single']),
+		day('25', ['Today LP', 'album']),
+		day('31', ['Last Single', 'single']),
+	]
+	const NEXT = [{ date: '2027-01-08', events: [ev('January LP', 'album', 'announced', '2027-01-08')] }]
+
+	function open(date: number, days: unknown[] = DECEMBER, query = '', hour = 12) {
+		vi.useFakeTimers({ toFake: ['Date'] })
+		vi.setSystemTime(new Date(2026, 11, date, hour, 30))
+		window.history.replaceState(null, '', `/releases/${query}`)
+		vi.stubGlobal('scrollBy', vi.fn())
+		vi.stubGlobal('fetch', vi.fn((url: string) => Promise.resolve({
+			ok: true,
+			json: () => Promise.resolve({ ...DATA, days: url.includes(`from=${DEC}`) ? days : NEXT }),
+		})))
+		return render(<ReleaseCalendar />)
+	}
+	const fold = () => screen.queryByRole('button', { name: /지난 발매/ })
+	/** The list from top to bottom: day numbers, the button, the today line. */
+	const list = () => [...document.querySelectorAll('.rcal-day .d-num, .rcal-fold, .rcal-today')].map(e => e.textContent)
+
+	afterEach(() => {
+		vi.useRealTimers()
+		vi.restoreAllMocks()
+		vi.unstubAllGlobals()
+	})
+
+	it('folds the days before today behind one button, and opens them above today in order', async () => {
+		open(25)
+		await screen.findByText('Today LP')
+		expect(list()).toEqual(['지난 발매 3건 보기', '오늘 · 12월 25일', '25', '31'])
+		expect(fold()).toHaveAttribute('aria-expanded', 'false')
+
+		fireEvent.click(fold()!)
+		expect(list()).toEqual(['1', '24', '지난 발매 접기', '오늘 · 12월 25일', '25', '31'])
+		expect(fold()).toHaveAttribute('aria-expanded', 'true')
+		expect(window.location.search).toBe('')
+
+		fireEvent.click(fold()!)
+		expect(list()).toEqual(['지난 발매 3건 보기', '오늘 · 12월 25일', '25', '31'])
+	})
+
+	it('scrolls by exactly what opened, so today stays where it was', async () => {
+		open(25)
+		await screen.findByText('Today LP')
+		vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
+			const above = [...document.querySelectorAll('.rcal-day')].filter(d => d.compareDocumentPosition(this) & Node.DOCUMENT_POSITION_FOLLOWING)
+			return { top: 300 + 100 * above.length } as DOMRect
+		})
+		fireEvent.click(fold()!)
+		expect(window.scrollBy).toHaveBeenLastCalledWith(0, 200)
+		fireEvent.click(fold()!)
+		expect(window.scrollBy).toHaveBeenLastCalledWith(0, -200)
+	})
+
+	it('marks today on a day without releases, then the next day that has some', async () => {
+		open(26)
+		await screen.findByText('Last Single')
+		expect(list()).toEqual(['지난 발매 4건 보기', '오늘 · 12월 26일', '31'])
+	})
+
+	// Either side of midnight, a UTC date would be off by one on one of them.
+	it.each([[0], [23]])('uses the local date at %i:30', async (hour) => {
+		open(25, DECEMBER, '', hour)
+		await screen.findByText('Today LP')
+		expect(list()).toContain('오늘 · 12월 25일')
+	})
+
+	it('has no button on the first day of the month', async () => {
+		open(1)
+		await screen.findByText('First LP')
+		expect(list()).toEqual(['오늘 · 12월 1일', '1', '24', '25', '31'])
+	})
+
+	it('keeps only the last day on the last day of the month', async () => {
+		open(31)
+		await screen.findByText('Last Single')
+		expect(list()).toEqual(['지난 발매 4건 보기', '오늘 · 12월 31일', '31'])
+	})
+
+	it('shows the past days open when nothing is left from today on', async () => {
+		open(31, DECEMBER.slice(0, 3))
+		await screen.findByText('Today LP')
+		expect(list()).toEqual(['1', '24', '25', '오늘 · 12월 31일'])
+	})
+
+	it('counts, drops and opens the past with the active filters', async () => {
+		open(25)
+		await screen.findByText('Today LP')
+		fireEvent.click(chip(typeGroup(), /싱글/))
+		expect(list()).toEqual(['지난 발매 2건 보기', '오늘 · 12월 25일', '31'])
+		// nothing confirmed from today on → the past is shown open
+		fireEvent.click(chip(typeGroup(), /^전체/))
+		fireEvent.click(chip(statusGroup(), /확정/))
+		expect(list()).toEqual(['1', '오늘 · 12월 25일'])
+		// no album announced before today → nothing to fold
+		fireEvent.click(chip(statusGroup(), /예고/))
+		fireEvent.click(chip(typeGroup(), /앨범·EP/))
+		expect(list()).toEqual(['오늘 · 12월 25일', '25'])
+	})
+
+	it('leaves other months whole, and comes back to the month as it was left', async () => {
+		open(25)
+		await screen.findByText('Today LP')
+		fireEvent.click(screen.getByRole('button', { name: /다음/ }))
+		await screen.findByText('January LP')
+		expect(list()).toEqual(['8'])
+		fireEvent.click(screen.getByRole('button', { name: /이전/ }))
+		await screen.findByText('Today LP')
+		expect(list()).toEqual(['지난 발매 3건 보기', '오늘 · 12월 25일', '25', '31'])
+
+		fireEvent.click(fold()!)
+		fireEvent.click(screen.getByRole('button', { name: /다음/ }))
+		await screen.findByText('January LP')
+		expect(window.location.search).toBe('?month=2027-01')
+		fireEvent.click(screen.getByRole('button', { name: /이전/ }))
+		await screen.findByText('Today LP')
+		expect(list()).toContain('지난 발매 접기')
+	})
+
+	it('does not fold a past month', async () => {
+		open(25, DECEMBER, `?month=${MONTH}`)
+		await screen.findByText('January LP')
+		expect(fold()).toBeNull()
+		expect(document.querySelector('.rcal-today')).toBeNull()
+	})
+
+	it('leaves the grid as it was: past days are there, without a button', async () => {
+		open(25, DECEMBER, '?view=grid')
+		expect(await screen.findByRole('button', { name: /12월 1일 .* 발매 2건/ })).toBeInTheDocument()
+		expect(fold()).toBeNull()
+	})
+
+	it('puts no date in the built HTML', () => {
+		const html = renderToString(<ReleaseCalendar />)
+		expect(html).toContain('발매 캘린더')
+		expect(html).not.toMatch(/오늘|\d+월|지난 발매/)
 	})
 })
