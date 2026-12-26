@@ -147,8 +147,10 @@ a.gs-acard:hover { border-color: var(--color-text); transform: translateY(-2px);
 a.gs-acard:hover .gs-acard-name { color: var(--color-accent); }
 .gs-acard-genres { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
 .gs-genre { font-size: 10px; letter-spacing: .04em; color: var(--color-subtle); border: 1px solid var(--color-border); padding: 3px 8px; white-space: nowrap; }
-.gs-acard-go { display: block; margin-top: 11px; font-size: 10px; letter-spacing: .1em; text-transform: uppercase; color: var(--color-faded); }
-a.gs-acard:hover .gs-acard-go { color: var(--color-accent); }
+/* 전체 — small cards, four in a row (two on a phone) */
+.gs-agrid.is-compact { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.is-compact .gs-acard { gap: 10px; padding: 8px 10px; min-height: 60px; }
+.is-compact .gs-acard-name { font-size: var(--text-md); line-height: 1.15; }
 
 /* album / review cards (review = album card + stars + BNM badge) */
 .gs-albgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); gap: clamp(22px, 2.6vw, 32px) clamp(16px, 2vw, 24px); }
@@ -275,6 +277,8 @@ button.gs-trk:hover .gs-trk-title { color: var(--color-accent); }
 /* responsive */
 @container gsmain (max-width: 720px) {
 	.gs-agrid { grid-template-columns: 1fr; }
+	.gs-agrid.is-compact { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+	.is-compact .gs-acard { gap: 8px; padding-inline: 8px; }
 	.gs-albgrid { grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); }
 }
 

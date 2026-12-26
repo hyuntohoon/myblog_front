@@ -186,7 +186,7 @@ a.art-id-gchip:hover { color: var(--color-accent); border-color: var(--color-acc
 	text-wrap: pretty;
 }
 
-/* ── 3. 디스코그래피 + 주요 트랙 ─────────────────────────────── */
+/* ── 3. 발매한 음반 + 주요 트랙 ─────────────────────────────── */
 .art-lower-grid {
 	display: grid;
 	grid-template-columns: minmax(0, 2.3fr) minmax(0, 1fr);

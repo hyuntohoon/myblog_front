@@ -37,6 +37,23 @@ test('result filters narrow the page to one kind', async ({ page, api }) => {
 	await expect(page.getByRole('heading', { name: 'Miles Davis' })).toHaveCount(0)
 })
 
+test('전체 folds the artists to four so the albums come next', async ({ page, api }) => {
+	const artists = Array.from({ length: 20 }, (_, i) => ({ ...unifiedMiles.artists[0], id: `00000000-0000-4000-8000-0000000001${String(i).padStart(2, '0')}`, name: `Artist ${i + 1}` }))
+	api.on('GET', UNIFIED, { json: { ...unifiedMiles, artists } })
+	await page.goto('/search/?q=miles')
+
+	const cards = page.getByRole('heading', { name: /^Artist \d+$/ })
+	await expect(cards).toHaveCount(4)
+	const tops = await cards.evaluateAll(els => els.map(el => el.closest('a')!.getBoundingClientRect().top))
+	expect(new Set(tops).size).toBe(1)
+
+	await page.getByRole('button', { name: '아티스트 16명 더 보기' }).press('Enter')
+	await expect(cards).toHaveCount(20)
+	await expect(page.locator('.gs-acard').nth(4)).toBeFocused()
+	// a full first page: the next one is offered now, in the same place
+	await expect(page.getByRole('button', { name: '아티스트 더 보기' })).toBeVisible()
+})
+
 test('a failed search says so — not "no results" — and 다시 시도 recovers', async ({ page, api }) => {
 	let fail = true
 	api.on('GET', UNIFIED, () => (fail ? { status: 500, json: { detail: 'boom' } } : { json: unifiedMiles }))

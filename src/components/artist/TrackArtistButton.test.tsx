@@ -43,8 +43,9 @@ describe('track-artist button', () => {
 		auth.isLoggedIn.mockReturnValue(false)
 		renderButton()
 
-		fireEvent.click(screen.getByRole('button', { name: '레이더에 추가' }))
-		expect(screen.getByRole('dialog', { name: '로그인하고 레이더에 추가' })).toBeInTheDocument()
+		fireEvent.click(screen.getByRole('button', { name: '새 발매 모아 보기' }))
+		expect(screen.getByRole('dialog', { name: '로그인하고 새 발매 모아 보기' })).toBeInTheDocument()
+		expect(screen.getByText('회원 기능이에요. 로그인하면 이 페이지로 돌아와요.')).toBeInTheDocument()
 		expect(auth.goLogin).not.toHaveBeenCalled()
 		fireEvent.click(screen.getByRole('button', { name: '카카오로 계속하기' }))
 		expect(auth.goLogin).toHaveBeenCalledWith(false, 'Kakao')
@@ -55,47 +56,60 @@ describe('track-artist button', () => {
 		api.listTrackedArtists.mockResolvedValue(TRACKED)
 		renderButton()
 
-		const btn = await screen.findByRole('button', { name: '추적 중 ✓' })
+		const btn = await screen.findByRole('button', { name: '모아 보는 중 ✓' })
 		expect(btn).toHaveAttribute('aria-pressed', 'true')
 	})
 
 	it('tracks an untracked artist and says what happened', async () => {
 		renderButton()
 
-		const btn = await screen.findByRole('button', { name: '레이더에 추가' })
+		const btn = await screen.findByRole('button', { name: '새 발매 모아 보기' })
 		expect(btn).toHaveAttribute('aria-pressed', 'false')
 		fireEvent.click(btn)
 
 		await waitFor(() => {
-			expect(screen.getByRole('button', { name: '추적 중 ✓' })).toBeTruthy()
+			expect(screen.getByRole('button', { name: '모아 보는 중 ✓' })).toBeTruthy()
 		})
 		expect(api.trackArtist).toHaveBeenCalledWith('artist-1')
-		expect(screen.getByRole('status').textContent).toContain('추적 시작')
+		expect(screen.getByRole('status').textContent).toBe('새 발매가 나오면 발매 레이더에 모아요.')
 	})
 
 	it('untracks a tracked artist', async () => {
 		api.listTrackedArtists.mockResolvedValue(TRACKED)
 		renderButton()
 
-		fireEvent.click(await screen.findByRole('button', { name: '추적 중 ✓' }))
+		fireEvent.click(await screen.findByRole('button', { name: '모아 보는 중 ✓' }))
 
 		await waitFor(() => {
-			expect(screen.getByRole('button', { name: '레이더에 추가' })).toBeTruthy()
+			expect(screen.getByRole('button', { name: '새 발매 모아 보기' })).toBeTruthy()
 		})
 		expect(api.untrackArtist).toHaveBeenCalledWith('artist-1')
+		expect(screen.getByRole('status').textContent).toBe('모아 보기를 껐어요.')
 	})
 
 	it('names the daily limit rather than calling it a failure', async () => {
 		api.trackArtist.mockResolvedValue({ ok: false, reason: 'limit' })
 		renderButton()
 
-		fireEvent.click(await screen.findByRole('button', { name: '레이더에 추가' }))
+		fireEvent.click(await screen.findByRole('button', { name: '새 발매 모아 보기' }))
 
 		await waitFor(() => {
-			expect(screen.getByRole('status').textContent).toContain('오늘 추가 한도')
+			expect(screen.getByRole('status').textContent).toBe('오늘은 더 추가할 수 없어요. 내일 다시 시도해 주세요.')
 		})
 		// the limit did not track the artist, so the control must not claim it did
-		expect(screen.getByRole('button', { name: '레이더에 추가' })).toHaveAttribute('aria-pressed', 'false')
+		expect(screen.getByRole('button', { name: '새 발매 모아 보기' })).toHaveAttribute('aria-pressed', 'false')
+	})
+
+	it('says plainly that an add failed, or was not needed', async () => {
+		api.trackArtist.mockResolvedValueOnce({ ok: false, reason: 'failed' })
+		renderButton()
+
+		fireEvent.click(await screen.findByRole('button', { name: '새 발매 모아 보기' }))
+		expect(await screen.findByText('추가하지 못했어요. 잠시 후 다시 시도해 주세요.')).toBeInTheDocument()
+
+		api.trackArtist.mockResolvedValueOnce({ ok: true, added: 0, alreadyTracked: 1 })
+		fireEvent.click(screen.getByRole('button', { name: '새 발매 모아 보기' }))
+		expect(await screen.findByText('이미 모아 보는 중이에요.')).toBeInTheDocument()
 	})
 
 	it('does not render a failed state read as "not tracked"', async () => {
@@ -103,9 +117,9 @@ describe('track-artist button', () => {
 		renderButton()
 
 		await waitFor(() => {
-			expect(screen.getByRole('status').textContent).toContain('추적 상태를 불러오지 못했습니다')
+			expect(screen.getByRole('status').textContent).toBe('모아 보는 중인지 확인하지 못했어요.')
 		})
-		expect(screen.getByRole('button', { name: '레이더에 추가' })).toHaveAttribute('aria-pressed', 'false')
+		expect(screen.getByRole('button', { name: '새 발매 모아 보기' })).toHaveAttribute('aria-pressed', 'false')
 	})
 
 	it('keeps the tracked state when untracking fails', async () => {
@@ -113,11 +127,11 @@ describe('track-artist button', () => {
 		api.untrackArtist.mockResolvedValue(false)
 		renderButton()
 
-		fireEvent.click(await screen.findByRole('button', { name: '추적 중 ✓' }))
+		fireEvent.click(await screen.findByRole('button', { name: '모아 보는 중 ✓' }))
 
 		await waitFor(() => {
-			expect(screen.getByRole('status').textContent).toContain('해제에 실패')
+			expect(screen.getByRole('status').textContent).toBe('끄지 못했어요. 잠시 후 다시 시도해 주세요.')
 		})
-		expect(screen.getByRole('button', { name: '추적 중 ✓' })).toHaveAttribute('aria-pressed', 'true')
+		expect(screen.getByRole('button', { name: '모아 보는 중 ✓' })).toHaveAttribute('aria-pressed', 'true')
 	})
 })
