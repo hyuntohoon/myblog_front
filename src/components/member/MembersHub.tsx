@@ -49,7 +49,6 @@ function Directory() {
 		<div style={{ maxWidth: 760, margin: '0 auto', padding: '32px 20px 80px' }}>
 			<header style={{ borderBottom: '1px solid var(--color-text)', paddingBottom: 16, marginBottom: 24 }}>
 				<h1 className="serif" style={{ fontSize: 'clamp(26px, 5vw, 36px)', fontWeight: 600, letterSpacing: '-0.02em', margin: 0 }}>회원</h1>
-				<p className="sans" style={{ fontSize: 13.5, color: 'var(--color-subtle)', marginTop: 8 }}>앨범을 평가한 회원들 — 프로필에서 평가와 지금 듣는 곡을 볼 수 있어요.</p>
 			</header>
 
 			{members == null && <p className="sans" style={{ fontSize: 13.5, color: 'var(--color-subtle)' }}>불러오는 중…</p>}

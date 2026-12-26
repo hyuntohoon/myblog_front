@@ -216,6 +216,5 @@
 /* The ⌘K hint is meaningless without a physical keyboard. */
 @media (pointer: coarse) {
   .chrome-kbd,
-  .wr-hero-empty-sub kbd { display: none; }
 }
 

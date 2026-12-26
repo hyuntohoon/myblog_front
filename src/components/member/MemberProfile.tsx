@@ -146,9 +146,8 @@ function RatingCommentCell({ albumId, comment, isSelf, onSaved }: {
 	if (comment) {
 		return <p className="sans" style={{ margin: '4px 0 0', fontSize: 'var(--text-base)', color: 'var(--color-subtle)', lineHeight: 'var(--leading-normal)' }}>{comment}</p>
 	}
-	if (!isSelf) {
-		return <p className="sans" style={{ margin: '4px 0 0', fontSize: 'var(--text-base)', color: 'var(--color-faded)', lineHeight: 'var(--leading-normal)' }}>한 줄 감상 없음</p>
-	}
+	if (!isSelf)
+		return null
 
 	async function commit() {
 		const trimmed = value.trim()
@@ -414,9 +413,6 @@ function ReratingSection({ reratings, mine, isSelf, onCancelled }: {
 								>
 									재평가 취소
 								</button>
-								<div className="sans" style={{ marginTop: 4, fontSize: 'var(--text-xs)', color: 'var(--color-faded)' }}>
-									다시 듣고 앨범을 열어 새로 평가하세요.
-								</div>
 							</div>
 						)}
 					</li>
@@ -435,9 +431,6 @@ function NoRatingsYet({ isSelf }: { isSelf: boolean }) {
 	return (
 		<div style={{ padding: '22px 20px', border: '1px dashed var(--color-border)', borderRadius: 6 }}>
 			<p className="serif" style={{ margin: 0, fontSize: 'var(--text-md)', lineHeight: 'var(--leading-snug)' }}>아직 평가가 없어요.</p>
-			<p className="sans" style={{ margin: '8px 0 0', fontSize: 'var(--text-base)', color: 'var(--color-subtle)', lineHeight: 'var(--leading-normal)' }}>
-				앨범을 열고 별점만 눌러도 한 개입니다. 한 줄은 쓰고 싶을 때만 쓰면 돼요.
-			</p>
 			<a
 				href={boardTabHref()}
 				className="mono"

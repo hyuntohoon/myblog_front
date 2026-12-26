@@ -116,9 +116,7 @@ export function LastfmNowPlaying() {
         <Equalizer playing={false} h={14} />}
 
       <div style={{ flex: 1, minWidth: 140 }}>
-        <div className="kicker" style={{ marginBottom: 4, whiteSpace: 'nowrap', color: playing ? 'var(--color-accent)' : 'var(--color-faded)' }}>
-          {playing ? '● 재생 중' : 'NOW PLAYING'}
-        </div>
+        {playing && <div className="kicker" style={{ marginBottom: 4, whiteSpace: 'nowrap', color: 'var(--color-accent)' }}>● 재생 중</div>}
         {playing ?
           (
             <>

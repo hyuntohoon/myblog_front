@@ -1,4 +1,4 @@
-// 나를 위한 새 앨범 — a confirmed release the catalog hasn't absorbed yet must
+// 내 아티스트 새 앨범 — a confirmed release the catalog hasn't absorbed yet must
 // open on click (sync-request → DB-only by-spotify poll), a catalog-backed one
 // opens directly, and one with no Spotify id stays a static card.
 import type { components } from '@lib/api.gen'
@@ -95,7 +95,7 @@ describe('forYouReleaseAlbumCardAdapter', () => {
 		vi.mocked(apiFetch).mockResolvedValue({ status: 503 } as Response)
 		render(<ForYouReleaseAlbumCardAdapter it={item({ spotify_album_id: 'sp-refused' })} />)
 		fireEvent.click(screen.getByRole('button', { name: /불러와서 보기/ }))
-		expect(await screen.findByText(/아직 준비 중/)).toBeInTheDocument()
+		expect(await screen.findByText(/준비 중이에요/)).toBeInTheDocument()
 		expect(openAlbum).not.toHaveBeenCalled()
 	})
 })

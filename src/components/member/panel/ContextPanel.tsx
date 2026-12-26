@@ -252,7 +252,7 @@ function DesktopContextPanel(props: Omit<ContextPanelProps, 'mobile'>) {
 		onCommit: rect => writeStoredRect(CTX_GEOMETRY_KEY, { width: rect.width, height: rect.height }),
 	})
 	const placementControl = (
-		<button type="button" className="lys-place" onClick={togglePlacement} title={dock.docked ? '분리해서 자유 배치' : '메모창에 도킹'}>
+		<button type="button" className="lys-place" onClick={togglePlacement}>
 			{dock.docked ? '⇱ 떼기' : '⇲ 붙이기'}
 		</button>
 	)

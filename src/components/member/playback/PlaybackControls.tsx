@@ -8,7 +8,7 @@ import { playbackSession } from '@lib/playback/session'
 import { useDismissable } from '@lib/useDismissable'
 
 export const playbackControlCopy = {
-  unavailable: '이 계정/기기에선 재생 제어를 사용할 수 없어요',
+  unavailable: '이 계정이나 기기에서는 조작할 수 없어요',
   // E1 (Step 3). Review caught this file as the miss: the 403/404 split reached
   // `session.ts`, `NowPlaying`, the lyrics queue screen and `PlaybackNotices`, but
   // the two helpers the Global Player actually routes seek and modes through fell
@@ -341,12 +341,7 @@ export function PlaybackDevicePicker({ name, devices, activeDeviceId, onRefresh,
         <span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', minWidth: 0 }}>
           {name === null ?
             '재생 기기 선택' :
-(
-            <>
-<span className="playback-device-prefix">Listening on </span>
-<span style={{ color: 'var(--color-subtle)' }}>{name}</span>
-            </>
-          )}
+<span style={{ color: 'var(--color-subtle)' }}>{name}</span>}
         </span>
         <span aria-hidden="true" style={{ marginLeft: 'auto', flex: '0 0 auto', opacity: 0.7 }}>{open ? '▾' : '▸'}</span>
       </button>

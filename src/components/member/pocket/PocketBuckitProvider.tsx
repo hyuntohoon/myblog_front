@@ -367,7 +367,7 @@ export function PocketBuckitProvider({ children }: { children: ReactNode }) {
       void bucketStore.ensureFresh(true)
     }
     catch {
-      showUndo({ label: '담기에 실패했어요' })
+      showUndo({ label: '담지 못했어요' })
     }
   }, [showUndo])
 
@@ -376,16 +376,16 @@ export function PocketBuckitProvider({ children }: { children: ReactNode }) {
     void bucketStore.ensureFresh(true)
     // Undo re-adds by album_id, which only exists for album members. A non-album row
     // can't be re-added through the album path, so its removal stands — offer no undo
-    // (no `run`, no "실행취소" affordance) rather than a button that silently no-ops.
+    // (no `run`, no 되돌리기 button) rather than a button that silently no-ops.
     showUndo(albumId ?
       {
-        label: `${title} 제거됨 · 실행취소`,
+        label: `${title} 뺐어요`,
         run: async () => {
           await addBucketItem(bucketId, albumId)
           void bucketStore.ensureFresh(true)
         },
       } :
-      { label: `${title} 제거됨` })
+      { label: `${title} 뺐어요` })
   }, [showUndo])
 
   const reorderBucket = useCallback(async (draggedId: string, targetId: string, place: 'before' | 'after') => {

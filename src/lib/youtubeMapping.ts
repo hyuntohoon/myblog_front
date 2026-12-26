@@ -21,7 +21,7 @@ export async function youtubeMappingError(response: Response | null): Promise<st
     if (quotaExhausted || (seconds !== null && seconds > 60))
       return '오늘 YouTube 검색 횟수를 다 썼어요. 나중에 다시 시도해 주세요.'
     return seconds !== null && Number.isFinite(seconds) ?
-      `요청이 잠시 몰렸어요. ${Math.max(1, seconds)}초 후 다시 시도해 주세요.` :
+      `요청이 많아요. ${Math.max(1, seconds)}초 후 다시 시도해 주세요.` :
       '요청이 많아요. 잠시 후 다시 시도해 주세요.'
   }
   if (response.status === 503)

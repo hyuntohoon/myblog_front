@@ -548,14 +548,6 @@
   color: var(--color-text);
   margin: 0;
 }
-.rev-empty-sub {
-  font-family: var(--font-mono);
-  font-size: var(--text-xs);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--color-faded);
-  margin: 0;
-}
 /* ── Responsive ───────────────────────────────────────────── */
 @media (max-width: 880px) {
   .rev-featured {

@@ -13,7 +13,6 @@
 @media (hover: none) { .mini-modes { opacity: 1; } }
 
 .mini-idle { margin: auto; display: grid; justify-items: center; gap: 10px; padding: 16px; text-align: center; font-size: 13px; color: var(--color-subtle); }
-.mini-idle strong { font-family: var(--font-serif); font-size: 17px; color: var(--color-text); }
 .mini-idle button, .mini-idle a { border: 1px solid var(--color-accent); border-radius: 6px; padding: 6px 16px; color: var(--color-accent); }
 
 /* ── the cover or the lyrics ── */

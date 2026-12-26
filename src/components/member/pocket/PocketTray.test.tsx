@@ -63,7 +63,7 @@ describe('pocketTray overflow=more', () => {
     render(<PocketTray />)
 
     expect(screen.getAllByRole('button', { name: /버킷 열기$/ })).toHaveLength(6)
-    const more = screen.getByRole('link', { name: '숨겨진 버킷 1개 전체 페이지에서 보기' })
+    const more = screen.getByRole('link', { name: '버킷 1개 더 보기' })
     expect(more).toHaveAttribute('href', '/members/?me&tab=bucket')
     expect(more).toHaveClass('lchip')
     expect(more).toHaveStyle({ opacity: '0.7' })
@@ -74,7 +74,7 @@ describe('pocketTray overflow=more', () => {
 
     render(<PocketTray />)
 
-    const more = screen.getByRole('link', { name: '숨겨진 버킷 1개 전체 페이지에서 보기' })
+    const more = screen.getByRole('link', { name: '버킷 1개 더 보기' })
     expect(more).toHaveClass('schip')
     expect(more).toHaveStyle({
       opacity: '1',

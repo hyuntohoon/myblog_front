@@ -1,6 +1,6 @@
 // FEAT-artist-page — public artist hub island for /artist/[id].
 // "한 아티스트를 보는 비평적 렌즈": identity masthead → 평론한 앨범 (the site's
-// reviews, build-time overlay) → 발매한 음반 + 주요 트랙 (live music API).
+// reviews, build-time overlay) → 발매한 음반 + 주요 곡 (live music API).
 //
 // Honesty rules (load-bearing): albums are the only rated unit — NO artist score,
 // NO similar artists, NO aggregation. The follower count is a tiny footnote,
@@ -161,7 +161,7 @@ export default function ArtistHub({ artistId, name, reviews, reviewedAlbumIds }:
 	if (status === 'notfound') {
 		return (
 			<div className="art-pending">
-				<p className="art-cov-empty-lead">아티스트를 찾을 수 없습니다.</p>
+				<p className="art-cov-empty-lead">없는 아티스트예요.</p>
 				<p className="art-cov-empty-sub">{name}</p>
 				<nav className="nf-actions">
 					<a href="/">홈으로</a>
@@ -174,8 +174,8 @@ export default function ArtistHub({ artistId, name, reviews, reviewedAlbumIds }:
 	if (status === 'error') {
 		return (
 			<div className="art-pending">
-				<p className="art-cov-empty-lead">아티스트 정보를 불러오지 못했습니다.</p>
-				<p className="art-cov-empty-sub">서버 또는 네트워크 문제입니다. 이 아티스트가 없는 것은 아닙니다.</p>
+				<p className="art-cov-empty-lead">불러오지 못했어요.</p>
+				<p className="art-cov-empty-sub">잠시 후 다시 시도해 주세요.</p>
 				<button type="button" className="art-track mono" onClick={() => setReloadTick(t => t + 1)}>다시 시도</button>
 			</div>
 		)
@@ -214,7 +214,7 @@ export default function ArtistHub({ artistId, name, reviews, reviewedAlbumIds }:
 			...(albums.length > 0 ?
 				typeCounts.map(c => `${c.label} ${c.count}`) :
 				[`앨범 ${hero.album_count}`]),
-			`트랙 ${hero.track_count}`,
+			`곡 ${hero.track_count}`,
 		] :
 		[]
 	// Audit #7 — the footnote separators are placed between the items that
@@ -288,13 +288,13 @@ export default function ArtistHub({ artistId, name, reviews, reviewedAlbumIds }:
 			    empty 평론 nav items (FEAT-public-surfaces-before-first-review). */}
 			{hasReviews && (
 				<section className="art-block">
-					<SectionTitle kicker="THE CRITIC’S LENS" title="평론한 앨범" />
+					<SectionTitle title="평론한 앨범" />
 					<div className="art-cov-grid">
 						{reviews.map(r => (
 							<a key={r.slug} className="art-rev-card" href={reviewHref(r.slug)}>
 								<div className="art-rev-cover">
 									<CoverImage src={r.cover} label={r.album} style={SQUARE_COVER} placeholderStyle={SQUARE_COVER_PH} />
-									{r.bestNew && <span className="art-rev-bnm">베스트 뉴 뮤직</span>}
+									{r.bestNew && <span className="art-rev-bnm">추천</span>}
 								</div>
 								<div className="art-rev-body">
 									<Stars rating={r.rating} />
@@ -311,7 +311,7 @@ export default function ArtistHub({ artistId, name, reviews, reviewedAlbumIds }:
 				</section>
 			)}
 
-			{/* ── 3. 발매한 음반 + 주요 트랙 ─────────────────────────── */}
+			{/* ── 3. 발매한 음반 + 주요 곡 ─────────────────────────── */}
 			<div className="art-lower-grid art-block">
 				<div className="art-disco-block">
 					<SectionTitle
@@ -332,12 +332,12 @@ export default function ArtistHub({ artistId, name, reviews, reviewedAlbumIds }:
 									</div>
 								</section>
 							)) :
-							<p className="art-cov-empty-sub">등록된 앨범이 없습니다.</p>}
+							<p className="art-cov-empty-sub">앨범이 없어요.</p>}
 				</div>
 
 				{topTracks.length > 0 && (
 					<aside className="art-tt-wrap">
-						<SectionTitle title="주요 트랙" />
+						<SectionTitle title="주요 곡" />
 						<ol className="art-tt-list">
 							{topTracks.map((tk, i) => (
 								// ARCH-entity-interaction-unify Step 3: a top track opens the

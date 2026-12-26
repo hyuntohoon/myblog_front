@@ -12,10 +12,10 @@
  * affordances right on the tile. The server's require_owner is the real gate
  * (fail-closed); the client hint is isOwnerUser() — post multi-user, any member
  * is "logged in", so isLoggedIn alone rendered owner controls that 403'd on
- * click (audit 2026-07-14). On a no-pick day: owner sees an empty-state prompt,
+ * click (audit 2026-07-14). On a no-pick day: owner sees the 곡 올리기 button,
  * visitors AND members see nothing (the section hides — RFC: quiet no-pick days).
  *
- * "지난 추천곡" in the header opens the history overlay (OQ5 = modal).
+ * "지난 곡 →" in the header opens the history overlay (OQ5 = modal).
  * Self-contained styling mirrors TodayAlbumBuckit (scoped .tsp-mod <style>).
  */
 import { useEffect, useState } from 'react'
@@ -43,8 +43,6 @@ const SCOPED_CSS = `
 .tsp-mod .tsp-btn:hover{color:var(--color-text);border-color:var(--color-border);background:var(--color-border-soft)}
 .tsp-mod .tsp-btn--danger:hover{color:#c0392b;border-color:color-mix(in srgb,#c0392b 40%,var(--color-border-soft))}
 .tsp-mod .tsp-btn:disabled{opacity:.5;cursor:default}
-.tsp-mod .tsp-empty{display:flex;align-items:center;gap:14px;justify-content:space-between;flex-wrap:wrap}
-.tsp-mod .tsp-empty-msg{color:var(--color-subtle);font-size:14px}
 .tsp-mod .tsp-history-link{background:none;border:0;padding:0;font:inherit;font-size:var(--text-xs);letter-spacing:.02em;color:var(--color-subtle);cursor:pointer}
 .tsp-mod .tsp-history-link:hover{color:var(--color-text);text-decoration:underline}
 @media (prefers-reduced-motion:reduce){.tsp-mod .tsp-album-open{transition:none}}
@@ -132,7 +130,6 @@ export default function TodaySongBuckit() {
 		<section className="tsp-mod">
 			<style>{SCOPED_CSS}</style>
 			<SectionTitle
-				kicker="오늘, 한 곡"
 				title="오늘의 곡"
 				right={<button type="button" className="tsp-history-link" onClick={() => setHistoryOpen(true)}>지난 곡 →</button>}
 			/>
@@ -171,10 +168,7 @@ export default function TodaySongBuckit() {
 				</div>
 			)}
 			{status === 'ready' && !pick && isOwner && (
-				<div className="tsp-empty">
-					<span className="tsp-empty-msg">오늘의 곡을 올려보세요.</span>
-					<button type="button" className="tsp-btn" onClick={() => setPickerOpen(true)}>곡 올리기 +</button>
-				</div>
+				<button type="button" className="tsp-btn" onClick={() => setPickerOpen(true)}>곡 올리기</button>
 			)}
 			{pickerOpen && <TodaySongPicker onPick={handlePick} onPromoted={handlePromoted} onClose={() => setPickerOpen(false)} />}
 			{historyOpen && <TodayPickHistory onClose={() => setHistoryOpen(false)} />}

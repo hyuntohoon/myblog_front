@@ -60,13 +60,13 @@ export default function CollectionView() {
   }, [])
 
   if (error)
-    return <Notice title="컬렉션을 불러오지 못했습니다" sub="잠시 후 다시 시도해 주세요." />
+    return <Notice title="불러오지 못했어요." sub="잠시 후 다시 시도해 주세요." />
   if (data == null)
     return <CollectionSkeleton />
 
   const collections = data.filter(c => c.albums.length > 0)
   if (collections.length === 0)
-    return <Notice title="아직 공개된 컬렉션이 없습니다" sub="회원이 공개로 설정한 My Buckit이 여기에 모입니다." />
+    return <Notice title="아직 공개된 모음이 없어요." />
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 44 }}>

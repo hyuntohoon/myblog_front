@@ -88,7 +88,6 @@ onRetry,
 								<span className="cover-fallback">{hero.name[0] || '?'}</span>}
 						</div>
 						<div className="art-hero-info">
-							<div className="art-hero-type">아티스트</div>
 							<div className="art-hero-name">{hero.name}</div>
 							<div className="art-hero-meta">
 								{(hero.genres || []).join(' · ') || '미분류'}
@@ -113,7 +112,7 @@ onRetry,
 
 					{topTracks.length > 0 && (
 						<div className="art-section">
-							<div className="art-section-h">인기 트랙</div>
+							<div className="art-section-h">인기 곡</div>
 							<ol className="art-tracks">
 								{topTracks.map((tk, i) => (
 									<li key={tk.id} style={{ display: 'contents' }}>

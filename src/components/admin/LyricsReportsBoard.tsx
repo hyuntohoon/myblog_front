@@ -81,7 +81,7 @@ function ReportRow({ item, onOpen, onKeep, busy }: {
           {item.current.lrclib_id != null && ` #${item.current.lrclib_id}`}
           {item.current.lock && ' · 잠김'}
         </span>
-        <span className="lrq-meta mono">{`트랙 ID ${item.spotify_track_id}`}</span>
+        <span className="lrq-meta mono">{`곡 ID ${item.spotify_track_id}`}</span>
         {changed && <span className="lrq-changed">가사가 바뀌었어요. 확인해 주세요.</span>}
       </div>
       <div className="lrq-actions">
@@ -120,7 +120,7 @@ export default function LyricsReportsBoard() {
       const res = await decideLyrics(item.spotify_track_id, 'keep')
       setNotice(res.outcome === 'applied' ?
         `「${item.track_title}」 신고 ${res.reports_resolved ?? 0}건을 닫았어요.` :
-        `「${item.track_title}」에 열린 신고가 없어요.`)
+        `「${item.track_title}」에 남은 신고가 없어요.`)
     }
     catch {
       setNotice('신고를 닫지 못했어요. 잠시 후 다시 시도해 주세요.')
@@ -145,7 +145,7 @@ export default function LyricsReportsBoard() {
           (
               <>
                 <p className="auto-status">
-                  {`신고가 열린 곡 ${data.total_tracks}곡`}
+                  {`신고된 곡 ${data.total_tracks}곡`}
                   {data.truncated && ` · 많이 신고된 ${(data.items ?? []).length}곡만 보여요`}
                 </p>
                 <ul className="lrq-list">

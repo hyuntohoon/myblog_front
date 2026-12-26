@@ -21,8 +21,8 @@
  * fetch also came up empty does it fall back to the old contract: render
  * NOTHING until a successful non-empty response, then insert. Accepted
  * staleness tradeoff: on cached HTML from an old build with the runtime
- * fetch failing, the "최근 30일" label can sit over a snapshot that many
- * days older — a stable stale strip beats a mid-read collapse.
+ * fetch failing, the strip can show a snapshot that many days older than the
+ * 30-day window — a stable stale strip beats a mid-read collapse.
  *
  * The `★ 평론` accent chip marks a release by an artist this site has
  * reviewed (`reviewed_artist`), echoing the hero's ★ Best New Music mark.
@@ -59,13 +59,13 @@ function pad(n: number) {
 	return String(n).padStart(2, '0')
 }
 
-/** "YYYY-MM-DD" → "MM.DD 발매" (a 30-day window never needs the year). */
+/** "YYYY-MM-DD" → "MM.DD" (a 30-day window never needs the year). */
 function dateLabel(iso: string): string {
 	const m = Number(iso.slice(5, 7))
 	const d = Number(iso.slice(8, 10))
 	if (!m || !d)
 		return ''
-	return `${pad(m)}.${pad(d)} 발매`
+	return `${pad(m)}.${pad(d)}`
 }
 
 /**
@@ -157,7 +157,6 @@ export default function NewReleasesCard({ initial }: { initial?: NewReleaseItem[
 			<style>{SCOPED_CSS}</style>
 			<div style={{ maxWidth: 'var(--home-measure)', margin: '0 auto', padding: '56px clamp(16px, 4vw, 30px) 0' }}>
 				<SectionTitle
-					kicker={`NEW · 최근 ${NRL_WINDOW_DAYS}일`}
 					title="새 앨범"
 					right={(
 						// Entry point to /releases/ (FEAT-release-calendar Step 7). Lives

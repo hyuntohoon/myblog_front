@@ -57,7 +57,7 @@ const FILTERS = [
   { v: 'all', l: '전체' },
   { v: 'album', l: '앨범' },
   { v: 'artist', l: '아티스트' },
-  { v: 'track', l: '트랙' },
+  { v: 'track', l: '곡' },
 ] as const
 
 type FilterType = typeof FILTERS[number]['v']
@@ -68,7 +68,7 @@ type BucketKey = 'album' | 'artist' | 'track'
 const SECTION_ORDER: { kind: BucketKey, label: string }[] = [
   { kind: 'artist', label: '아티스트' },
   { kind: 'album', label: '앨범' },
-  { kind: 'track', label: '트랙' },
+  { kind: 'track', label: '곡' },
 ]
 
 // In the "전체" view, cap each kind so the palette stays compact + scannable
@@ -495,10 +495,8 @@ export default function CommandPalette({ currentSubjectId, onPick, onClose }: Pr
                     {search.loading ? '불러오는 중…' : '다시 검색'}
                   </button>
                 )}
-                {!search.loading && visibleResults.length === 0 && !(pickStatus || search.status) && (
-                  <div className="wr-palette-empty mono">
-                    {search.query.trim() ? '결과 없음' : '작품 검색'}
-                  </div>
+                {!search.loading && search.query.trim() && visibleResults.length === 0 && !(pickStatus || search.status) && (
+                  <div className="wr-palette-empty mono">결과 없음</div>
                 )}
                 {SECTION_ORDER.map(({ kind, label }) => {
                   const all = visibleResults.filter(r => r.kind === kind)
@@ -548,7 +546,7 @@ export default function CommandPalette({ currentSubjectId, onPick, onClose }: Pr
 	className="wr-palette-more mono"
 	onClick={() => setFilter(kind)}
                         >
-                          {`${label} ${all.length}건 모두 보기 →`}
+                          모두 보기
                         </button>
                       )}
                       {showLoadMore && (
@@ -577,7 +575,6 @@ export default function CommandPalette({ currentSubjectId, onPick, onClose }: Pr
 {' '}
 닫기
                 </span>
-                <span className="wr-palette-foot-src">{search.source === 'spotify' ? 'Spotify 카탈로그' : 'buckit DB'}</span>
               </div>
             </>
           )}

@@ -132,7 +132,7 @@ function SyncNote({ iso }: { iso?: string | null }) {
     return null
   // Bare freshness ("3시간 전") — the adjacent ↻ button carries the sync
   // semantic; the old "동기화 …" prefix pushed narrow columns into a wrap.
-  return <span className="mono" title={`동기화 ${s}`} style={{ fontSize: 'var(--text-xs)', color: 'var(--color-faded)', whiteSpace: 'nowrap' }}>{s}</span>
+  return <span className="mono" style={{ fontSize: 'var(--text-xs)', color: 'var(--color-faded)', whiteSpace: 'nowrap' }}>{s}</span>
 }
 
 /**
@@ -349,7 +349,7 @@ export function useNowPlaying() {
     if (r.reason === 'no-capability') {
       // The 403-probe verdict (D5): this session can't control playback.
       playbackSession.recordControlFailure(r)
-      flashNote('이 계정/기기에선 재생 제어를 사용할 수 없어요')
+      flashNote('이 계정이나 기기에서는 조작할 수 없어요')
       return
     }
     if (r.reason === 'no-active-device') {
@@ -1147,7 +1147,7 @@ function IdleBox({ compact = false, iso, latest, onSync, syncing, reconnect = fa
       <div style={{ padding: compact ? 16 : 22, display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 14, rowGap: 10 }}>
         <Equalizer playing={false} h={14} />
         <div style={{ flex: 1, minWidth: 140 }}>
-          <div className="kicker" style={{ color: 'var(--color-faded)', marginBottom: 4 }}>{latest ? '최근 재생' : 'NOW PLAYING'}</div>
+          {latest && <div className="kicker" style={{ color: 'var(--color-faded)', marginBottom: 4 }}>최근 재생</div>}
           {latest ?
             (
                 <>

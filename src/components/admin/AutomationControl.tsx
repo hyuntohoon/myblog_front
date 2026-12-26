@@ -11,7 +11,7 @@
 //   "not yet confirmed" is expected and is not worded as a fault.
 // - After a success the POST's own `control` is shown until the re-read
 //   snapshot arrives (it carries AWS reads and can take seconds); otherwise the
-//   page would say "재개했습니다" next to a stale "일시정지됨" and a 재개 button.
+//   page would say "재개했어요" next to a stale "일시정지됨" and a 재개 button.
 //   The board keeps that per job_key (`control` / `onPosted`), so the two places
 //   a job's control appears — and the header — never disagree.
 // - A failure panel belongs to the snapshot it failed against. When a newer
@@ -62,10 +62,9 @@ export function confirmText(job: AutomationJob, action: ControlAction): string {
 const VERB: Record<ControlAction, string> = { pause: '일시정지', resume: '재개' }
 
 function outcomeNote(r: Extract<ControlResult, { kind: 'ok' }>['result']): string {
-	const base = r.outcome === 'applied' ?
-		`${VERB[r.action]}했습니다.` :
+	return r.outcome === 'applied' ?
+		`${VERB[r.action]}했어요.` :
 		(r.action === 'pause' ? '이미 일시정지 중이에요.' : '이미 재개된 상태예요.')
-	return r.replayed ? `${base} (같은 요청이 이미 처리돼 그 결과를 다시 받았습니다.)` : base
 }
 
 function failure(r: Exclude<ControlResult, { kind: 'ok' }>): { message: string, resend: boolean } {
@@ -80,12 +79,8 @@ function failure(r: Exclude<ControlResult, { kind: 'ok' }>): { message: string, 
 	// landed). Any other 4xx — a 401 from the API Gateway authorizer, a 422 —
 	// never reached a commit, and resending it would only fail the same way.
 	if (r.status != null && r.status < 500)
-		return { message: `요청이 거절됐습니다(HTTP ${r.status}). 적용되지 않았습니다.`, resend: false }
-	const why = r.status == null ? '응답이 없어' : `HTTP ${r.status}로`
-	return {
-		message: `${why} 결과를 알 수 없습니다. 이미 적용됐을 수도 있습니다. 같은 요청으로 다시 보내면 한 번만 적용됩니다.`,
-		resend: true,
-	}
+		return { message: `적용되지 않았어요 (HTTP ${r.status}).`, resend: false }
+	return { message: '적용됐는지 알 수 없어요. 다시 보내도 한 번만 적용돼요.', resend: true }
 }
 
 /**
@@ -138,7 +133,7 @@ export function JobControl({ job, control, beat, now, onPosted, onChanged }: {
 
 	return (
 		<div className="auto-ctl" data-control={job.key}>
-			<p className={`auto-ctl-status auto-ctl-status--${status.tone}`}>{status.text}</p>
+			{status.text && <p className={`auto-ctl-status auto-ctl-status--${status.tone}`}>{status.text}</p>}
 			{phase.kind === 'idle' && (
 				<>
 					{phase.done && <p className="auto-ctl-note" role="status">{phase.done.note}</p>}
@@ -182,7 +177,7 @@ export function JobControl({ job, control, beat, now, onPosted, onChanged }: {
 					<div className="auto-ctl-buttons">
 						{phase.resend && (
 							<button type="button" className="auto-button auto-button--strong" onClick={() => void send(phase.action, phase.requestId)}>
-								{`같은 요청(${VERB[phase.action]}) 다시 보내기`}
+								다시 보내기
 							</button>
 						)}
 						<button

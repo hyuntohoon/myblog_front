@@ -1,8 +1,8 @@
 /**
- * 발매 레이더 — FEAT-personal-release-tracking Step 5 (/radar).
+ * 내 발매 — FEAT-personal-release-tracking Step 5 (/radar).
  *
  * The member-scoped personal release feed: only artists the member explicitly
- * tracks. Extends the 발매 캘린더's shared display core (releaseShared.tsx) —
+ * tracks. Extends the 발매 달력's shared display core (releaseShared.tsx) —
  * same rcal-* visual system, same EventRow/EventCard/LedgerDay pieces — and
  * layers radar-only UI (rr-*) on top:
  *
@@ -31,7 +31,7 @@ import { artistHref } from '@lib/entityLinks'
 import { isOwnerUser } from '@lib/owner'
 import { useMusicSearch } from '@lib/useMusicSearch'
 import type { ReleaseDayGroup, ReleaseEventLike } from './releaseShared'
-import { EventCard, LedgerDay, MONTH_EN, RELEASE_BASE_CSS } from './releaseShared'
+import { EventCard, LedgerDay, RELEASE_BASE_CSS } from './releaseShared'
 
 type FeedResponse = components['schemas']['Backend_ReleaseFeedResponse']
 type FeedItem = components['schemas']['Backend_ReleaseFeedItem']
@@ -111,7 +111,7 @@ function FeedLedger({ items }: { items: FeedItem[] }) {
 		const crossed = prev && prev.date.slice(0, 7) !== day.date.slice(0, 7)
 		return (
 			<Fragment key={day.date}>
-				{crossed && <div className="rr-month mono">{`${Number(day.date.slice(5, 7))}월 · ${MONTH_EN[Number(day.date.slice(5, 7)) - 1]}`}</div>}
+				{crossed && <div className="rr-month mono">{`${Number(day.date.slice(5, 7))}월`}</div>}
 				<LedgerDay day={day} past={false} />
 			</Fragment>
 		)
@@ -120,10 +120,10 @@ function FeedLedger({ items }: { items: FeedItem[] }) {
 
 function trackedSummary(status: 'loading' | 'ok' | 'error', tracked: TrackedArtist[] | null): string {
 	if (status === 'loading')
-		return '추적 아티스트 불러오는 중…'
+		return ''
 	if (status === 'error')
 		return '아티스트를 불러오지 못했어요'
-	return `추적 아티스트 ${tracked?.length ?? 0}명`
+	return `아티스트 ${tracked?.length ?? 0}명`
 }
 
 function Avatar({ url, name, className }: { url: string | null | undefined, name: string, className?: string }) {
@@ -188,7 +188,7 @@ function ManagePanel({ tracked, onChanged }: {
 				return false
 			}
 			const j = await res.json() as { added?: number, already_tracked?: number }
-			setStatus(`${label}: ${j.added ?? 0}명 추가${j.already_tracked ? ` · ${j.already_tracked}명은 이미 추적 중` : ''}`)
+			setStatus(`${label}: ${j.added ?? 0}명 추가${j.already_tracked ? ` · ${j.already_tracked}명은 이미 있어요` : ''}`)
 			onChanged()
 			return true
 		}
@@ -200,7 +200,7 @@ function ManagePanel({ tracked, onChanged }: {
 	const removeArtist = useCallback(async (artistId: string, name: string) => {
 		const res = await apiFetch(`${BASE}/api/me/tracked-artists/${artistId}`, { method: 'DELETE' })
 		if (res && (res.ok || res.status === 404)) {
-			setStatus(`${name} 추적 해제`)
+			setStatus(`${name} 뺐어요`)
 			onChanged()
 		}
 		else {
@@ -227,7 +227,7 @@ function ManagePanel({ tracked, onChanged }: {
 			const list = j.candidates ?? []
 			setCands(list)
 			setPicked(new Set(list.filter(c => !c.already_tracked).map(c => c.artist_id)))
-			setStatus(list.length === 0 ? '이 버킷에서 찾은 아티스트가 없어요.' : `후보 ${list.length}명 — 추가할 아티스트를 고르세요.`)
+			setStatus(list.length === 0 ? '이 버킷에서 찾은 아티스트가 없어요.' : `${list.length}명을 찾았어요.`)
 		}
 		finally {
 			setBusy(false)
@@ -360,7 +360,7 @@ function ManagePanel({ tracked, onChanged }: {
 								})
 							}}
 						>
-							{`선택한 ${picked.size}명 추적`}
+							{`${picked.size}명 추가`}
 						</button>
 					</div>
 				</>
@@ -370,7 +370,7 @@ function ManagePanel({ tracked, onChanged }: {
 
 			{tracked.length > 0 && (
 				<>
-					<p className="rr-sub mono">{`추적 중 · ${tracked.length}`}</p>
+					<p className="rr-sub mono">{`추가됨 · ${tracked.length}`}</p>
 					<div className="rr-chips">
 						{tracked.map(t => (
 							<span key={t.artist_id} className="rr-chip">
@@ -378,7 +378,7 @@ function ManagePanel({ tracked, onChanged }: {
 								<a href={artistHref(t.artist_id)} className="nm" style={{ color: 'inherit', textDecorationColor: 'var(--color-faded)', textUnderlineOffset: 2 }} title={`${t.name} · 아티스트 보기`}>{t.name}</a>
 								<button
 									type="button"
-									aria-label={`${t.name} 추적 해제`}
+									aria-label={`${t.name} 빼기`}
 									title="빼기"
 									onClick={() => void removeArtist(t.artist_id, t.name)}
 								>
@@ -465,32 +465,23 @@ export default function ReleaseRadar() {
 	return (
 		<div className="rcal-wrap">
 			<style>{RELEASE_BASE_CSS + RADAR_CSS}</style>
-			<p className="rcal-kicker mono">Release Radar · 추적 기반</p>
 			<h1 className="rcal-h1 serif italic">내 발매</h1>
 			<p className="rcal-lede mono">
 				고른 아티스트의 새 발매
-				<br />
-				예정 정보는 예고 기준이라 바뀔 수 있어요. 발매가 확인되면 ★ 확정으로 표시합니다.
 				<br />
 				<a href="/releases/">전체 발매 보기</a>
 			</p>
 
 			{authed === false && (
 				<div className="rr-gate">
-					<p>
-						발매 레이더는 로그인한 멤버의 추적 목록으로 만들어집니다.
-						<br />
-						로그인하면 이 페이지로 바로 돌아와요.
-					</p>
+					<p>로그인하면 고른 아티스트의 새 발매를 볼 수 있어요.</p>
 					<button type="button" className="mono" onClick={() => setLoginOpen(true)}>로그인</button>
 					<LoginIntentSheet
 						open={loginOpen}
 						heading="로그인하고 내 발매 보기"
 						onChoose={idp => void goLogin(false, idp)}
 						onClose={() => setLoginOpen(false)}
-					>
-						발매 레이더는 회원 기능이에요. 로그인하면 이 페이지로 돌아와요.
-					</LoginIntentSheet>
+					/>
 				</div>
 			)}
 
@@ -535,7 +526,7 @@ export default function ReleaseRadar() {
 						<section aria-label="예정된 발매">
 							<div className="rr-sec">
 								<span className="m-num serif italic">예정</span>
-								<span className="m-meta mono">{`UPCOMING · ${upcoming.length}`}</span>
+								<span className="m-meta mono">{upcoming.length}</span>
 							</div>
 							{upcomingSections.map(({ label, items }) => items.length > 0 && (
 								<Fragment key={label}>
@@ -552,13 +543,10 @@ export default function ReleaseRadar() {
 						<section aria-label="최근 발매">
 							<div className="rr-sec">
 								<span className="m-num serif italic">최근 발매</span>
-								<span className="m-meta mono">{`LAST 30 DAYS · ${recent.length}`}</span>
+								<span className="m-meta mono">{`30일 · ${recent.length}`}</span>
 							</div>
 							{recent.length === 0 && (
-								<p className="rcal-note mono">
-									최근 30일 동안 새 발매가 없어요.
-									{upcoming.length === 0 && ' 발표된 예정 발매도 아직 없어요 — 아티스트를 더 추가해 보세요.'}
-								</p>
+								<p className="rcal-note mono">최근 30일 동안 새 발매가 없어요.</p>
 							)}
 							{recent.length > 0 && recentSections.map(({ label, items }) => items.length > 0 && (
 								<Fragment key={label}>
@@ -574,7 +562,7 @@ export default function ReleaseRadar() {
 			<p className="rcal-foot mono">
 				출처: MusicBrainz, iTunes, Spotify
 				<br />
-				예정/불확실 배지는 아직 카탈로그로 확인되지 않은 발표라는 뜻입니다. ★ 확정은 카탈로그 확인 상태이며, 연결된 항목은 앨범 상세로 열립니다.
+				예정·불확실은 바뀔 수 있어요. ★ 확정은 발매가 확인됐다는 뜻이에요.
 			</p>
 		</div>
 	)

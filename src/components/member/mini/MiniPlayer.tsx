@@ -325,7 +325,6 @@ export default function MiniPlayer() {
       <main className="mini">
         {isDesktopShell() && <TitleBar />}
         <div className="mini-idle">
-          <strong>로그인이 필요해요</strong>
           <span>웹에서 쓰던 계정으로 로그인해 주세요.</span>
           <button type="button" onClick={() => void goLogin()}>로그인</button>
         </div>

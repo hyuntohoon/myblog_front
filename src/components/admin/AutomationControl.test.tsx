@@ -61,12 +61,13 @@ describe('jobControl', () => {
 		const onChanged = vi.fn()
 		api.postAutomationControl.mockResolvedValue(ok('pause'))
 		render(<Harness job={cron()} onChanged={onChanged} />)
-		expect(screen.getByText('일시정지 안 함')).toBeTruthy()
+		// Not paused has no status line: the 일시정지 button is what says it.
+		expect(document.querySelector('.auto-ctl-status')).toBeNull()
 		open('일시정지')
 		expect(api.postAutomationControl).not.toHaveBeenCalled()
-		expect(screen.getByText(/SQS 메시지\)은 멈추지 않습니다/)).toBeTruthy()
+		expect(screen.getByText(/진행 중인 실행과 사용자가 누른 요청은 멈추지 않아요/)).toBeTruthy()
 		open('일시정지 확인')
-		expect(await screen.findByRole('status')).toHaveTextContent('일시정지했습니다.')
+		expect(await screen.findByRole('status')).toHaveTextContent('일시정지했어요.')
 		expect(api.postAutomationControl).toHaveBeenCalledTimes(1)
 		const [key, action, id] = api.postAutomationControl.mock.calls[0]
 		expect([key, action]).toEqual(['release_upcoming_poll', 'pause'])
@@ -91,18 +92,17 @@ describe('jobControl', () => {
 	})
 
 	it.each([
-		[{ kind: 'error', status: 503 } as ControlResult, 'HTTP 503로'],
-		[{ kind: 'error', status: null } as ControlResult, '응답이 없어'],
-	])('resends the SAME request_id after an unknown outcome (%#)', async (first, says) => {
+		[{ kind: 'error', status: 503 } as ControlResult],
+		[{ kind: 'error', status: null } as ControlResult],
+	])('resends the SAME request_id after an unknown outcome (%#)', async (first) => {
 		api.postAutomationControl.mockResolvedValueOnce(first).mockResolvedValueOnce(ok('pause', 'applied', true))
 		render(<Harness job={cron()} />)
 		open('일시정지')
 		open('일시정지 확인')
 		const alert = await screen.findByRole('alert')
-		expect(alert).toHaveTextContent(says)
-		expect(alert).toHaveTextContent('이미 적용됐을 수도 있습니다')
-		open('같은 요청(일시정지) 다시 보내기')
-		expect(await screen.findByRole('status')).toHaveTextContent('이미 처리돼')
+		expect(alert).toHaveTextContent('적용됐는지 알 수 없어요. 다시 보내도 한 번만 적용돼요.')
+		open('다시 보내기')
+		expect(await screen.findByRole('status')).toHaveTextContent('일시정지했어요.')
 		const ids = api.postAutomationControl.mock.calls.map(c => c[2])
 		expect(ids).toHaveLength(2)
 		expect(ids[1]).toBe(ids[0])
@@ -131,12 +131,12 @@ describe('jobControl', () => {
 	})
 
 	it.each([
-		[{ kind: 'forbidden' } as ControlResult, '403'],
-		[{ kind: 'rejected', status: 404 } as ControlResult, '404'],
-		[{ kind: 'rejected', status: 409 } as ControlResult, '409'],
+		[{ kind: 'forbidden' } as ControlResult, '오너 계정으로 로그인해야 바꿀 수 있어요.'],
+		[{ kind: 'rejected', status: 404 } as ControlResult, '일시정지할 수 없는 작업이에요.'],
+		[{ kind: 'rejected', status: 409 } as ControlResult, '요청이 겹쳤어요. 닫고 다시 시도해 주세요.'],
 		// A 401 from the API Gateway authorizer or a 422 never reached a commit.
-		[{ kind: 'error', status: 401 } as ControlResult, '적용되지 않았습니다'],
-		[{ kind: 'error', status: 422 } as ControlResult, '적용되지 않았습니다'],
+		[{ kind: 'error', status: 401 } as ControlResult, '적용되지 않았어요 (HTTP 401).'],
+		[{ kind: 'error', status: 422 } as ControlResult, '적용되지 않았어요 (HTTP 422).'],
 	])('a refusal is not offered as retryable (%#)', async (result, says) => {
 		api.postAutomationControl.mockResolvedValue(result)
 		render(<Harness job={cron()} />)
@@ -160,13 +160,13 @@ describe('jobControl', () => {
 
 	it('offers no action when the state was not read', () => {
 		render(<Harness job={cron({ control: { paused: null, confirmed: false, confirmation_overdue: false } })} />)
-		expect(screen.getByText(/읽지 못했습니다/)).toBeTruthy()
+		expect(screen.getByText('일시정지했는지 알 수 없어요.')).toBeTruthy()
 		expect(screen.queryByRole('button')).toBeNull()
 	})
 
 	it('a paused job offers resume', () => {
 		render(<Harness job={cron({ control: { paused: true, changed_at: '2026-10-15T23:00:00Z', honored_at: '2026-10-15T23:50:00Z', confirmed: true, confirmation_overdue: false } })} />)
-		expect(screen.getByText(/실행기가 확인함 \(마지막 건너뜀 10분 전\)/)).toBeTruthy()
+		expect(screen.getByText('일시정지됨 · 적용 확인 (10분 전)')).toBeTruthy()
 		expect(screen.getByRole('button', { name: '재개' })).toBeTruthy()
 	})
 
@@ -182,8 +182,9 @@ describe('jobControl', () => {
 		// A new snapshot (new control object) replaces it, whatever it says — and
 		// the success note goes with it once the state contradicts it.
 		rerender(<Harness job={cron({ control: { paused: false, confirmed: false, confirmation_overdue: false } })} />)
-		expect(screen.getByText('일시정지 안 함')).toBeTruthy()
-		expect(screen.queryByText('일시정지했습니다.')).toBeNull()
+		expect(screen.getByRole('button', { name: '일시정지' })).toBeTruthy()
+		expect(screen.queryByText(/일시정지됨/)).toBeNull()
+		expect(screen.queryByText('일시정지했어요.')).toBeNull()
 	})
 
 	it('both copies of one job agree after acting from either', async () => {
@@ -202,12 +203,12 @@ describe('jobControl', () => {
 describe('confirmText', () => {
 	it('says what each executor does', () => {
 		const gpt = job({ key: 'gpt-translate-poller', group: 'local_agent' })
-		expect(confirmText(gpt, 'pause')).toMatch(/진행 중인 건은 끝까지 저장/)
-		expect(confirmText(gpt, 'resume')).not.toMatch(/예약 실행/)
+		expect(confirmText(gpt, 'pause')).toMatch(/진행 중인 것은 끝까지 저장/)
+		expect(confirmText(gpt, 'resume')).not.toMatch(/예약/)
 		// lyrics_incremental's self-enqueued SQS run honours the pause too (3b design).
-		expect(confirmText(job({ key: 'lyrics_incremental' }), 'pause')).toMatch(/자동으로 들어오는 실행도 건너뜁니다/)
-		expect(confirmText(job({ key: 'lyrics_incremental' }), 'pause')).not.toMatch(/멈추지 않습니다/)
-		expect(confirmText(cron(), 'resume')).toMatch(/다음 예약 실행부터 다시 돕니다/)
+		expect(confirmText(job({ key: 'lyrics_incremental' }), 'pause')).toMatch(/자동 실행도 건너뛰어요/)
+		expect(confirmText(job({ key: 'lyrics_incremental' }), 'pause')).not.toMatch(/사용자가 누른 요청은 멈추지 않아요/)
+		expect(confirmText(cron(), 'resume')).toMatch(/다음 예약부터 다시 실행해요/)
 	})
 })
 
@@ -221,10 +222,12 @@ describe('controlStatus', () => {
 	})
 	it('a local agent with its switch off can never confirm, and says why', () => {
 		const beat = { agent_key: 'gpt-translate-poller', age_seconds: 1, catalogued: true, enabled: false, observed_at: '2026-10-15T23:59:00Z' }
-		expect(controlStatus({ ...paused, confirmation_overdue: true }, NOW, beat).text).toMatch(/로컬 스위치가 꺼져/)
+		expect(controlStatus({ ...paused, confirmation_overdue: true }, NOW, beat).text).toMatch(/Mac에서도 꺼져 있어 적용을 확인할 수 없어요/)
 	})
 	it('an unread state is unknown, never running', () => {
 		expect(controlStatus(null, NOW, null)).toMatchObject({ paused: null, tone: 'none' })
-		expect(controlStatus({ paused: null, confirmed: false, confirmation_overdue: false }, NOW, null).text).toMatch(/실행 중이라는 뜻이 아닙니다/)
+		expect(controlStatus({ paused: null, confirmed: false, confirmation_overdue: false }, NOW, null).text).toBe('일시정지했는지 알 수 없어요.')
+		// Not paused is the state with no line, so the two never look alike.
+		expect(controlStatus({ paused: false, confirmed: false, confirmation_overdue: false }, NOW, null)).toMatchObject({ paused: false, text: null })
 	})
 })

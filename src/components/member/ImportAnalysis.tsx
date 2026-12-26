@@ -159,10 +159,8 @@ function LifetimeHero({ totals, period }: { totals: StreamRank, period: Period }
 	const live = totals.live_streams ?? 0
 	const estimated = live > 0
 	const ranged = period.kind !== 'all'
-	const scope = ranged ? periodLabel(period) : (live > 0 ? '전체 기간' : '전체 기간')
-	const tail = ranged ?
-		(live > 0 ? ` · 라이브 ${live.toLocaleString()}회 포함` : '') :
-		(horizon ? ` · ${horizon}까지 임포트${live > 0 ? ` · 이후 ${live.toLocaleString()}회 라이브` : ''}` : '')
+	const scope = ranged ? periodLabel(period) : '전체 기간'
+	const tail = !ranged && horizon ? ` · ${horizon}까지 Spotify 기록` : ''
 	return (
 		<div className="panel" style={{ padding: '22px 20px', display: 'flex', flexWrap: 'wrap', alignItems: 'baseline', gap: '6px 28px', marginBottom: 16 }}>
 			<div style={{ display: 'flex', alignItems: 'baseline', gap: 9 }}>
@@ -277,7 +275,7 @@ function RetroPanel({ retro, metric }: { retro: Retrospective, metric: StreamMet
 						)}
 			</div>
 			<div>
-				<div className="meta" style={{ marginBottom: 10, color: 'var(--color-faded)' }}>{`오늘 이날 (${retro.today_kst})`}</div>
+				<div className="meta" style={{ marginBottom: 10, color: 'var(--color-faded)' }}>{`예전 오늘 (${retro.today_kst})`}</div>
 				{otd.length === 0 ?
 					<div className="meta">기록이 없어요.</div> :
 					(
@@ -596,7 +594,7 @@ export function ImportAnalysis({ chartStyle }: { chartStyle: ChartStyle }) {
 	// bucket_item_snapshots row — a re-capture is a new member, never an update). The
 	// title doubles as the tile caption via `note` (no display brief in the contract).
 	const range = periodRange(period)
-	const snapshotTitle = `임포트 분석 · ${periodLabel(period)} · ${metric === 'time' ? `청취 ${fmtDur(totals.total_ms)}` : `재생 ${totals.total_streams.toLocaleString()}회`}`
+	const snapshotTitle = `들은 기록 · ${periodLabel(period)} · ${metric === 'time' ? fmtDur(totals.total_ms) : `${totals.total_streams.toLocaleString()}회`}`
 	const snapshotCapture = {
 		kind: 'period',
 		as_of: totals.as_of ?? new Date().toISOString(),
@@ -658,15 +656,11 @@ export function ImportAnalysis({ chartStyle }: { chartStyle: ChartStyle }) {
 						{dataDecades.map(d => <option key={d} value={d}>{`${d}년대`}</option>)}
 					</select>
 				)}
-				<span className="meta" style={{ marginLeft: 'auto', color: 'var(--color-faded)' }}>{`${periodLabel(period)}${loading ? ' · 갱신 중…' : ''}`}</span>
+				{loading && <span className="meta" style={{ marginLeft: 'auto', color: 'var(--color-faded)' }}>불러오는 중…</span>}
 			</div>
 
 			<div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', marginBottom: 14 }}>
 				<Seg value={metric} onChange={v => setMetric(v as StreamMetric)} options={METRICS} />
-				<span className="meta" style={{ color: 'var(--color-faded)' }}>
-					{metric === 'time' ? '오래 들은 순' : '많이 들은 순'}
-					{!loading && metric === 'time' && live > 0 ? ' · 라이브 시간 추정' : ''}
-				</span>
 				{!empty && !loading && (
 					<span style={{ marginLeft: 'auto' }}>
 						<AddToBucketMenu item={{ itemType: 'snapshot', snapshot: snapshotCapture, title: snapshotTitle }} label="통계 담기" />
@@ -677,7 +671,7 @@ export function ImportAnalysis({ chartStyle }: { chartStyle: ChartStyle }) {
 			{empty ?
 				(
 						<div className="panel" style={{ padding: 22 }}>
-							<div className="meta" style={{ lineHeight: 1.6 }}>{`‘${periodLabel(period)}’ 기간에는 청취 기록이 없어요. 다른 기간을 선택해 보세요.`}</div>
+							<div className="meta" style={{ lineHeight: 1.6 }}>이 기간에는 들은 기록이 없어요.</div>
 						</div>
 					) :
 				(

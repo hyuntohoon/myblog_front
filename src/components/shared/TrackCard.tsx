@@ -137,7 +137,7 @@ function Meta({ data, eyebrow, secondaryLine, titleAs: Title }: {
 export function TrackCard({ data, capabilities = {}, layout, titleAs = 'span', badge, eyebrow, secondaryLine }: TrackCardProps) {
 	const loading = data.loading === true
 	const openAction = !loading && capabilities.open ?
-		openActionProps(capabilities.open, `${data.title}${data.artist ? ` — ${data.artist}` : ''} 트랙 정보`) :
+		openActionProps(capabilities.open, `${data.title}${data.artist ? ` — ${data.artist}` : ''} 곡 정보`) :
 		null
 	const actions = !loading ? <Actions title={data.title} lyrics={capabilities.lyrics} /> : null
 
@@ -146,7 +146,7 @@ export function TrackCard({ data, capabilities = {}, layout, titleAs = 'span', b
 			className={`track-card track-card--${layout}`}
 			data-track-card-layout={layout}
 			aria-busy={loading || undefined}
-			aria-label={loading ? '트랙 불러오는 중' : undefined}
+			aria-label={loading ? '불러오는 중' : undefined}
 		>
 			{openAction && (
 				<button

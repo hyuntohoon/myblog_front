@@ -497,7 +497,7 @@ describe('rung 2 — a device Spotify dropped after it worked', () => {
 
     const r = await playIt()
     expect(r).toMatchObject({ ok: false, reason: 'transient' })
-    expect(r.message).toContain('재생기를 시작하지 못했어요')
+    expect(r.message).toContain('Spotify 앱에서 재생을 시작한 뒤')
     expect(players).toHaveLength(2)
   })
 
@@ -568,7 +568,7 @@ describe('rung 2 — a device that never readies (OPS-project-stabilization Step
   // cleared and ▶ stayed disabled with no notice. Each case runs next to a control
   // that readies just inside the bound, so a green result cannot come from a harness
   // that times everything out.
-  const STARTER = '이 브라우저에서 Spotify 재생기를 시작하지 못했어요'
+  const STARTER = 'Spotify 앱에서 재생을 시작한 뒤'
 
   beforeEach(() => vi.useFakeTimers())
   afterEach(() => vi.useRealTimers())
@@ -636,7 +636,7 @@ describe('rung 2 — a device that never readies (OPS-project-stabilization Step
     fakeSdk({ failWith: 'authentication_error' })
 
     const outcome = await settle({ kind: 'album', albumId: 'alb1' }, 100)
-    expect(outcome).toMatchObject({ ok: false, reason: 'transient', message: expect.stringContaining('재생 인증을 거절했어요') })
+    expect(outcome).toMatchObject({ ok: false, reason: 'transient', message: expect.stringContaining('설정에서 Spotify를 다시 연결해 주세요') })
     expect(players[0].disconnected).toBe(true)
 
     const mints = calls.filter(c => c.url.startsWith(TOKEN_URL)).length

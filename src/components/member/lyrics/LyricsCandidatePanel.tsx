@@ -152,7 +152,7 @@ export function LyricsCandidatePanel({ spotifyTrackId, onClose, onChanged }: {
     try {
       const res = await refreshLyricsCandidates(spotifyTrackId)
       if (!res.enqueued) {
-        setNotice('큐가 설정되지 않은 환경이에요 (로컬).')
+        setNotice('대기열이 설정되지 않은 환경이에요 (로컬).')
         return
       }
       const landed = await pollUntil(next => (next.fetched_at ?? null) !== before)
@@ -319,7 +319,7 @@ function CandidateRow({ c, busy, arming, servedLocked, onArm, onDecide }: {
       <div className="lyv-cand-item-head">
         <span className={`lyv-cand-verdict mono is-${c.verdict}`}>{VERDICT_LABEL[c.verdict] ?? c.verdict}</span>
         {c.current && <span className="lyv-cand-badge mono">현재</span>}
-        {c.cluster_size != null && c.cluster_size > 1 && <span className="lyv-cand-badge mono">{`같은 본문 ${c.cluster_size}`}</span>}
+        {c.cluster_size != null && c.cluster_size > 1 && <span className="lyv-cand-badge mono">{`같은 가사 ${c.cluster_size}개`}</span>}
         <span className="lyv-cand-id mono">
 #
 {c.lrclib_id}
@@ -331,7 +331,7 @@ function CandidateRow({ c, busy, arming, servedLocked, onArm, onDecide }: {
           {c.artist}
           {c.album ? ` · ${c.album}` : ''}
           {` · ${mmss(c.duration_sec)}`}
-          {c.instrumental ? ' · 연주곡' : c.has_synced ? ' · 싱크' : c.has_plain ? ' · 텍스트' : ''}
+          {c.instrumental ? ' · 연주곡' : c.has_synced ? ' · 실시간' : c.has_plain ? ' · 텍스트' : ''}
         </span>
       </div>
       {c.preview && <p className="lyv-cand-preview">{c.preview}</p>}

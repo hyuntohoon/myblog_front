@@ -69,7 +69,7 @@ function ReviewCard({ r, onOpen, onDelete, bucketName, hasResearch, boardHref }:
 {fmtDate(r.date)}
           </span>
         </div>
-        <div className="mono" style={{ fontSize: 'var(--text-xs)', fontWeight: 500, letterSpacing: '0.1em', textTransform: 'uppercase', marginBottom: 3, color: isColumn ? 'var(--color-faded)' : 'var(--color-text)' }}>{isColumn ? '에세이' : r.artist || '아티스트 미상'}</div>
+        {!isColumn && <div className="mono" style={{ fontSize: 'var(--text-xs)', fontWeight: 500, letterSpacing: '0.1em', textTransform: 'uppercase', marginBottom: 3, color: 'var(--color-text)' }}>{r.artist || '아티스트 미상'}</div>}
         <h3
 	onClick={open}
 	className="serif italic"
@@ -87,7 +87,7 @@ function ReviewCard({ r, onOpen, onDelete, bucketName, hasResearch, boardHref }:
         </h3>
         <p className="serif" style={{ margin: '8px 0 12px', fontSize: 14, color: 'var(--color-subtle)', lineHeight: 1.6, textWrap: 'pretty', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden', height: '3.2em' }}>{r.excerpt}</p>
         <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 14, borderTop: '1px solid var(--color-border)', paddingTop: 12 }}>
-          {r.rating != null ? <Stars score={r.rating} size={16} /> : <span className="mono" style={{ fontSize: 'var(--text-xs)', color: 'var(--color-faded)', letterSpacing: '.08em', textTransform: 'uppercase' }}>칼럼</span>}
+          {r.rating != null && <Stars score={r.rating} size={16} />}
           {/* FEAT-bucket-identity Direction B — reverse link to the source bucket /
               research note (self-dashboard only). Quiet chips; both navigate to the
               board tab where the album's cover + research panel live. */}
@@ -125,10 +125,7 @@ function DraftCard({ d }: { d: PostListItem }) {
     <a href={`/write?id=${d.id}`} className="panel" style={{ padding: 14, display: 'flex', gap: 14, alignItems: 'center', textDecoration: 'none', background: 'var(--color-bg)', borderStyle: 'dashed' }}>
       <div style={{ flex: '0 0 auto', width: 56 }}><AlbumArt url={d.album_cover_url ?? null} label={d.title || '초안'} /></div>
       <div style={{ flex: 1, minWidth: 0 }}>
-        <div className="meta" style={{ marginBottom: 5, display: 'flex', gap: 8, alignItems: 'center' }}>
-          <span className="mono" style={{ fontSize: 'var(--text-3xs)', fontWeight: 600, letterSpacing: '.1em', textTransform: 'uppercase', color: 'var(--color-accent)', border: '1px solid var(--color-accent)', borderRadius: 2, padding: '1px 5px' }}>초안</span>
-          {d.posted_date && <span>{fmtDate(d.posted_date)}</span>}
-        </div>
+        {d.posted_date && <div className="meta" style={{ marginBottom: 5 }}>{fmtDate(d.posted_date)}</div>}
         <div className="serif italic" style={{ fontSize: 17, fontWeight: 500, lineHeight: 1.2, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{d.title || '제목 없음'}</div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginTop: 5 }}>
           {d.rating != null ? <Stars score={d.rating} size={13} /> : <span className="meta" style={{ textTransform: 'none', letterSpacing: 0 }}>별점 없음</span>}
@@ -299,7 +296,6 @@ export function ReviewsTab({ reviews, onOpen }: { reviews: MemberReview[], onOpe
       {pending != null && typeof document !== 'undefined' && createPortal(
         <div className="scrim" style={{ justifyContent: 'center', alignItems: 'center' }} onClick={closeDialog}>
           <div className="panel" onClick={e => e.stopPropagation()} style={{ background: 'var(--color-bg)', padding: 24, maxWidth: 360, width: '90%', animation: 'lf-rise .2s both' }}>
-            <div className="kicker" style={{ color: 'var(--color-accent)', marginBottom: 8 }}>평론 삭제</div>
             <p className="serif" style={{ fontSize: 16, margin: '0 0 6px', lineHeight: 1.5 }}>이 평론을 삭제할까요?</p>
             <p className="mono" style={{ fontSize: 'var(--text-xs)', margin: '0 0 18px', color: 'var(--color-faded)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{pending.album}</p>
             {err != null && <p className="meta" style={{ margin: '0 0 14px', textTransform: 'none', letterSpacing: 0, color: 'var(--color-accent)' }}>{err}</p>}

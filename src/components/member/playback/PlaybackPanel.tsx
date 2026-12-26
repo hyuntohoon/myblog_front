@@ -190,7 +190,7 @@ export function PlaybackIdentity({ row, external, compact = false, pending = fal
           <div className="pbp-current-artist">{artist}</div>}
         {!pending && external && (
           <div className="pbp-current-outside">
-            {external.deviceName ? `${external.deviceName}에서 재생 중 · 대기열 밖` : '대기열에 없는 곡'}
+            {external.deviceName ? `${external.deviceName}에서 재생 중 · 대기열에 없는 곡` : '대기열에 없는 곡'}
           </div>
         )}
       </div>
@@ -432,7 +432,7 @@ export function PlaybackQueue({ model, limit, removable = false }: { model: Play
     <div className="pbp-queue" aria-label="대기열">
       {full && rows.length > 0 && (
         <div className="pbp-queue-summary">
-          <span>{`${rows.length}곡 · ${formatTotalDuration(rows)} 총 재생 시간`}</span>
+          <span>{`${rows.length}곡 · ${formatTotalDuration(rows)}`}</span>
           <button type="button" className="pbp-queue-playall" onClick={() => void playbackSession.playAt(rows[0].itemId)} disabled={nonCoalescingBlocked(model.state)}>전체 재생</button>
         </div>
       )}
@@ -483,7 +483,7 @@ export function PlaybackQueue({ model, limit, removable = false }: { model: Play
                 <span className="pbp-queue-duration">{formatDuration(row)}</span>
               </button>
               {removable && (
-                <button type="button" className="pbp-queue-remove" onClick={() => void removeQueueItem(row.itemId)} aria-label={`${row.title} 대기열에서 제거`}>×</button>
+                <button type="button" className="pbp-queue-remove" onClick={() => void removeQueueItem(row.itemId)} aria-label={`${row.title} 대기열에서 빼기`}>×</button>
               )}
             </div>
           )

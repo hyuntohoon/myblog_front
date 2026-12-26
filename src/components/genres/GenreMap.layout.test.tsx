@@ -43,7 +43,7 @@ it('gives the outliner no box and no scroller of its own', async () => {
 
 it('keeps the frame of the columns', async () => {
 	render(<GenreMap />)
-	fireEvent.click(await screen.findByRole('tab', { name: '칼럼' }))
+	fireEvent.click(await screen.findByRole('tab', { name: '단' }))
 	expect(clips(document.querySelector('.gm-stage-host')!)).toBe(true)
 })
 

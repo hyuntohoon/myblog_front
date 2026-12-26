@@ -74,12 +74,12 @@ export default function TodayPickHistory({ onClose }: Props) {
 
 	return (
 		<div className="qb-modal-scrim qb-modal-scrim--add" onClick={onClose} role="presentation">
-			<div ref={modalRef} className="qb-modal qb-modal--add" onClick={e => e.stopPropagation()} role="dialog" aria-modal="true" aria-label="지난 추천곡">
+			<div ref={modalRef} className="qb-modal qb-modal--add" onClick={e => e.stopPropagation()} role="dialog" aria-modal="true" aria-label="지난 곡">
 				<style>{HISTORY_CSS}</style>
 				<header className="qb-modal-head">
 					<div>
 						<p className="qb-modal-kicker">오늘의 곡</p>
-						<h2 className="qb-modal-title">지난 추천곡</h2>
+						<h2 className="qb-modal-title">지난 곡</h2>
 					</div>
 					<button type="button" className="qb-modal-close" onClick={onClose} aria-label="닫기">✕</button>
 				</header>

@@ -150,7 +150,7 @@ describe('/search album grid on the canonical album card', () => {
 		expect(card).not.toHaveAttribute('draggable')
 		expect(within(card).queryByRole('button', { name: /담기/ })).toBeNull()
 		expect(within(card).queryByRole('button', { name: /앨범 보기/ })).toBeNull()
-		within(card).getByText('카탈로그 등록 후 담기 가능')
+		within(card).getByText('buckit에 추가하면 담을 수 있어요')
 		expect(card.outerHTML).not.toContain('spotify-only-1')
 	})
 })

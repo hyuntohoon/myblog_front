@@ -85,7 +85,7 @@ function markLabel(mark: LineMark): string {
 		`${(a.start_i ?? 0) + 1}행부터 ${(a.end_i ?? 0) + 1}행까지 ${n}행`
 	const repeat = a.status === 'repeated' && a.occurrences > 1 ? `, 곡에서 ${a.occurrences}번 반복` : ''
 	const disputed = a.disputed ? ', 이견 있음' : ''
-	const paired = mark.sharedBy > 1 ? `, 이 줄을 주장하는 해설 ${mark.sharedBy}개` : ''
+	const paired = mark.sharedBy > 1 ? `, 이 줄의 해설 ${mark.sharedBy}개` : ''
 	return `해설, ${range}${repeat}${disputed}${paired}`
 }
 
@@ -233,7 +233,7 @@ export function useLyricsSheetState(spotifyTrackId: string) {
 
 	const requestTr = async () => {
 		// A `dropped` press was never sent, so it carries no news — treating it as
-		// success used to clear an unrelated notice (복사에 실패했어요, say) on a
+		// success used to clear an unrelated notice (복사하지 못했어요, say) on a
 		// double-tap alone.
 		const r = await doc.requestTr()
 		if (r === 'ok')
@@ -331,7 +331,7 @@ export function LyricsSheetToolbar({ state }: { state: LyricsSheetState }) {
 		<>
 			<span className="lys-seg" role="group" aria-label="보기 방식">
 				<button type="button" className={mode === 'doc' ? 'on' : ''} aria-pressed={mode === 'doc'} onClick={() => pickMode('doc')} title="줄마다 번역과 해설">한 줄씩</button>
-				<button type="button" className={mode === 'liner' ? 'on' : ''} aria-pressed={mode === 'liner'} onClick={() => pickMode('liner')} title="연 단위로 원문과 번역을 나란히">나란히</button>
+				<button type="button" className={mode === 'liner' ? 'on' : ''} aria-pressed={mode === 'liner'} onClick={() => pickMode('liner')}>나란히</button>
 			</span>
 			{/* Highlight treatment is the ONE annotation axis exposed. Marker density
 			    runs 9.5%–64.7% per track, so no fixed treatment is right across it;
@@ -450,14 +450,14 @@ export function LyricsSheetBody({ state, meta }: { state: LyricsSheetState, meta
 				    the reader is actually looking at, so it follows the treatment. */}
 				{phase.k === 'ready' && mode === 'doc' && (inTextCount > 0 || drawer.length > 0) && (
 					<p className="lys-anno-hint">
-						{inTextCount > 0 && `${ANNO_HINT_MARK[annoStyle]}을 누르면 Genius 해설이 한국어로 열립니다 · 해설 ${inTextCount}개`}
+						{inTextCount > 0 && `${ANNO_HINT_MARK[annoStyle]}을 누르면 Genius 해설이 열려요 · ${inTextCount}개`}
 						{drawer.length > 0 && (
 							<button
 								type="button"
 								className="lys-anno-hint-jump"
 								onClick={() => drawerRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
 							>
-								{`가사에 못 붙은 해설 ${drawer.length}개 ↓`}
+								{`가사에 없는 구절 해설 ${drawer.length}개 ↓`}
 							</button>
 						)}
 					</p>
@@ -514,10 +514,6 @@ export function LyricsSheetBody({ state, meta }: { state: LyricsSheetState, meta
 				{phase.k === 'ready' && mode === 'doc' && drawer.length > 0 && (
 					<div className="lys-anno-drawer" ref={drawerRef}>
 						<h3 className="mono">가사에 없는 구절 해설</h3>
-						<p className="lys-anno-why">
-							Genius 원문에는 있지만 우리 가사에는 없는 구절입니다. 가사가 다시 매칭되면
-							저절로 본문에 붙습니다.
-						</p>
 						<ol>
 							{drawer.map((a, idx) => (
 								<li key={a.id}>

@@ -18,12 +18,6 @@
 	border-bottom: 2px solid var(--color-text);
 	margin-bottom: 0;
 }
-.gm-strip-kicker {
-	font-family: var(--font-mono);
-	font-size: var(--text-2xs);
-	letter-spacing: 0.18em;
-	color: var(--color-faded);
-}
 .gm-strip-h1 {
 	font-family: var(--font-serif);
 	font-size: clamp(28px, 5vw, 40px);
@@ -32,13 +26,6 @@
 	line-height: 1;
 	margin: 3px 0 0;
 	color: var(--color-highlight);
-}
-.gm-strip-sub {
-	font-size: 14px;
-	line-height: 1.6;
-	color: var(--color-subtle);
-	margin: 8px 0 0;
-	max-width: 70ch;
 }
 
 /* ── embed host + control bar + stage ────────────────────────────── */
@@ -55,11 +42,6 @@
 	gap: 16px;
 	flex-wrap: wrap;
 	margin-bottom: 14px;
-}
-.gm-controlbar-hint {
-	font-size: var(--text-sm);
-	color: var(--color-faded);
-	letter-spacing: -0.005em;
 }
 .gm-switch {
 	display: inline-flex;
@@ -297,7 +279,6 @@
 	border-bottom: 1px solid var(--color-border);
 	background: color-mix(in srgb, var(--color-paper) 60%, var(--color-bg));
 }
-.gm-b-colhead-sub { color: color-mix(in srgb, var(--color-faded) 80%, transparent); }
 /* FEAT-genre-deepen: breadcrumb in the Miller column-2 head (drill path). */
 .gm-b-crumbhead { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px; }
 .gm-b-crumblink {
@@ -349,9 +330,7 @@
 
 .gm-b-empty { padding: 40px 24px; text-align: center; color: var(--color-faded); }
 .gm-b-empty-mark { font-family: var(--font-mono); font-size: 26px; color: var(--color-border); margin-bottom: 12px; }
-.gm-b-empty p { font-size: 14px; line-height: 1.6; color: var(--color-subtle); margin: 0 0 10px; }
-.gm-b-empty strong { color: var(--color-text); font-weight: 600; }
-.gm-b-empty .mono { font-size: var(--text-3xs); letter-spacing: 0.14em; text-transform: uppercase; color: var(--color-faded); }
+.gm-b-empty p { font-size: 14px; line-height: 1.6; color: var(--color-subtle); margin: 0; }
 
 /* detail panel (shared by B & C) */
 .gm-b-detail, .gm-c-detail { padding: 26px clamp(20px, 2.6vw, 34px) 60px; overflow-y: auto; }
@@ -504,8 +483,6 @@
    EGO VIEW — per-node relationships (shared by A / B / C / peek)
    parent = solid (is-a) · influence = arrow · related = dotted
    ============================================================ */
-.gm-ego-containsnote { margin: 14px 0 0; font-size: var(--text-xs); letter-spacing: 0.04em; color: var(--color-faded); }
-
 /* albums of the opened genre: one row (it scrolls sideways when narrow), then a
    grid once the reader asks for more */
 .gm-albums { margin-top: 22px; }
@@ -762,7 +739,7 @@
 	.gm-a-meter { display: none; }
 	.gm-a-stats { width: auto; gap: 8px; }
 	.gm-a-resizer { display: none; }
-	/* the toolhint sentence ("N개 최상위 장르 · …") clipped at 390px under
+	/* the toolhint sentence ("장르 N · 앨범 N장") clipped at 390px under
 	   nowrap — let it wrap on phones. */
 	.gm-a-toolhint { white-space: normal; }
 }

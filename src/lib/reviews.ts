@@ -57,21 +57,6 @@ return reviews.slice(0, 3)
   return [...bnm, ...rest].slice(0, 3)
 }
 
-/** Distinct genres across all reviews, in first-seen order (for the chip rail). */
-export function allGenres(reviews: ReviewCard[]): string[] {
-  const seen = new Set<string>()
-  const out: string[] = []
-  for (const r of reviews) {
-    for (const g of r.genres) {
-      if (g && !seen.has(g)) {
-        seen.add(g)
-        out.push(g)
-      }
-    }
-  }
-  return out
-}
-
 /** Distinct review tags across all reviews, in first-seen order (for the tag rail). */
 export function allTags(reviews: ReviewCard[]): string[] {
   const seen = new Set<string>()

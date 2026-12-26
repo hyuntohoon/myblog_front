@@ -1,5 +1,5 @@
 /**
- * "나를 위한 새 앨범" — latest releases from the member's tracked artists
+ * "내 아티스트 새 앨범" — latest releases from the member's tracked artists
  * (FEAT-for-you-releases Step 1; Spotify "New Releases for You" analog).
  * Sits directly below the catalog-wide 새 앨범 strip; personalized where that
  * one is global.
@@ -215,8 +215,7 @@ export default function ForYouReleasesCard() {
 			<style>{SCOPED_CSS}</style>
 			<div style={{ maxWidth: 'var(--home-measure)', margin: '0 auto', padding: '56px clamp(16px, 4vw, 30px) 0' }}>
 				<SectionTitle
-					kicker="FOR YOU · 팔로우 아티스트"
-					title="나를 위한 새 앨범"
+					title="내 아티스트 새 앨범"
 					right={(
 						// Entry point to the personal radar (tracked-artist management
 						// lives there). Inside this component so it inherits the

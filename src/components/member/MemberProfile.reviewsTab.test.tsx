@@ -81,7 +81,7 @@ describe('the 평론 dashboard tab', () => {
 		expect(names).not.toContain('평론')
 		// Absence has to be surgical: a gate that dropped the whole nav, or all
 		// the dashboard tabs, would also satisfy the line above.
-		expect(names).toEqual(expect.arrayContaining(['평가', '개요', 'My Buckit', '분석', '연동']))
+		expect(names).toEqual(expect.arrayContaining(['평가', '개요', 'My Buckit', '분석']))
 	})
 
 	it('refuses to activate ?tab=reviews for a member, landing them on the 평가 list', async () => {

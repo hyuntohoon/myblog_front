@@ -63,10 +63,7 @@ export function RatingStats({ ratings }: { ratings: readonly MemberRating[] }) {
 			aria-label="평가 통계"
 			style={{ marginTop: 30, display: 'flex', alignItems: 'flex-end', gap: 28, flexWrap: 'wrap', padding: '16px 18px', border: '1px solid var(--color-border-soft)', borderRadius: 6 }}
 		>
-			<div style={{ display: 'flex', gap: 28 }}>
-				<Figure label="평가한 앨범" value={String(stats.count)} />
-				<Figure label="평균" value={stats.average == null ? '—' : stats.average.toFixed(1)} />
-			</div>
+			<Figure label="평균" value={stats.average == null ? '—' : stats.average.toFixed(1)} />
 			<div style={{ flex: 1, minWidth: 200 }}>
 				<Distribution counts={stats.distribution} peak={stats.peak} />
 			</div>

@@ -116,7 +116,7 @@ describe('the annotation treatment and the hint (2026-10-19 UX pass)', () => {
   it('names the unmatched count and previews each drawer row in Korean', async () => {
     mocks.getLyrics.mockResolvedValue(annotated([0], 2))
     render(<LyricsSheet spotifyTrackId="t" onClose={() => {}} />)
-    await screen.findByText('가사에 못 붙은 해설 2개 ↓')
+    await screen.findByText('가사에 없는 구절 해설 2개 ↓')
     expect(screen.getByText('못 붙은 해설 0')).toBeTruthy()
   })
 })

@@ -53,7 +53,7 @@ function syncedAt(iso: string | null | undefined): string {
     return '아직 불러오지 않았어요'
   const at = new Date(iso)
   const time = at.toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit', hour12: false })
-  return `마지막 동기화 ${at.toDateString() === new Date().toDateString() ? time : `${at.getMonth() + 1}/${at.getDate()} ${time}`}`
+  return `마지막 새로고침 ${at.toDateString() === new Date().toDateString() ? time : `${at.getMonth() + 1}/${at.getDate()} ${time}`}`
 }
 
 interface Props {

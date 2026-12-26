@@ -14,7 +14,7 @@
 // - After a success the POST's own `run` is shown until the re-read snapshot
 //   arrives, per job_key in the board (`run` / `onPosted`), like 3b's controls.
 // - The success note answers one request_id, and goes once a newer run is the
-//   last one shown (found in the real-browser clickthrough: a stale "호출 실패"
+//   last one shown (found in the real-browser clickthrough: a stale "시작하지 못했어요"
 //   sat beside a later run's "실행 중").
 import type { AutomationJob, RunResult, RunState } from './automation.api'
 import { useState } from 'react'
@@ -42,12 +42,11 @@ export function effectiveRun(job: AutomationJob, posted: PostedRuns): RunState |
 }
 
 function outcomeNote(r: Extract<RunResult, { kind: 'ok' }>['result']): string {
-	const base = r.outcome === 'invoked' ?
+	return r.outcome === 'invoked' ?
 		'실행을 시작했어요.' :
 			(r.outcome === 'invoke_failed' ?
 				'시작하지 못했어요. 다시 눌러 주세요.' :
 				'시작했는지 알 수 없어요.')
-	return r.replayed ? `${base} (같은 요청이 이미 처리돼 그 결과를 다시 받았습니다.)` : base
 }
 
 export function runFailure(r: Exclude<RunResult, { kind: 'ok' }>): { message: string, resend: boolean } {
@@ -61,17 +60,13 @@ export function runFailure(r: Exclude<RunResult, { kind: 'ok' }>): { message: st
 			return { message: '일시정지 중이라 실행하지 않았어요. 먼저 재개해 주세요.', resend: false }
 		if (x.code === 'cooldown') {
 			const at = kst(x.cooldown_until)
-			return { message: `방금 실행한 작업이라 실행하지 않았습니다(409).${at ? ` ${at} 이후 다시 실행할 수 있습니다.` : ''}`, resend: false }
+			return { message: `방금 실행한 작업이에요.${at ? ` ${at}부터 다시 실행할 수 있어요.` : ''}`, resend: false }
 		}
 		return { message: '요청이 겹쳤어요. 닫고 다시 시도해 주세요.', resend: false }
 	}
 	if (r.status != null && r.status < 500)
-		return { message: `요청이 거절됐습니다(HTTP ${r.status}). 실행되지 않았습니다.`, resend: false }
-	const why = r.status == null ? '응답이 없어' : `HTTP ${r.status}로`
-	return {
-		message: `${why} 결과를 알 수 없습니다. 이미 시작됐을 수도 있습니다. 같은 요청으로 다시 보내면 두 번 실행되지 않습니다.`,
-		resend: true,
-	}
+		return { message: `실행되지 않았어요 (HTTP ${r.status}).`, resend: false }
+	return { message: '시작했는지 알 수 없어요. 다시 보내도 두 번 실행되지 않아요.', resend: true }
 }
 
 export function JobRun({ job, run, paused, now, onPosted, onChanged }: {
@@ -93,7 +88,7 @@ export function JobRun({ job, run, paused, now, onPosted, onChanged }: {
 	if (phase.kind === 'failed' && phase.basis !== job.run)
 		phase = { kind: 'idle' }
 	// The note answers ONE request: once a newer run is the last one on screen, it
-	// would sit next to a status it contradicts ("호출 실패" beside "실행 중").
+	// would sit next to a status it contradicts ("시작하지 못했어요" beside "실행 중").
 	if (phase.kind === 'idle' && phase.done && run?.last?.request_id !== phase.done.requestId)
 		phase = { kind: 'idle' }
 

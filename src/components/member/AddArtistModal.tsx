@@ -93,9 +93,9 @@ export default function AddArtistModal({ bucketName, onAdd, onClose, existingArt
     try {
       const outcome = await onAdd({ id: hit.id, name: hit.name })
       if (outcome.status === 'added')
-        setNotice(`“${hit.name}” 담았습니다`)
+        setNotice(`“${hit.name}” 담았어요`)
       else if (outcome.status === 'conflict')
-        setNotice(`“${hit.name}” 은 이미 이 버킷에 있어요`)
+        setNotice('이미 이 버킷에 있어요')
       else
         setNotice(outcome.message)
     }
@@ -137,7 +137,7 @@ export default function AddArtistModal({ bucketName, onAdd, onClose, existingArt
 	className="qb-modal-spotify-btn"
 	onClick={doSpotify}
 	disabled={search.loading || search.spotifyCooldown}
-	title={search.spotifyCooldown ? '잠시 후 다시 시도해 주세요' : 'Spotify에서 검색 + DB 동기화'}
+	title={search.spotifyCooldown ? '잠시 후 다시 시도해 주세요' : undefined}
           >
             Spotify에서 찾기
           </button>

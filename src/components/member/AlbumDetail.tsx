@@ -428,10 +428,7 @@ function GrowToggle({ on, onToggle }: { on: boolean, onToggle: () => void }) {
   return (
     <button type="button" role="switch" aria-checked={on} onClick={onToggle} className={`memo-grow${on ? ' on' : ''}`}>
       <span className="memo-grow-ico" aria-hidden><CrescentMoon size={17} filled={on} /></span>
-      <span style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 1, minWidth: 0 }}>
-        <span className="memo-grow-label">밤사이 초고 쓰기</span>
-        <span className="memo-grow-sub">{on ? '오늘 밤, 초고로 키울게요' : '자는 동안 초고로'}</span>
-      </span>
+      <span className="memo-grow-label">밤사이 초고 쓰기</span>
       <span className="memo-grow-track" aria-hidden><span className="memo-grow-knob" /></span>
     </button>
   )
@@ -529,7 +526,6 @@ export function MemoAlbumCardAdapter({ album, data, onOpenLyrics, onAddTrack, be
             year: null,
           }}
 	layout="grid"
-	eyebrow={<span className="kicker">앨범</span>}
 	secondaryLine={(
             <span className="memo-album-card__context">
               {meta.length > 0 && <span className="memo-album-card__meta mono">{meta.join(' · ')}</span>}
@@ -548,7 +544,7 @@ export function MemoAlbumCardAdapter({ album, data, onOpenLyrics, onAddTrack, be
       {data && data.tracks.length > 0 && (
         <>
           <div style={{ margin: '16px 0 9px', borderTop: '1px solid var(--color-border-soft)' }} />
-          <div className="meta" style={{ letterSpacing: '.12em' }}>{`트랙리스트 · ${data.tracks.length}곡`}</div>
+          <div className="meta" style={{ letterSpacing: '.12em' }}>{`수록곡 · ${data.tracks.length}곡`}</div>
           <div className="memo-tracks">
             {data.tracks.map((track, i) => {
               const len = track.duration_sec != null ? fmtTime(track.duration_sec) : ''
@@ -910,13 +906,11 @@ function MemoWindow({ album, isOwner, onClose, onMemoSaved, published }: { album
 
           {/* right — the memo (쓰레기통) */}
           <section className="memo-main">
-            <div className="memo-main-head">
-              <span className="kicker">버킷 · 메모</span>
-              <span className="memo-main-sub serif italic">떠오른 대로 던져두는 곳</span>
-              {album.albumId && isOwner && (
+            {album.albumId && isOwner && (
+              <div className="memo-main-head">
                 <button type="button" className="memo-context-open mono" onClick={openResearch}>조사 노트</button>
-              )}
-            </div>
+              </div>
+            )}
             <MemoBody value={text} onChange={onText} autoFocus minHeight={180} />
             <GrowEmptyHint show={grow && empty} />
             <div className="memo-modal-foot">
@@ -994,26 +988,22 @@ function MinimalBody({ album }: { album: DetailTarget }) {
   return (
     <div className="album-modal__detail">
       <div className="album-modal__plate album-modal__plate--identity-only">
-        <Header cover={album.cover} title={album.track || album.album} artist={album.artist} meta={[]} kicker={album.track ? '곡' : '앨범'} modalPlate />
+        <Header cover={album.cover} title={album.track || album.album} artist={album.artist} meta={[]} kicker={album.track ? '곡' : undefined} modalPlate />
       </div>
       <div className="album-modal__body">
        <div className="album-modal__minimal-meta">
         {album.rating != null ?
           <Stars score={album.rating} size={18} /> :
           <span className="unrated">평가 전</span>}
-        <div className="sans" style={{ fontSize: 13.5, color: 'var(--color-subtle)', marginTop: 10, lineHeight: 1.7 }}>
-          {hasMeta ?
-            (
-              <>
-                {album.track && `수록: ${album.album}`}
-                {album.track && (album.genre || album.year) && ' · '}
-                {album.genre && <GenreLink label={album.genre} />}
-                {album.genre && album.year && ' · '}
-                {album.year && `${album.year}년`}
-              </>
-            ) :
-            '추가 정보 없음'}
-        </div>
+        {hasMeta && (
+          <div className="sans" style={{ fontSize: 13.5, color: 'var(--color-subtle)', marginTop: 10, lineHeight: 1.7 }}>
+            {album.track && `수록: ${album.album}`}
+            {album.track && (album.genre || album.year) && ' · '}
+            {album.genre && <GenreLink label={album.genre} />}
+            {album.genre && album.year && ' · '}
+            {album.year && `${album.year}년`}
+          </div>
+        )}
        </div>
       </div>
     </div>

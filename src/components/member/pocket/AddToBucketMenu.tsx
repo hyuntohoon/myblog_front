@@ -184,7 +184,7 @@ export function AddToBucketMenu({ item, label = '버킷에 담기', autoOpen = f
         }
         else {
           void bucketStore.ensureFresh(true).then(() => playbackSession.onDropped())
-          showToast({ label: `${addedTracks.length}곡을 재생 대기열에 추가했어요`, undo: null })
+          showToast({ label: `${addedTracks.length}곡을 대기열에 담았어요`, undo: null })
         }
         return
       }
@@ -209,7 +209,7 @@ export function AddToBucketMenu({ item, label = '버킷에 담기', autoOpen = f
         if (asQueue)
           void refreshed.then(() => playbackSession.onDropped())
         showToast({
-          label: `${title} 담음`,
+          label: `${title} 담았어요`,
           // Best-effort restore; swallow a network failure so a failed undo can't
           // surface as an unhandled rejection (the toast already reported the add).
           undo: () => {
@@ -260,9 +260,9 @@ export function AddToBucketMenu({ item, label = '버킷에 담기', autoOpen = f
                 «
                 {title}
                 »
-                {isTrack && <span style={{ fontSize: 'var(--text-xs)', fontWeight: 500, color: 'var(--color-subtle)', fontFamily: 'var(--font-mono, monospace)' }}>{asQueue ? ' 재생 큐' : ' 트랙'}</span>}
+                {isTrack && <span style={{ fontSize: 'var(--text-xs)', fontWeight: 500, color: 'var(--color-subtle)', fontFamily: 'var(--font-mono, monospace)' }}>{asQueue ? ' 대기열' : ' 곡'}</span>}
                 {reviewTargetId && <span style={{ fontSize: 'var(--text-xs)', fontWeight: 500, color: 'var(--color-subtle)', fontFamily: 'var(--font-mono, monospace)' }}> 평론</span>}
-                {isSnapshot && <span style={{ fontSize: 'var(--text-xs)', fontWeight: 500, color: 'var(--color-subtle)', fontFamily: 'var(--font-mono, monospace)' }}> 스냅샷</span>}
+                {isSnapshot && <span style={{ fontSize: 'var(--text-xs)', fontWeight: 500, color: 'var(--color-subtle)', fontFamily: 'var(--font-mono, monospace)' }}> 통계</span>}
                 {' '}
                 담기
               </span>
@@ -308,9 +308,12 @@ export function AddToBucketMenu({ item, label = '버킷에 담기', autoOpen = f
         «
         {title}
         »
-        {' '}
-        버킷에 담기는 회원 기능이에요.
-        {!isSnapshot && ' 로그인하면 이 페이지로 돌아와 담을 버킷을 바로 고를 수 있어요.'}
+        {!isSnapshot && (
+          <>
+            <br />
+            로그인하면 바로 버킷을 고를 수 있어요.
+          </>
+        )}
       </LoginIntentSheet>
 
       {toast && createPortal(

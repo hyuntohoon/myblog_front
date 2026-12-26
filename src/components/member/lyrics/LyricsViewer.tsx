@@ -1052,7 +1052,7 @@ export function LyricsViewer({ spotifyTrackId, initialProgressMs = null, initial
         return
       setNotice(
         r.reason === 'no-capability' ?
-          '이 계정/기기에서는 재생을 조작할 수 없어요' :
+          '이 계정이나 기기에서는 조작할 수 없어요' :
           r.reason === 'token' ?
             'Spotify 연결이 끊겼어요. 다시 연결해 주세요' :
             '그 곡으로 넘어가지 못했어요. 잠시 후 다시 시도해 주세요',

@@ -76,14 +76,6 @@
   color: var(--ink-soft);
 }
 .art-hero-info { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
-.art-hero-type {
-  font-family: var(--mono);
-  font-size: var(--text-3xs);
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--ink-faint);
-  white-space: nowrap;
-}
 .art-hero-name {
   font-family: var(--serif);
   font-size: 30px;

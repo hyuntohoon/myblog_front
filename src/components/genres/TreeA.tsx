@@ -70,8 +70,8 @@ function TreeARow({ node, idx, depth, parentId, ctx }: { node: GmNode, idx: numb
 						null}
 					{others.length ?
 						(
-							<span className="gm-a-shared mono" title={`또한 ${others.map(o => o.label).join(', ')} 하위`}>
-								{`⇄ 또한 ${others.map(o => o.label).join(' · ')} 하위`}
+							<span className="gm-a-shared mono" title={`${others.map(o => o.label).join(', ')}에도 속함`}>
+								{`${others.map(o => o.label).join(' · ')}에도 속함`}
 							</span>
 						) :
 						null}
@@ -154,7 +154,7 @@ export default function TreeA({ doc, selId, onSelect, onNavigate }: { doc: GmDoc
 		<div className="gm-a-col" style={{ maxWidth: colW }}>
 			<div className="gm-a-toolrow">
 				<span className="mono gm-a-toolhint">
-					{`${tops.length}개 최상위 장르 · ${gmCount(total)}장 수록 · 상위 → 하위 장르`}
+					{`장르 ${tops.length} · 앨범 ${gmCount(total)}장`}
 				</span>
 				<button type="button" className="gm-a-expandall" onClick={toggleAll}>
 					{allOpen ? '모두 접기' : '모두 펼치기'}

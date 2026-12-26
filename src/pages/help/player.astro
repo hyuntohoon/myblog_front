@@ -30,12 +30,9 @@ const rows = capabilityRows(null)
   <SkipNavContent>
     <main class="hp-wrap">
       <header class="hp-head">
-        <p class="kicker">플레이어</p>
         <h1 class="hp-title">플레이어 기능</h1>
         <p class="hp-dek">
-          buckit의 재생 기능은 Spotify 연동 상태에 따라 조금씩 다르게 열립니다.
-          아래 표가 전부이고, 내 계정의 현재 상태는
-          <a href="/settings/">설정</a>의 “이 연동으로 열리는 기능”에서 볼 수 있어요.
+          내 상태는 <a href="/settings/">설정</a>에서 볼 수 있어요.
         </p>
       </header>
 
@@ -50,23 +47,10 @@ const rows = capabilityRows(null)
                 rendering both produced "Spotify 연동 필요" beside "필요 Spotify 연동".
                 `unlockedBy` still drives the live surfaces, where it is the member's
                 one next action rather than a restatement. */}
-            <p class="hp-what">{row.what}</p>
+            {row.what && <p class="hp-what">{row.what}</p>}
           </li>
         ))}
       </ul>
-
-      <section class="hp-note">
-        <h2 class="hp-note-title">헷갈리기 쉬운 두 가지</h2>
-        <p>
-          <strong>좋아요와 기기 안내는 무료 계정에서도 됩니다.</strong>
-          Premium이 필요한 건 재생을 직접 조작하는 기능(재생·일시정지·seek·다음/이전·지정 재생)뿐이에요.
-        </p>
-        <p>
-          <strong>볼륨은 기기가 정합니다.</strong>
-          스피커·TV처럼 볼륨 조절을 지원하지 않는 기기에서는 볼륨만 사라지고,
-          나머지 컨트롤은 그대로 남습니다.
-        </p>
-      </section>
     </main>
   </SkipNavContent>
 </Layout>
@@ -138,26 +122,4 @@ const rows = capabilityRows(null)
     padding: 1px 5px;
     color: var(--color-subtle);
   }
-  .hp-note {
-    margin-top: 40px;
-    padding: 18px 18px 4px;
-    border: 1px solid var(--color-border-soft);
-    border-radius: var(--radius-sm);
-  }
-  .hp-note-title {
-    font-family: var(--font-mono);
-    font-size: var(--text-xs);
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-    color: var(--color-faded);
-    margin: 0 0 10px;
-  }
-  .hp-note p {
-    font-family: var(--font-sans);
-    font-size: 13.5px;
-    line-height: 1.7;
-    color: var(--color-subtle);
-    margin: 0 0 14px;
-  }
-  .hp-note strong { color: var(--color-text); font-weight: 500; }
 </style>

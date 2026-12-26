@@ -499,8 +499,7 @@ button.auto-node[aria-current='true'] {
 .auto-consumer-name { font-weight: 500; }
 /* 2f detail: reasons, 24 h flow, oldest waiting rows */
 .auto-reasons,
-.auto-oldest,
-.auto-basis {
+.auto-oldest {
 	list-style: none;
 	margin: 0;
 	padding: 0;
@@ -548,11 +547,6 @@ button.auto-node[aria-current='true'] {
 	font-size: 12.5px;
 	color: var(--color-faded);
 	margin-bottom: 6px;
-}
-.auto-basis li {
-	font-size: var(--text-xs);
-	color: var(--color-faded);
-	line-height: var(--leading-normal);
 }
 .auto-oldest li {
 	display: grid;

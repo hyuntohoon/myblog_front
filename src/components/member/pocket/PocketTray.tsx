@@ -114,7 +114,7 @@ function PocketAlbumCardAdapter({ album: a, bucketId, onRemove }: { album: Board
 	type="button"
 	className="pb-minus pb-card-minus"
 	title="버킷에서 빼기"
-	aria-label={`${a.title} 버킷에서 제거`}
+	aria-label={`${a.title} 버킷에서 빼기`}
 	draggable={false}
 	onPointerDown={e => e.stopPropagation()}
 	onClick={(e) => {
@@ -584,7 +584,7 @@ function DrawerPanel({ bucketId, z, index, design, editMode, onExpandPlayback }:
 	className={`${cls} pb-drawer-in`}
 	style={style}
 	role="dialog"
-	aria-label={`${bucket.name} 점검`}
+	aria-label={`${bucket.name} 버킷`}
 	onPointerDownCapture={() => focusDrawer(bucketId)}
 	// FEAT-pocket-buckit-viewers Track A — accept a board member dropped on this drawer
 	// (a Pocket drop target). Gate mirrors the board's General/Artist rule; the board
@@ -636,7 +636,7 @@ function DrawerPanel({ bucketId, z, index, design, editMode, onExpandPlayback }:
       </div>
       <div className="sans" style={{ fontSize: sc(12), color: 'var(--color-subtle)' }}>
 {bucket.albums.length}
-개 · 담기 · 최근 추가순
+개
       </div>
       <div className="rule" style={{ margin: `${sc(10)} 0`, height: 1, background: 'color-mix(in srgb, var(--bucket-accent) 20%, var(--color-border))' }} />
       {viewMode === 'card' ?
@@ -1010,7 +1010,7 @@ export function PocketTray({ onOpenPlaybackPanel = () => {} }: { onOpenPlaybackP
     // removed, hidden, or reordered: the tray must not reflow mid-drag (D-series
     // invariant), because a target moving out from under the cursor is how a drag
     // lands somewhere the user didn't aim. The reason stays readable on the chip —
-    // its `accepts` line already says what it takes ('트랙 · 앨범' for the queue).
+    // its `accepts` line already says what it takes ('곡, 앨범' for the queue).
     const dropReject = !!boardDrag && !droppable
     const dropHot = dropOverId === leaf.id
     const chip = light ?
@@ -1026,7 +1026,7 @@ export function PocketTray({ onOpenPlaybackPanel = () => {} }: { onOpenPlaybackP
 	data-droppable={droppable || undefined}
 	data-dropreject={dropReject || undefined}
 	data-drophot={dropHot || undefined}
-	title={dropReject ? `${leaf.name} — ${leaf.accepts}만 받아요` : undefined}
+	title={dropReject ? `${leaf.accepts}만 담을 수 있어요` : undefined}
 	className={isDragging ? 'pb-chip-drag' : undefined}
 	style={{ position: 'relative', display: 'inline-flex', flex: '0 0 auto', alignItems: 'flex-end', touchAction: canReorder ? 'none' : undefined, '--chip-accent': accentFor(leaf) } as CSSProperties}
 	// FEAT-pocket-buckit-viewers Track A — a tray chip is a reverse-DnD drop target. Gate
@@ -1073,7 +1073,7 @@ export function PocketTray({ onOpenPlaybackPanel = () => {} }: { onOpenPlaybackP
     <a
 	className={sticker ? 'schip' : light ? 'lchip' : 'tgt'}
 	href="/members/?me&tab=bucket"
-	aria-label={`숨겨진 버킷 ${moreCount}개 전체 페이지에서 보기`}
+	aria-label={`버킷 ${moreCount}개 더 보기`}
 	style={{
           display: 'grid',
           placeItems: 'center',

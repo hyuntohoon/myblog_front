@@ -129,13 +129,6 @@ export default function DraftsInbox({ drafts, currentPostId, onDeleted, onClose 
                 )
               })}
         </div>
-
-        <footer className="wr-drafts-foot mono">
-밤새 키운 골격이 여기에 도착합니다 ·
-<b>esc</b>
-{' '}
-닫기
-        </footer>
       </div>
     </div>
   )

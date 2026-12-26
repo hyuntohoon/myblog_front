@@ -101,6 +101,6 @@ describe('albumDetail add-track wiring', () => {
 		expect(screen.getByText('ALBUM · 1959-08-17')).toBeInTheDocument()
 		expect(container.querySelector('[data-album-card-layout="grid"]')).toBeInTheDocument()
 		expect(container.querySelector('[data-cover-state="fallback"]')).toHaveTextContent('KI')
-		expect(screen.getByText('트랙리스트 · 2곡')).toBeInTheDocument()
+		expect(screen.getByText('수록곡 · 2곡')).toBeInTheDocument()
 	})
 })

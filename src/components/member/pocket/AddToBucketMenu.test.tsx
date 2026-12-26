@@ -197,7 +197,7 @@ describe('album add fallback into the Playback Bucket', () => {
 
 		await waitFor(() => expect(buckets.expandAlbumTracks).toHaveBeenCalledWith('pb-1', 'album-1'))
 		expect(buckets.addBucketItem).not.toHaveBeenCalled()
-		await screen.findByText('2곡을 재생 대기열에 추가했어요')
+		await screen.findByText('2곡을 대기열에 담았어요')
 	})
 
 	it('reports a real no-tracks-synced-yet state rather than a generic failure', async () => {

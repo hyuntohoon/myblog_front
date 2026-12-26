@@ -597,7 +597,7 @@ export default function WriterApp() {
         flash(await readErrorDetail(res, '같은 제목의 글이 있어요. 제목을 바꿔 주세요.'))
       }
       else {
-        flash(`임시저장 실패 (${res.status})`)
+        flash(`저장하지 못했어요 (${res.status}). 다시 시도해 주세요.`)
       }
       return
     }
@@ -698,7 +698,7 @@ export default function WriterApp() {
         flash(await readErrorDetail(res, '같은 제목의 글이 있어요. 제목을 바꿔 주세요.'))
       }
       else {
-        flash(`발행 실패: ${res.status}`)
+        flash(`발행하지 못했어요 (${res.status}). 다시 시도해 주세요.`)
       }
       return
     }

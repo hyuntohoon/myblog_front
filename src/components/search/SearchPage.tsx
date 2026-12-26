@@ -179,7 +179,7 @@ function PageField({ value, onType, onEnter }: { value: string, onType: (v: stri
 				name="q"
 				className="gs-pagefield-input"
 				value={value}
-				placeholder="아티스트 · 앨범 · 트랙 · 평론 검색"
+				placeholder="아티스트 · 앨범 · 곡 · 평론 검색"
 				aria-label="검색"
 				autoComplete="off"
 				autoFocus
@@ -208,7 +208,7 @@ function Section({ label, count, children }: { label: string, count: number, chi
 	)
 }
 
-const MORE_LABEL: Record<SearchKind, string> = { album: '앨범', artist: '아티스트', track: '트랙' }
+const MORE_LABEL: Record<SearchKind, string> = { album: '앨범', artist: '아티스트', track: '곡' }
 
 /**
  * FIX-user-flow-state-consistency leg 3 — per-bucket "더 보기".
@@ -224,7 +224,7 @@ function MoreRow({ kind, s }: { kind: SearchKind, s: UseMusicSearch }) {
 	if (s.moreFailed === kind) {
 		return (
 			<div className="gs-more">
-				<span className="mono gs-more-err">더 불러오지 못했습니다.</span>
+				<span className="mono gs-more-err">더 불러오지 못했어요.</span>
 				{' '}
 				<button type="button" className="gs-retry-inline mono" onClick={() => void s.loadMore(kind)} disabled={busy}>
 					다시 시도
@@ -390,21 +390,20 @@ export default function SearchPage() {
 	const empty = !query
 	// A failed search is not an empty one. Before this, `검색 실패` was computed
 	// by the hook and dropped on the floor here, so a 5xx or a dead network
-	// rendered "일치하는 결과가 없습니다 — 철자를 확인하거나…", telling the reader
-	// their spelling was wrong about a request that never landed.
+	// rendered the no-results text, answering for a request that never landed.
 	const failed = !empty && s.searchFailed
 	const noResults = !empty && !s.loading && !failed && total === 0
 	const hasResults = !empty && total > 0
 
 	const headline =
 		empty ?
-			'평론 · 아티스트 · 앨범 · 트랙을 한 곳에서' :
+			'' :
 			failed ?
-				'검색을 불러오지 못했습니다' :
+				'검색하지 못했어요' :
 				s.loading && total === 0 ?
 					'검색 중…' :
 					noResults ?
-						'일치하는 결과 없음' :
+						'결과가 없어요' :
 						`총 ${total}건`
 
 	const pills: [Facet, string, number][] = [
@@ -412,7 +411,7 @@ export default function SearchPage() {
 		['review', '평론', reviews.length],
 		['artist', '아티스트', s.artists.length],
 		['album', '앨범', s.albums.length],
-		['track', '트랙', s.tracks.length],
+		['track', '곡', s.tracks.length],
 	]
 
 	// PageField is rendered ONCE in a stable position so it never remounts on
@@ -422,8 +421,8 @@ export default function SearchPage() {
 		<>
 			<div className="gs-rhead">
 				<div className="gs-rhead-top">
-					<span className="mono gs-rhead-kicker">{empty ? '전역 검색' : '검색 결과'}</span>
-					<h1 className="serif gs-rhead-q">{empty ? '무엇을 찾으시나요?' : `‘${query}’`}</h1>
+					{!empty && <span className="mono gs-rhead-kicker">검색 결과</span>}
+					<h1 className="serif gs-rhead-q">{empty ? '검색' : `‘${query}’`}</h1>
 					{/*
 					  The result summary is the only thing that can announce "the results
 					  changed": /search never navigates, the heading is the query the
@@ -467,15 +466,15 @@ export default function SearchPage() {
 
 			{failed && (
 				<div className="gs-noresults">
-					<p className="serif gs-nr-lead"><em>검색 결과를 불러오지 못했습니다.</em></p>
-					<p className="serif gs-nr-sub">서버 또는 네트워크 문제로 요청이 완료되지 않았습니다. 검색어 문제가 아닙니다.</p>
+					<p className="serif gs-nr-lead"><em>검색하지 못했어요.</em></p>
+					<p className="serif gs-nr-sub">잠시 후 다시 시도해 주세요.</p>
 					<button type="button" className="gs-retry mono" onClick={retryAll}>다시 시도</button>
 				</div>
 			)}
 
 			{!empty && !failed && reviewsFailed && (
 				<p className="gs-idxwarn mono">
-					평론 검색 목록을 불러오지 못해 평론 결과는 빠져 있습니다.
+					평론은 불러오지 못했어요.
 					{' '}
 					<button type="button" className="gs-retry-inline mono" onClick={retryAll}>다시 시도</button>
 				</p>
@@ -483,8 +482,8 @@ export default function SearchPage() {
 
 			{noResults && (
 				<div className="gs-noresults">
-					<p className="serif gs-nr-lead"><em>일치하는 결과가 없습니다.</em></p>
-					<p className="serif gs-nr-sub">철자를 확인하거나 더 짧은 키워드로 시도해 보세요. 찾는 작품이 카탈로그에 아직 없을 수도 있습니다.</p>
+					<p className="serif gs-nr-lead"><em>결과가 없어요.</em></p>
+					<p className="serif gs-nr-sub">아직 buckit에 없는 앨범일 수 있어요.</p>
 				</div>
 			)}
 
@@ -518,7 +517,7 @@ export default function SearchPage() {
 						</Section>
 					)}
 					{show('track') && s.tracks.length > 0 && (
-						<Section label="트랙" count={s.tracks.length}>
+						<Section label="곡" count={s.tracks.length}>
 							<div className="gs-trklist">{s.tracks.map((t, i) => <SearchTrackRow key={t.id ?? `${t.title}${i}`} t={t} no={i + 1} />)}</div>
 							<MoreRow kind="track" s={s} />
 						</Section>

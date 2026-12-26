@@ -53,7 +53,7 @@ export function PlaybackMini({
       <PlaybackEntries current={model.current} state={model.state} {...entries} />
       <PlaybackNotices state={model.state} queue={model.queue} />
       <PlaybackQueue model={model} limit={3} />
-      {more > 0 && <div className="pbp-mini-more">{`다음 ${more}곡 더`}</div>}
+      {more > 0 && <div className="pbp-mini-more">{`${more}곡 더`}</div>}
     </>
   )
 }

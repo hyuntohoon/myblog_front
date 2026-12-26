@@ -69,7 +69,7 @@ function Detail({ doc, node, parent, total, onNavigate, onClose }: { doc: GmDoc,
 								<span className="gm-b-crumb-sep">/</span>
 							</>
 						) :
-						<span>Genre Map</span>}
+						<span>장르</span>}
 					<span className="cur">{node.label}</span>
 				</div>
 				<button type="button" className="gm-c-detail-x" onClick={onClose} title="닫기">✕</button>
@@ -87,7 +87,7 @@ function Detail({ doc, node, parent, total, onNavigate, onClose }: { doc: GmDoc,
 				<span>
 					<strong>{gmShareLabel(pct)}</strong>
 					{' '}
-					<span className="mono">{parent ? `of ${parent.label}` : '전체'}</span>
+					<span className="mono">{parent ? `${parent.label} 하위` : '전체'}</span>
 				</span>
 			</div>
 			<div className="gm-b-detailmeter"><ShareBar pct={pct} max={100} accent /></div>
@@ -355,7 +355,7 @@ export default function TreeC({ doc, selId, onSelect, onNavigate }: { doc: GmDoc
 						</svg>
 
 						<div className="gm-c-node root" style={{ left: TC.rootX, top: layout.rootY - TC.rootH / 2, width: TC.rootW, minHeight: TC.rootH }}>
-							<span className="gm-c-root-title serif">Genre Map</span>
+							<span className="gm-c-root-title serif">장르</span>
 							<span className="mono gm-c-root-sub">{`${tops.length} 장르 · ${gmCount(total)}장`}</span>
 						</div>
 
@@ -400,7 +400,7 @@ export default function TreeC({ doc, selId, onSelect, onNavigate }: { doc: GmDoc
 												<span className="gm-c-childdot" data-shared={others.length ? '1' : '0'} />
 												<span className="gm-c-nodemain">
 													<span className="gm-c-label child">{g.label}</span>
-													{others.length ? <span className="gm-c-shared mono">{`⇄ 또한 ${others.map(o => o.label).join('·')}`}</span> : null}
+													{others.length ? <span className="gm-c-shared mono">{`${others.map(o => o.label).join('·')}에도 속함`}</span> : null}
 												</span>
 												<span className="mono gm-c-childcount">{gmCount(g.count)}</span>
 											</>
@@ -427,7 +427,7 @@ export default function TreeC({ doc, selId, onSelect, onNavigate }: { doc: GmDoc
 						<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 9V5a1 1 0 0 1 1-1h4M20 9V5a1 1 0 0 0-1-1h-4M4 15v4a1 1 0 0 0 1 1h4M20 15v4a1 1 0 0 1-1 1h-4" /></svg>
 					</button>
 				</div>
-				<div className="gm-c-panhint mono">드래그하여 이동 · ⌘/Ctrl+스크롤 확대</div>
+				<div className="gm-c-panhint mono">끌어서 이동 · Ctrl+스크롤 확대</div>
 			</div>
 
 			<ResizeHandle className="gm-c-resizer" getBase={() => dockW} onResize={(b, dx) => setDockW(gmClamp(b - dx, 300, 680))} />

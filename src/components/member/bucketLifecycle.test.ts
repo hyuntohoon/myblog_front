@@ -83,7 +83,7 @@ describe('crMeta', () => {
 
   it('a linked-but-already-reviewed post does NOT trigger 작성 중', () => {
     const b = bucket({ albums: [album({ postId: 'p', alreadyReviewed: true } as Partial<BoardAlbum>)] })
-    expect(crMeta(b).tag).toBe('담음')
+    expect(crMeta(b).tag).toBeNull()
   })
 
   it('tags 조사 중 when research is engaged and no writing post is open', () => {
@@ -101,18 +101,18 @@ describe('crMeta', () => {
     expect(crMeta(b).tag).toBe('작성 중')
   })
 
-  it('a completed research note (done) still counts as 조사 중, not 담음', () => {
+  it('a completed research note (done) still counts as 조사 중, not untagged', () => {
     const b = bucket({ albums: [album({ researchStatus: 'done' } as Partial<BoardAlbum>)] })
     expect(crMeta(b).tag).toBe('조사 중')
   })
 
-  it('a terminal failed research run does not lift out of 담음', () => {
+  it('a terminal failed research run does not give the bucket a tag', () => {
     const b = bucket({ albums: [album({ researchStatus: 'failed' } as Partial<BoardAlbum>)] })
-    expect(crMeta(b).tag).toBe('담음')
+    expect(crMeta(b).tag).toBeNull()
   })
 
-  it('an empty bucket is 담음', () => {
-    expect(crMeta(bucket()).tag).toBe('담음')
+  it('an empty bucket has no tag', () => {
+    expect(crMeta(bucket()).tag).toBeNull()
   })
 
   it('aggregates over the whole subtree — a nested writing item lifts the parent to 작성 중', () => {
@@ -125,14 +125,14 @@ describe('crMeta', () => {
 
 // FEAT-playback-bucket-player Step 5 — the Playback Bucket is a queue, not a
 // lifecycle stage, so it is tagged by `kind` ahead of every other rule. Before this
-// it fell through to 담음 and rendered as an ordinary crate on the board.
+// it fell through to the default and rendered as an ordinary crate on the board.
 describe('crMeta — the playback queue', () => {
   const queue = bucket({ kind: PLAYBACK_KIND, type: PLAYBACK_TYPE })
 
-  it('is tagged 재생 대기열', () => {
+  it('is tagged 대기열', () => {
     expect(crMeta(queue).tag).toBe('대기열')
   })
-  it('stays 재생 대기열 after a rename (tagged by kind, not name)', () => {
+  it('stays 대기열 after a rename (tagged by kind, not name)', () => {
     expect(crMeta({ ...queue, name: '아무 이름' }).tag).toBe('대기열')
   })
   it('outranks every lifecycle rule — a queue is never 완료 / 작성 중 / 조사 중', () => {

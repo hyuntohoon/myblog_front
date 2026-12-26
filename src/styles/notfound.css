@@ -5,25 +5,11 @@
 	text-align: left;
 }
 
-.nf-kicker {
-	font-size: var(--text-2xs);
-	letter-spacing: 0.08em;
-	text-transform: uppercase;
-	color: var(--color-subtle);
-}
-
 .nf-title {
-	margin: var(--space-4) 0 0;
+	margin: 0;
 	font-size: var(--text-mast);
 	line-height: 1.15;
 	word-break: keep-all;
-}
-
-.nf-sub {
-	margin: var(--space-4) 0 0;
-	font-size: var(--text-md);
-	line-height: var(--leading-normal);
-	color: var(--color-subtle);
 }
 
 .nf-path {

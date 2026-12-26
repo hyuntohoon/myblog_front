@@ -7,12 +7,12 @@ import { ownerRatingItems } from '@components/home/OwnerRatingsRail'
 import Seo from '@components/seo.astro'
 import Layout from '@layouts/layout.astro'
 import { OWNER_HANDLE } from '@lib/member'
-import { allGenres, buildReviewCards } from '@lib/reviews'
+import { buildReviewCards } from '@lib/reviews'
 import { getCollection } from 'astro:content'
 
 // Editorial home (FEAT-home-redesign). The legacy `/` review browser now lives
 // at `/reviews`; `/` is the two-lane editorial home. Build-time computes the
-// 30-day-rolling Best New Music picks + honest counts and hands a JSON-safe
+// 30-day-rolling Best New Music picks and hands a JSON-safe
 // payload to the React island.
 const entries = await getCollection('blog')
 const reviews = buildReviewCards(entries)
@@ -50,14 +50,6 @@ const bnm = reviews
     // ARCH-entity-interaction-v2 E7 — Hero() opens the album overlay from the cover.
     albumId: r.albumIds[0] ?? null,
   }))
-
-const stats = {
-  reviews: reviews.length,
-  albums: reviews.length,
-  genres: allGenres(reviews).length,
-  lastUpdated: reviews[0] ? fmtDate(reviews[0].date) : '—',
-}
-const draftCount = entries.filter(e => e.data.draft).length
 
 // FIX-home-module-cls — fetch the 새 앨범 strip at build time so the section is
 // part of the static HTML instead of inserting itself after hydration (the
@@ -108,6 +100,6 @@ catch (err) {
 <Layout>
   <Seo slot="seo" forceTitle="buckit" />
   <SkipNavContent>
-    <EditorialHome client:load bnm={bnm} reviews={reviews} stats={stats} draftCount={draftCount} newReleases={newReleases} ownerRatings={ownerRatings} />
+    <EditorialHome client:load bnm={bnm} reviews={reviews} newReleases={newReleases} ownerRatings={ownerRatings} />
   </SkipNavContent>
 </Layout>

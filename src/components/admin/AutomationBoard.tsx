@@ -4,7 +4,7 @@
 // `GET /api/admin/automation/queue-detail` (2f). The one mutation is 3b's
 // pause / resume (./AutomationControl.tsx), offered only on jobs whose catalog
 // row lists the `pause` control; nothing is started or retried from here. The
-// 다시 읽기 button only re-issues the same GETs.
+// 새로고침 button only re-issues the same GETs.
 //
 // Layout (owner's pick 2026-10-12, B+C): a 흐름 / 표 switch over the DB queues,
 // and one detail panel both views open. The full job catalog sits folded below.
@@ -12,7 +12,7 @@
 // The honesty rules live in ./automationView.ts. What this file adds:
 // - Queue verdicts come from DB queue evidence only (judgeQueue) and say what
 //   they cannot see yet. Job liveness keeps its own marks: only `fresh` gets a
-//   filled mark, `unknown` is 증거 없음 and never worded as healthy, and the
+//   filled mark, `unknown` is 신호 없음 and never worded as healthy, and the
 //   inventory's `declared_state` is printed as the inventory's claim.
 // - The 2f detail shows reason CODES (the server never returns stored error
 //   text), 24 h flow where the table can measure it (null is 측정 불가, never 0),
@@ -66,7 +66,7 @@ type DetailState = { kind: 'loading' } | QueueDetailResult
 
 /**
  * The selected queue's 2f detail. Re-read when the queue or the snapshot
- * changes (다시 읽기), and an answer for a queue no longer selected is dropped.
+ * changes (새로고침), and an answer for a queue no longer selected is dropped.
  */
 function useQueueDetail(key: string | null, snapshotAt: string): DetailState | null {
 	const [state, setState] = useState<{ key: string, at: string, value: DetailState } | null>(null)
@@ -161,7 +161,7 @@ export default function AutomationBoard() {
 				<p className="auto-status" role="alert">
 					{state.status == null ?
 						'서버가 응답하지 않아요.' :
-						`현황을 불러오지 못했습니다 (HTTP ${state.status}).`}
+						`불러오지 못했어요 (HTTP ${state.status}).`}
 					{' '}
 					작업 상태는 알 수 없어요.
 				</p>
@@ -253,13 +253,9 @@ function Snapshot({ snapshot, reloading, onReload }: { snapshot: AutomationSnaps
 					작업
 					{' '}
 					{snapshot.jobs.length}
-					개 가운데 실행 신호가 확인된 작업은
-					{' '}
-					{jobTally.fresh}
-					개입니다.
+					개:
 					{' '}
 					<span className="auto-tally-line">{tallyLine(jobTally)}</span>
-					{jobTally.unknown > 0 && ' — 증거 없음은 볼 수 없다는 뜻이지 정상이라는 뜻이 아닙니다.'}
 				</p>
 				{paused.length > 0 && (
 					<p className="auto-paused" data-paused="">
@@ -273,11 +269,9 @@ function Snapshot({ snapshot, reloading, onReload }: { snapshot: AutomationSnaps
 				)}
 				<div className="auto-meta">
 					<span>
-						스냅샷
-						{' '}
 						<time dateTime={snapshot.generated_at}>{kst(snapshot.generated_at)}</time>
 						{' '}
-						KST
+						기준
 					</span>
 					<button type="button" className="auto-button" onClick={onReload} disabled={reloading}>
 						{reloading ? '불러오는 중…' : '새로고침'}
@@ -310,11 +304,11 @@ function Snapshot({ snapshot, reloading, onReload }: { snapshot: AutomationSnaps
 					개
 				</summary>
 				<p className="auto-lede">
-					왼쪽은 실행 증거, 오른쪽은
+					오른쪽은
 					{' '}
 					{snapshot.catalog_as_of}
 					{' '}
-					인벤토리 조사 결과입니다. 지금 돌고 있다는 증거는 왼쪽 표시뿐입니다.
+					작업 목록 기준이에요. 지금 상태는 왼쪽을 보세요.
 				</p>
 				{groups.map(g => (
 					<div key={g.location} className="auto-loc">
@@ -331,7 +325,7 @@ function Snapshot({ snapshot, reloading, onReload }: { snapshot: AutomationSnaps
 
 			<section className="auto-section" aria-labelledby="auto-sources">
 				<h2 id="auto-sources" className="auto-h2">읽은 곳</h2>
-				<p className="auto-lede">연결되지 않은 출처의 작업은 정상이 아니라 &lsquo;증거 없음&rsquo;으로 표시됩니다.</p>
+				<p className="auto-lede">연결 안 된 곳의 작업은 &lsquo;신호 없음&rsquo;으로 나와요.</p>
 				<ul className="auto-sources">
 					{snapshot.sources.map(s => <SourceItem key={s.key} source={s} />)}
 				</ul>
@@ -344,7 +338,7 @@ function Snapshot({ snapshot, reloading, onReload }: { snapshot: AutomationSnaps
 				{snapshot.heartbeats.length === 0 ?
 						(
 							<p className="auto-lede">
-								아직 하트비트를 기록한 로컬 에이전트가 없습니다. 그래서 오너 Mac의 작업은 모두 &lsquo;증거 없음&rsquo;입니다.
+								Mac에서 온 신호가 아직 없어요. Mac 작업은 모두 &lsquo;신호 없음&rsquo;이에요.
 							</p>
 						) :
 						(
@@ -371,7 +365,7 @@ function AwsSection({ aws, now }: { aws: AutomationAws | null, now: number }) {
 		return (
 			<section className="auto-section" aria-labelledby="auto-aws">
 				<h2 id="auto-aws" className="auto-h2">AWS 상태</h2>
-				<p className="auto-lede">AWS를 읽는 경로가 연결되지 않았습니다. AWS 작업은 모두 &lsquo;증거 없음&rsquo;입니다.</p>
+				<p className="auto-lede">AWS가 연결되지 않았어요. AWS 작업은 모두 &lsquo;신호 없음&rsquo;이에요.</p>
 			</section>
 		)
 	}
@@ -380,7 +374,7 @@ function AwsSection({ aws, now }: { aws: AutomationAws | null, now: number }) {
 		<section className="auto-section" aria-labelledby="auto-aws">
 			<h2 id="auto-aws" className="auto-h2">AWS 상태</h2>
 			<p className="auto-lede">
-				AWS가 직접 보고한 값입니다. 각 칸의 시각은 그 값을 읽은 때이고, 읽지 못한 칸은 0이 아니라 &lsquo;?&rsquo;로 표시됩니다.
+				&lsquo;?&rsquo;는 읽지 못한 값이에요.
 				예약 작업의 ‘최근 확인’은 시작 신호까지만 뜻해요. 실패는 아래 오류와 DLQ를 보세요.
 			</p>
 			<div className="auto-aws">
@@ -524,7 +518,7 @@ function QueueNode({ queue, verdict, active, now, onPick }: { queue: AutomationQ
 			<span className="auto-node-kind">대기열</span>
 			<span className="auto-node-name">{queue.label}</span>
 			<span className="auto-node-big">{w.big}</span>
-			{/* "대기 없음" / "행 없음" would just repeat the verdict pill. */}
+			{/* "대기 없음" / "비어 있음" would just repeat the verdict pill. */}
 			{w.sub !== verdict.label && <span className="auto-node-sub">{w.sub}</span>}
 			<TonePill tone={verdict.tone} label={verdict.label} />
 		</button>
@@ -543,7 +537,7 @@ function JobNode({ job }: { job: AutomationJob }) {
 				{LIVENESS_LABEL[status] ?? LIVENESS_LABEL.unknown}
 			</span>
 			<span className="auto-node-sub">
-				인벤토리:
+				목록상
 				{' '}
 				{DECLARED_LABEL[job.declared_state] ?? job.declared_state}
 			</span>
@@ -702,7 +696,7 @@ function QueueDetail({ queue, verdict, jobs, beats, now, detail, ctl }: { queue:
 											{LIVENESS_LABEL[j.liveness.status] ?? LIVENESS_LABEL.unknown}
 										</span>
 										<span className="auto-faded">
-											인벤토리:
+											목록상
 											{' '}
 											{DECLARED_LABEL[j.declared_state] ?? j.declared_state}
 										</span>
@@ -727,7 +721,7 @@ function DetailSections({ detail }: { detail: DetailState | null }) {
 	if (detail.kind === 'error') {
 		return (
 			<p className="auto-lede" role="alert">
-				{detail.status == null ? '서버가 응답하지 않아 상세를 볼 수 없어요.' : `상세를 불러오지 못했습니다 (HTTP ${detail.status}).`}
+				{detail.status == null ? '서버가 응답하지 않아 상세를 볼 수 없어요.' : `상세를 불러오지 못했어요 (HTTP ${detail.status}).`}
 			</p>
 		)
 	}
@@ -759,7 +753,7 @@ function ReasonList({ rows, waiting }: { rows: ReasonCount[], waiting: boolean }
 						<span className="auto-reason-deferred">
 							{r.deferred === r.count ? '모두' : `${r.deferred.toLocaleString('ko-KR')}건`}
 							{' '}
-							재시도 시각 전
+							재시도 대기 중
 						</span>
 					)}
 				</li>
@@ -777,11 +771,7 @@ function Reasons({ detail }: { detail: QueueDetailData }) {
 		<div className="auto-d-sec">
 			<h3 className="auto-d-h">기다리는 이유</h3>
 			{detail.reasons_note && (
-				<p className="auto-lede">
-					이 대기열은 사유 코드를 남기지 않습니다.
-					{' '}
-					<span className="auto-faded">{detail.reasons_note}</span>
-				</p>
+				<p className="auto-lede">이유를 기록하지 않는 대기열이에요.</p>
 			)}
 			{waiting.length === 0 ?
 					<p className="auto-lede">기다리는 것이 없어요.</p> :
@@ -820,18 +810,6 @@ function FlowSection({ detail }: { detail: QueueDetailData }) {
 				</div>
 			</dl>
 			<p className="auto-lede">{flowSentence(f.entered, f.left)}</p>
-			<ul className="auto-basis">
-				<li>
-					들어옴:
-					{' '}
-					{f.entered_basis}
-				</li>
-				<li>
-					나감:
-					{' '}
-					{f.left_basis}
-				</li>
-			</ul>
 		</div>
 	)
 }
@@ -864,11 +842,6 @@ function OldestSection({ detail, now }: { detail: QueueDetailData, now: number }
 							))}
 						</ol>
 					)}
-			<p className="auto-faded">
-				기다린 시간 기준:
-				{' '}
-				{detail.wait_basis}
-			</p>
 		</div>
 	)
 }

@@ -85,9 +85,9 @@ describe('jobRun', () => {
 		render(<Harness job={cron()} onChanged={onChanged} />)
 		click('지금 실행')
 		expect(api.postAutomationRun).not.toHaveBeenCalled()
-		expect(screen.getByText(/10분 동안은 다시 누를 수 없습니다/)).toBeTruthy()
+		expect(screen.getByText(/10분 동안 다시 누를 수 없어요/)).toBeTruthy()
 		click('지금 실행 확인')
-		expect(await screen.findByRole('status')).toHaveTextContent('실행을 시작했습니다.')
+		expect(await screen.findByRole('status')).toHaveTextContent('실행을 시작했어요.')
 		expect(api.postAutomationRun).toHaveBeenCalledTimes(1)
 		const [key, id] = api.postAutomationRun.mock.calls[0]
 		expect(key).toBe('album_ingest')
@@ -110,7 +110,7 @@ describe('jobRun', () => {
 		click('지금 실행 확인')
 		await screen.findByRole('status')
 		expect(screen.queryAllByRole('button', { name: '지금 실행' })).toHaveLength(0)
-		expect(screen.getAllByText(/10분에 한 번만/)).toHaveLength(2)
+		expect(screen.getAllByText('10분 뒤 다시 실행할 수 있어요.')).toHaveLength(2)
 	})
 
 	it('an unknown outcome offers one retry with the SAME id; each confirmation mints a new one', async () => {
@@ -118,9 +118,9 @@ describe('jobRun', () => {
 		render(<Harness job={cron()} />)
 		click('지금 실행')
 		click('지금 실행 확인')
-		expect(await screen.findByRole('alert')).toHaveTextContent('두 번 실행되지 않습니다')
+		expect(await screen.findByRole('alert')).toHaveTextContent('시작했는지 알 수 없어요. 다시 보내도 두 번 실행되지 않아요.')
 		click('다시 보내기')
-		expect(await screen.findByRole('status')).toHaveTextContent('이미 처리돼')
+		expect(await screen.findByRole('status')).toHaveTextContent('실행을 시작했어요.')
 		const [[, first], [, second]] = api.postAutomationRun.mock.calls
 		expect(second).toBe(first)
 	})
@@ -140,19 +140,19 @@ describe('jobRun', () => {
 	})
 
 	it.each([
-		[{ kind: 'rejected', rejection: { code: 'job_paused' } }, '먼저 재개하세요'],
-		[{ kind: 'rejected', rejection: { code: 'cooldown', cooldown_until: '2026-10-16T05:07:00Z', retry_after_seconds: 420 } }, '14:07 이후'],
-		[{ kind: 'rejected', rejection: { code: 'request_id_conflict' } }, '다른 동작에 쓰였습니다'],
-		[{ kind: 'forbidden' }, '오너 계정만'],
-		[{ kind: 'unknown_job' }, '지금 실행 기능이 없습니다'],
-		[{ kind: 'error', status: 401 }, '실행되지 않았습니다'],
+		[{ kind: 'rejected', rejection: { code: 'job_paused' } }, '먼저 재개해 주세요'],
+		[{ kind: 'rejected', rejection: { code: 'cooldown', cooldown_until: '2026-10-16T05:07:00Z', retry_after_seconds: 420 } }, '14:07부터 다시 실행할 수 있어요.'],
+		[{ kind: 'rejected', rejection: { code: 'request_id_conflict' } }, '요청이 겹쳤어요. 닫고 다시 시도해 주세요.'],
+		[{ kind: 'forbidden' }, '오너 계정으로 로그인해야 실행할 수 있어요.'],
+		[{ kind: 'unknown_job' }, '지금 실행할 수 없는 작업이에요.'],
+		[{ kind: 'error', status: 401 }, '실행되지 않았어요 (HTTP 401).'],
 	] as const)('a refusal is final and never offered as retryable: %o', async (r, text) => {
 		api.postAutomationRun.mockResolvedValue(r)
 		render(<Harness job={cron()} />)
 		click('지금 실행')
 		click('지금 실행 확인')
 		expect(await screen.findByRole('alert')).toHaveTextContent(text)
-		expect(screen.queryByRole('button', { name: /같은 요청/ })).toBeNull()
+		expect(screen.queryByRole('button', { name: /다시 보내기/ })).toBeNull()
 		expect(runFailure(r as Exclude<RunResult, { kind: 'ok' }>).resend).toBe(false)
 	})
 
@@ -161,13 +161,13 @@ describe('jobRun', () => {
 		render(<Harness job={cron()} />)
 		click('지금 실행')
 		click('지금 실행 확인')
-		expect(await screen.findByRole('status')).toHaveTextContent('시작되지 않았습니다. 다시 눌러도 됩니다.')
+		expect(await screen.findByRole('status')).toHaveTextContent('시작하지 못했어요. 다시 눌러 주세요.')
 		expect(screen.getByRole('button', { name: '지금 실행' })).toBeTruthy()
 	})
 
 	it.each([
-		[true, '일시정지 중에는'],
-		[null, '일시정지 상태를 읽지 못해'],
+		[true, '재개한 뒤 실행할 수 있어요.'],
+		[null, '상태를 읽지 못해 실행할 수 없어요.'],
 	])('no button when paused=%s', (paused, text) => {
 		render(<Harness job={cron()} paused={paused} />)
 		expect(screen.queryByRole('button', { name: '지금 실행' })).toBeNull()
@@ -177,19 +177,19 @@ describe('jobRun', () => {
 	it('no button while cooling down, with when it frees up', () => {
 		render(<Harness job={cron(last({}, { cooldown_until: new Date(NOW + 7 * 60_000).toISOString() }))} />)
 		expect(screen.queryByRole('button', { name: '지금 실행' })).toBeNull()
-		expect(screen.getByText(/7분 뒤 가능/)).toBeTruthy()
+		expect(screen.getByText('7분 뒤 다시 실행할 수 있어요.')).toBeTruthy()
 	})
 
 	it('the success note goes once a newer run is the last one shown', async () => {
-		// Found in the real-browser clickthrough: "호출 실패" sat beside a later "실행 중".
+		// Found in the real-browser clickthrough: "시작하지 못했어요" sat beside a later "실행 중".
 		api.postAutomationRun.mockResolvedValue(ok('invoke_failed'))
 		const { rerender } = render(<Harness job={cron()} />)
 		click('지금 실행')
 		click('지금 실행 확인')
-		expect(await screen.findByRole('status')).toHaveTextContent('시작되지 않았습니다')
+		expect(await screen.findByRole('status')).toHaveTextContent('시작하지 못했어요')
 		// The re-read snapshot still has our row as the last one: the note stays.
 		rerender(<Harness job={cron(last({ request_id: 'x', outcome: 'invoke_failed' }))} />)
-		expect(screen.getByRole('status')).toHaveTextContent('시작되지 않았습니다')
+		expect(screen.getByRole('status')).toHaveTextContent('시작하지 못했어요')
 		// A newer run arrives: the note answers a request that is no longer the last.
 		rerender(<Harness job={cron(last({ request_id: 'newer', started_at: ago(0) }))} />)
 		expect(screen.queryByRole('status')).toBeNull()
@@ -210,13 +210,13 @@ describe('jobRun', () => {
 describe('runStatus', () => {
 	it.each<[string, RunState, RegExp, string]>([
 		['never run', NEVER, /^$/, 'none'],
-		['requested only', last({ outcome: 'requested' }), /호출 결과를 모릅니다/, 'warn'],
-		['invoked, not started', last(), /워커가 아직 시작하지 않았습니다/, 'warn'],
-		['invoke failed', last({ outcome: 'invoke_failed' }), /호출 실패/, 'bad'],
+		['requested only', last({ outcome: 'requested' }), /시작했는지 알 수 없음/, 'warn'],
+		['invoked, not started', last(), /요청됨, 시작 전/, 'warn'],
+		['invoke failed', last({ outcome: 'invoke_failed' }), /시작하지 못함/, 'bad'],
 		['running', last({ started_at: ago(2) }), /실행 중/, 'warn'],
-		['stalled', last({ started_at: ago(30) }, { stalled: true }), /시간 초과 가능/, 'bad'],
+		['stalled', last({ started_at: ago(30) }, { stalled: true }), /끝난 기록이 없어 결과를 알 수 없어요/, 'bad'],
 		['done', last({ started_at: ago(2), finished_at: ago(1), run_outcome: 'ok' }), /완료/, 'ok'],
-		['error', last({ started_at: ago(2), finished_at: ago(1), run_outcome: 'error' }), /오류로 끝남/, 'bad'],
+		['error', last({ started_at: ago(2), finished_at: ago(1), run_outcome: 'error' }), /실패/, 'bad'],
 		['skipped', last({ started_at: ago(2), finished_at: ago(2), run_outcome: 'skipped_paused' }), /건너뜀/, 'warn'],
 	])('%s', (_, run, text, tone) => {
 		const s = runStatus(run, false, NOW)
@@ -230,8 +230,8 @@ describe('runStatus', () => {
 
 	it('an unread run state blocks the button and is not "never run"', () => {
 		const s = runStatus({ status: 'unknown', last: null, cooldown_until: null, stalled: false }, false, NOW)
-		expect(s.blocked).toBeTruthy()
-		expect(s.text).toMatch(/읽지 못했습니다/)
+		expect(s.blocked).toBe('상태를 읽지 못해 실행할 수 없어요.')
+		expect(runStatus(NEVER, false, NOW).blocked).toBeNull()
 		expect(runStatus(null, false, NOW).blocked).toBeTruthy()
 	})
 

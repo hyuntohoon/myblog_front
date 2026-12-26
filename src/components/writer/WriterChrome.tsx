@@ -29,7 +29,7 @@ export default function WriterChrome({ status, lastSaved, pulseKey, view, onView
         <em className="chrome-logo">buckit</em>
       </div>
       <div className="chrome-r">
-        <button type="button" className="chrome-drafts" onClick={onOpenDrafts} aria-label="초안" title="임시 저장함 — 저장된 초안 열기">
+        <button type="button" className="chrome-drafts" onClick={onOpenDrafts} aria-label="초안">
           <span className="chrome-drafts-ico" aria-hidden>🗂</span>
           <span className="chrome-drafts-label">초안</span>
           {draftCount != null && draftCount > 0 && <span className="chrome-drafts-count">{draftCount}</span>}

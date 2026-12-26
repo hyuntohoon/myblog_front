@@ -233,8 +233,8 @@ describe('bucketBoard structural request queue', () => {
 
 		openBucket('Later')
 		fireEvent.click(within(bucketRegion('Later')).getByTitle('버킷 메뉴'))
-		fireEvent.click(within(screen.getByRole('dialog', { name: 'Later' })).getByRole('button', { name: '이동 / 중첩' }))
-		fireEvent.click(within(screen.getByRole('dialog', { name: '이동 / 중첩할 위치' })).getByRole('button', { name: 'Target' }))
+		fireEvent.click(within(screen.getByRole('dialog', { name: 'Later' })).getByRole('button', { name: '옮기기' }))
+		fireEvent.click(within(screen.getByRole('dialog', { name: '옮길 위치' })).getByRole('button', { name: 'Target' }))
 		expect(findStoredBucket('target')?.children.map(item => item.id)).toEqual(['later'])
 		expect(api.moveBucket).toHaveBeenCalledTimes(1)
 
@@ -574,7 +574,7 @@ describe('bucketBoard inline disclosure ownership', () => {
 		const artistGroup = container.querySelector('[data-bucket-inline-node="artist"] .bb-bucket-object-group')
 		expect(artistGroup).toHaveAttribute('data-state', 'rejected')
 		expect(artistGroup).toHaveAttribute('data-dropreject', 'true')
-		expect(screen.getByText('아티스트 · 앨범 · 트랙만 받아요')).toBeInTheDocument()
+		expect(screen.getByText('아티스트, 앨범, 곡만 담을 수 있어요')).toBeInTheDocument()
 		act(() => vi.runOnlyPendingTimers())
 		vi.useRealTimers()
 	})
@@ -821,7 +821,7 @@ describe('auto-research controls', () => {
 		const { container } = render(<BucketBoard isOwner onOpen={vi.fn()} reviews={[]} />)
 		await waitFor(() => openBucket('Mode on'))
 		expect(within(bucketRegion('Mode on')).getByText(ALBUM_TITLE)).toBeInTheDocument()
-		fireEvent.click(screen.getByTitle('자동 조사'))
+		fireEvent.click(screen.getByRole('button', { description: '자동 조사' }))
 		expect(screen.getByRole('group', { name: '자동 조사 범위' })).toBeInTheDocument()
 		expect(screen.getByLabelText('자동 조사 선택')).toBeInTheDocument()
 		expect(container.querySelector('.rsh-cover-badge')).not.toBeNull()

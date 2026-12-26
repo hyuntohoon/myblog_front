@@ -63,7 +63,7 @@ describe('peek', () => {
 	hasBack={false}
       />,
     )
-    const dialog = screen.getByRole('dialog', { name: '록 관계 보기' })
+    const dialog = screen.getByRole('dialog', { name: '록 관련 장르' })
 
     fireEvent.click(dialog)
     expect(onClose).not.toHaveBeenCalled()

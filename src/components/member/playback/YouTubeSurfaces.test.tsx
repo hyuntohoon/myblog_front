@@ -83,7 +83,7 @@ describe('youTubeSurfaces mapping lifecycle', () => {
     await openPicker()
     vi.mocked(apiFetch).mockResolvedValueOnce(new Response(JSON.stringify({ detail: 'forbidden' }), { status: 403 }))
     fireEvent.click(screen.getByRole('button', { name: '영상 연결 해제' }))
-    expect(await screen.findByRole('alert')).toHaveTextContent('내 버킷에 담은 뒤')
+    expect(await screen.findByRole('alert')).toHaveTextContent('버킷에 담아야 영상을')
     expect(screen.getByRole('dialog')).toBeInTheDocument()
     expect(screen.queryByText('영상 연결을 해제했어요.')).not.toBeInTheDocument()
     expect(invalidateUri).not.toHaveBeenCalled()

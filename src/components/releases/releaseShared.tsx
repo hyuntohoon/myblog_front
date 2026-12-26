@@ -1,6 +1,6 @@
 /**
- * Shared release display core — used by BOTH the public 발매 캘린더
- * (/releases, ReleaseCalendar.tsx) and the personal 발매 레이더
+ * Shared release display core — used by BOTH the public 발매 달력
+ * (/releases, ReleaseCalendar.tsx) and the personal 내 발매
  * (/radar, ReleaseRadar.tsx).
  *
  * Owner decision (FEAT-personal-release-tracking Step 5, 2026-07-18): the two
@@ -46,7 +46,6 @@ export interface ReleaseDayGroup {
 
 export const DOW_KO = ['일', '월', '화', '수', '목', '금', '토']
 export const DOW_EN = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT']
-export const MONTH_EN = ['JANUARY', 'FEBRUARY', 'MARCH', 'APRIL', 'MAY', 'JUNE', 'JULY', 'AUGUST', 'SEPTEMBER', 'OCTOBER', 'NOVEMBER', 'DECEMBER']
 
 // Ported from the approved calendar mockup (calendar-mockup-a.html), colors
 // mapped to the site tokens (light/dark follow the theme automatically).
@@ -57,7 +56,6 @@ export const RELEASE_BASE_CSS = `
 .rcal-wrap a{color:inherit;text-decoration:none}
 .rcal-wrap button{font:inherit;color:inherit}
 .rcal-wrap a:focus-visible,.rcal-wrap button:focus-visible{outline:2px solid var(--color-accent);outline-offset:2px;border-radius:2px}
-.rcal-kicker{font-size:var(--text-xs);letter-spacing:.14em;color:var(--color-accent);text-transform:uppercase}
 .rcal-h1{font-size:clamp(34px,5vw,48px);font-weight:500;line-height:1.05;margin:10px 0 14px;color:var(--color-text)}
 .rcal-lede{font-size:var(--text-xs);color:var(--color-faded);letter-spacing:.03em;line-height:1.7}
 .rcal-lede a{color:var(--color-subtle);border-bottom:1px dotted var(--color-border)}
@@ -268,7 +266,7 @@ export function EventRow({ ev }: { ev: ReleaseEventLike }) {
 				) :
 				<span className={`ev-title serif italic${sm ? ' sm' : ''}`}>{title}</span>}
 			<a className="ev-artist mono" href={artistHref(ev.artist_id)} title={`${ev.artist_name} 아티스트`}>
-				{ev.trust ? `추적: ${ev.artist_name}` : ev.artist_name}
+				{ev.artist_name}
 			</a>
 			<span className="ev-meta"><EventMeta ev={ev} /></span>
 		</div>
@@ -303,7 +301,7 @@ export function EventCard({ ev, showDate = false }: { ev: ReleaseEventLike, show
 				) :
 				<span className="c-title serif italic">{title}</span>}
 			<a className="c-artist mono" href={artistHref(ev.artist_id)} title={`${ev.artist_name} 아티스트`}>
-				{ev.trust ? `추적: ${ev.artist_name}` : ev.artist_name}
+				{ev.artist_name}
 			</a>
 			<div className="c-meta"><EventMeta ev={ev} /></div>
 		</article>

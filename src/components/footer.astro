@@ -2,12 +2,12 @@
 /**
  * Site footer — Pitchfork-style flat link columns (music-magazine tone).
  *
- * A de-emphasized wordmark + a neutral one-liner, then equal-weight link columns
+ * A de-emphasized wordmark, then equal-weight link columns
  * under mono kicker heads with hairline separators, and a plain copyright bar.
  * No author byline / persona stamp.
  *
  * ThemeSelect / AccentSelect are the REAL pickers (drive the document theme +
- * persist to localStorage), kept verbatim under the 보기 head.
+ * persist to localStorage).
  */
 import ThemeSelect from './theme-select.astro'
 import AccentSelect from './accent-select.astro'
@@ -26,10 +26,9 @@ const YEAR = new Date().getFullYear()
 	<hr class="ef-rule" />
 
 	<div class="ef-main">
-		{/* ① 워드마크 — 절제된 크기 + 중립 한 줄 */}
+		{/* ① 워드마크 — 절제된 크기 */}
 		<div class="ef-brand">
 			<a href="/" class="ef-wordmark serif" aria-label="buckit — 홈으로">bucki<span class="accent">t</span></a>
-			<p class="ef-tagline meta">음악을 듣고 · 쓰고 · 모으다</p>
 		</div>
 
 		{/* ② 둘러보기 */}
@@ -39,17 +38,15 @@ const YEAR = new Date().getFullYear()
 				{BROWSE.map(n => (
 					<li>
 						<a href={n.href} class="ef-collink">
-							<span class="ef-collabel serif">{n.ko}</span>
-							<span class="ef-colko meta">{n.label}</span>
+							<span class="ef-collabel serif">{n.label}</span>
 						</a>
 					</li>
 				))}
 			</ul>
 		</nav>
 
-		{/* ③ 구독 */}
+		{/* ③ RSS */}
 		<nav class="ef-col" aria-label="구독">
-			<div class="kicker ef-colhead">구독</div>
 			<ul class="ef-collist">
 				<li>
 					<a href="/rss.xml" class="ef-collink ef-rss">
@@ -60,21 +57,19 @@ const YEAR = new Date().getFullYear()
 							</svg>
 							RSS
 						</span>
-						<span class="ef-colko meta">피드</span>
 					</a>
 				</li>
 			</ul>
 		</nav>
 
-		{/* ④ 보기 — 테마·액센트 피커 (실제 동작 컴포넌트 유지) */}
+		{/* ④ 테마·강조색 피커 (실제 동작 컴포넌트 유지) */}
 		<div class="ef-col ef-controls">
-			<div class="kicker ef-colhead">보기</div>
 			<div class="ef-ctl">
 				<span class="meta ef-ctl-lab">테마</span>
 				<ThemeSelect />
 			</div>
 			<div class="ef-ctl">
-				<span class="meta ef-ctl-lab">액센트</span>
+				<span class="meta ef-ctl-lab">강조색</span>
 				<AccentSelect />
 			</div>
 		</div>
@@ -87,7 +82,7 @@ const YEAR = new Date().getFullYear()
 		<span class="meta">© {YEAR} buckit</span>
 		<div class="ef-base-links">
 			{/* For a signed-in member, pocket.css lifts this row above the fixed Pocket
-			    stack. RSS lives in the 구독 column. */}
+			    stack. RSS lives in its own column. */}
 			<a href="/updates/" class="meta ef-mini">업데이트</a>
 			{reviewCount > 0 && <a href="/reviews" class="meta ef-mini">전체 색인</a>}
 		</div>
@@ -136,11 +131,6 @@ const YEAR = new Date().getFullYear()
 	.ef-wordmark .accent {
 		color: var(--color-accent);
 	}
-	.ef-tagline {
-		margin: 14px 0 0;
-		color: var(--color-faded);
-		letter-spacing: 0.04em;
-	}
 
 	/* ②③④ 링크 컬럼 — 헤어라인 구분 (Pitchfork 평면 그리드) */
 	.ef-col {
@@ -186,10 +176,6 @@ const YEAR = new Date().getFullYear()
 		gap: 7px;
 		white-space: nowrap;
 		transition: color 0.15s;
-	}
-	.ef-colko {
-		text-align: right;
-		color: var(--color-faded);
 	}
 	.ef-collink:hover .ef-collabel {
 		color: var(--color-accent);

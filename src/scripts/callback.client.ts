@@ -24,7 +24,7 @@ async function run() {
 			return
 		}
 		if (!verifier || !savedState || savedState !== state) {
-			log('⚠️ 세션 만료/새 탭 문제. 다시 로그인합니다…')
+			log('다시 로그인하는 중…')
 			await goLogin(true)
 			return
 		}
@@ -40,7 +40,7 @@ async function run() {
 	}
  catch (e: any) {
 		console.error(e)
-		log(`❌ 로그인 처리 실패: ${e?.message ?? String(e)}`)
+		log('로그인하지 못했어요. 다시 시도해 주세요.')
 		document.getElementById('retry')?.classList.remove('hidden')
 	}
 }

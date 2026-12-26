@@ -36,17 +36,17 @@ describe('load outcomes', () => {
 	it('shows a 403 state for a signed-in non-owner, with no snapshot content', async () => {
 		serve({ kind: 'forbidden' })
 		render(<AutomationBoard />)
-		expect(await screen.findByRole('alert')).toHaveTextContent('오너 계정만')
+		expect(await screen.findByRole('alert')).toHaveTextContent('오너 계정으로 로그인해야 볼 수 있어요.')
 		expect(screen.queryByText('대기열')).toBeNull()
 	})
 
-	it('shows the HTTP status on an error, and says empty is not "no jobs"', async () => {
+	it('shows the HTTP status on an error, and says the job state is unknown', async () => {
 		serve({ kind: 'error', status: 502 })
 		render(<AutomationBoard />)
 		const alert = await screen.findByRole('alert')
-		expect(alert).toHaveTextContent('HTTP 502')
-		expect(alert).toHaveTextContent('작업이 없다는 뜻이 아닙니다')
-		expect(screen.getByRole('button', { name: '다시 읽기' })).toBeTruthy()
+		expect(alert).toHaveTextContent('불러오지 못했어요 (HTTP 502).')
+		expect(alert).toHaveTextContent('작업 상태는 알 수 없어요.')
+		expect(screen.getByRole('button', { name: '다시 시도' })).toBeTruthy()
 	})
 
 	it('does not fetch when logged out (the page guard owns the login redirect)', async () => {
@@ -66,11 +66,11 @@ describe('the snapshot', () => {
 		catch { /* jsdom without storage */ }
 	})
 
-	it('summarises the queues by verdict and states how many jobs have evidence', async () => {
+	it('summarises the queues by verdict and counts the jobs by liveness', async () => {
 		serve({ kind: 'ok', snapshot: realSnapshot() })
 		const { container } = render(<AutomationBoard />)
 		expect(await screen.findByText(/^대기열 5개/)).toHaveTextContent('대기열 5개: 손볼 것 1 · 지켜볼 것 2 · 볼 수 없음 1 · 문제 없음 1')
-		expect(screen.getByText(/실행 신호가 확인된 작업은/)).toHaveTextContent('작업 4개 가운데 실행 신호가 확인된 작업은 0개입니다.')
+		expect(container.querySelector('.auto-tally')!.textContent).toBe('작업 4개: 신호 없음 4')
 		expect(container.textContent).not.toMatch(/정상 작동|healthy|막힘|stuck/i)
 	})
 
@@ -95,7 +95,7 @@ describe('the snapshot', () => {
 		fireEvent.click(node)
 		const detail = container.querySelector('[data-detail]')!
 		expect(detail.getAttribute('data-detail')).toBe('lyrics_album_jobs')
-		expect(detail).toHaveTextContent('왜 기다리는지와 최근 24시간 흐름은 상세에서 봅니다')
+		expect(detail).toHaveTextContent('854건이 기다려요. 가장 오래된 것은 31일째예요.')
 		expect(node.getAttribute('aria-current')).toBe('true')
 	})
 
@@ -111,7 +111,7 @@ describe('the snapshot', () => {
 		expect(container.querySelector('[data-detail]')!.getAttribute('data-detail')).toBe('lyrics_translation_work:chatgpt/lyrics-ko-v1')
 	})
 
-	it('renders a failed queue read as 읽기 실패 and an empty table as 행 없음 — not alike', async () => {
+	it('renders a failed queue read as 읽지 못함 and an empty table as 비어 있음 — not alike', async () => {
 		const snap = realSnapshot()
 		snap.queues[0] = { ...snap.queues[0], counts: null, status: 'unknown' }
 		serve({ kind: 'ok', snapshot: snap })
@@ -155,7 +155,7 @@ describe('the snapshot', () => {
 			expect(row.querySelector('.auto-live-label')).toHaveTextContent('신호 없음')
 		}
 		const gpt = container.querySelector('[data-job="gpt-translate-poller"]')!
-		expect(gpt.querySelector('.auto-declared')).toHaveTextContent('인벤토리가동')
+		expect(gpt.querySelector('.auto-declared')).toHaveTextContent('목록상가동')
 		expect(gpt.querySelector('.auto-live')).toHaveTextContent('신호 없음')
 		fireEvent.click(within(gpt as HTMLElement).getByRole('button', { name: 'GPT lyrics translation' }))
 		expect(container.querySelector('[data-detail]')!.getAttribute('data-detail')).toBe('lyrics_translation_work:chatgpt/lyrics-ko-v1')
@@ -166,7 +166,7 @@ describe('the snapshot', () => {
 		render(<AutomationBoard />)
 		await screen.findByText(/^대기열 5개/)
 		const headings = screen.getAllByRole('heading', { level: 3 }).filter(h => h.classList.contains('auto-h3')).map(h => h.textContent)
-		expect(headings).toEqual(['AWS2', '오너 Mac1', 'GitHub1'])
+		expect(headings).toEqual(['AWS2', '내 Mac1', 'GitHub1'])
 	})
 
 	it('says AWS is not wired yet', async () => {
@@ -178,7 +178,7 @@ describe('the snapshot', () => {
 	it('explains an empty heartbeat table instead of rendering nothing', async () => {
 		serve({ kind: 'ok', snapshot: realSnapshot() })
 		render(<AutomationBoard />)
-		expect(await screen.findByText(/아직 하트비트를 기록한 로컬 에이전트가 없습니다/)).toBeTruthy()
+		expect(await screen.findByText('Mac에서 온 신호가 아직 없어요. Mac 작업은 모두 ‘신호 없음’이에요.')).toBeTruthy()
 	})
 })
 
@@ -193,7 +193,7 @@ describe('aws evidence (2d)', () => {
 	it('says plainly when no AWS reader is wired, instead of an empty panel', async () => {
 		serve({ kind: 'ok', snapshot: realSnapshot() })
 		render(<AutomationBoard />)
-		expect(await screen.findByText(/AWS를 읽는 경로가 연결되지 않았습니다/)).toBeTruthy()
+		expect(await screen.findByText('AWS가 연결되지 않았어요. AWS 작업은 모두 ‘신호 없음’이에요.')).toBeTruthy()
 	})
 
 	it('renders queue depth, Lambda counts and the alarm summary AWS reported', async () => {
@@ -220,7 +220,7 @@ describe('aws evidence (2d)', () => {
 
 	it('names a firing alarm and counts unread alarms apart from OK', async () => {
 		const snap = awsSnapshot()
-		snap.aws!.alarms[1] = { ...snap.aws!.alarms[1], state: '경보' }
+		snap.aws!.alarms[1] = { ...snap.aws!.alarms[1], state: 'ALARM' }
 		snap.aws!.alarms[2] = { ...snap.aws!.alarms[2], status: 'unknown', observed_at: null, state: null }
 		serve({ kind: 'ok', snapshot: snap })
 		const { container } = render(<AutomationBoard />)
@@ -235,7 +235,7 @@ describe('aws evidence (2d)', () => {
 		serve({ kind: 'ok', snapshot: snap })
 		const { container } = render(<AutomationBoard />)
 		await screen.findByRole('heading', { name: 'AWS 상태' })
-		expect(container.querySelector('.auto-tally-line')).toHaveTextContent('실패 보고 1 · 증거 없음 3')
+		expect(container.querySelector('.auto-tally-line')).toHaveTextContent('실패 보고 1 · 신호 없음 3')
 		const row = container.querySelector('[data-job="lyrics_demand_source"]')!
 		expect(row).toHaveTextContent('실패 보고')
 		expect(row.classList.contains('auto-job--failing')).toBe(true)
@@ -243,8 +243,9 @@ describe('aws evidence (2d)', () => {
 
 	it('counts a fresh AWS rule as evidence in the header', async () => {
 		serve({ kind: 'ok', snapshot: awsSnapshot() })
-		render(<AutomationBoard />)
-		expect(await screen.findByText(/실행 신호가 확인된 작업은/)).toHaveTextContent('작업 4개 가운데 실행 신호가 확인된 작업은 1개입니다. 최근 확인 1 · 증거 없음 3')
+		const { container } = render(<AutomationBoard />)
+		await screen.findByRole('heading', { name: 'AWS 상태' })
+		expect(container.querySelector('.auto-tally')!.textContent).toBe('작업 4개: 최근 확인 1 · 신호 없음 3')
 	})
 })
 
@@ -265,10 +266,10 @@ describe('queue detail (2f)', () => {
 		const detail = container.querySelector('[data-detail]')! as HTMLElement
 		const reasons = await within(detail).findByText('기다리는 이유')
 		const sec = reasons.parentElement!
-		// Waiting states only up top; the running rows' reason sits under 다른 상태.
+		// Waiting states only up top; the running rows' reason sits under 다른 상태의 이유.
 		const top = sec.querySelector(':scope > .auto-reasons')!
 		expect(top.querySelectorAll('li')).toHaveLength(1)
-		expect(top).toHaveTextContent('엔진 검증 실패engine_validationretryable_error169')
+		expect(top).toHaveTextContent('번역 검사 실패engine_validationretryable_error169')
 		expect(sec.querySelector('.auto-reasons-other')).toHaveTextContent('running')
 		// The oldest rows carry title, attempts and an overdue next attempt.
 		expect(detail).toHaveTextContent('limelight')
@@ -282,9 +283,11 @@ describe('queue detail (2f)', () => {
 		const { container } = render(<AutomationBoard />)
 		const detail = await open(container, 'lyrics_album_jobs')
 		expect(await within(detail).findAllByText('buckit에 없는 앨범')).not.toHaveLength(0)
-		expect(detail).toHaveTextContent('모두 재시도 시각 전')
+		expect(detail).toHaveTextContent('모두 재시도 대기 중')
 		expect(detail).toHaveTextContent('줄고 있는 것으로 보여요.')
-		expect(detail).toHaveTextContent('Approximate:')
+		// The server's measuring note is the number's tooltip, not a line of its own.
+		expect(within(detail).getByTitle(/^Approximate:/)).toHaveTextContent('19')
+		expect(detail).not.toHaveTextContent('Approximate:')
 		// No title → the provider id is the label; next attempt is in the future.
 		expect(detail).toHaveTextContent('0f3AAclv8NgV0jXxYz1234')
 		expect(detail).toHaveTextContent(/다음 시도 \d+시간 뒤/)
@@ -301,15 +304,15 @@ describe('queue detail (2f)', () => {
 		const kv = [...detail.querySelectorAll('.auto-kv')].at(-1)!
 		expect(kv).toHaveTextContent('들어옴측정 불가')
 		expect(kv).toHaveTextContent('나감19')
-		expect(detail).toHaveTextContent('줄고 있는지는 판단하지 않습니다')
+		expect(detail).toHaveTextContent('한쪽을 잴 수 없어 늘고 있는지 줄고 있는지 알 수 없어요.')
 	})
 
 	it('a table with no reason codes says so, instead of an empty reason list', async () => {
 		serve({ kind: 'ok', snapshot: realSnapshot() })
 		const { container } = render(<AutomationBoard />)
 		const detail = await open(container, 'track_genius_annotations')
-		expect(await within(detail).findByText(/사유 코드를 남기지 않습니다/)).toBeTruthy()
-		expect(detail).toHaveTextContent('This table has no reason column.')
+		expect(await within(detail).findByText('이유를 기록하지 않는 대기열이에요.')).toBeTruthy()
+		expect(detail).not.toHaveTextContent('This table has no reason column.')
 	})
 
 	it('a failed detail read is an alert, and the snapshot numbers stay', async () => {
@@ -318,8 +321,8 @@ describe('queue detail (2f)', () => {
 		const { container } = render(<AutomationBoard />)
 		await screen.findByText(/^대기열 5개/)
 		const detail = container.querySelector('[data-detail]')! as HTMLElement
-		expect(await within(detail).findByRole('alert')).toHaveTextContent('HTTP 502')
-		expect(detail).toHaveTextContent('리스 만료70')
+		expect(await within(detail).findByRole('alert')).toHaveTextContent('상세를 불러오지 못했어요 (HTTP 502).')
+		expect(detail).toHaveTextContent('멈춘 실행70')
 	})
 
 	it('a detail the server could not read says so — not an empty queue', async () => {
@@ -330,8 +333,8 @@ describe('queue detail (2f)', () => {
 		const { container } = render(<AutomationBoard />)
 		await screen.findByText(/^대기열 5개/)
 		const detail = container.querySelector('[data-detail]')! as HTMLElement
-		expect(await within(detail).findByRole('alert')).toHaveTextContent('상세 읽기에 실패했습니다')
-		expect(detail).not.toHaveTextContent('기다리는 행이 없습니다')
+		expect(await within(detail).findByRole('alert')).toHaveTextContent('상세를 읽지 못했어요.')
+		expect(detail).not.toHaveTextContent('기다리는 것이 없어요')
 	})
 
 	it('drops a late answer for a queue no longer selected', async () => {
@@ -362,7 +365,7 @@ describe('queue detail (2f)', () => {
 		const detail = await open(container, 'lyrics_album_jobs')
 		expect(detail.getAttribute('data-detail')).toBe('lyrics_album_jobs')
 		expect(detail).not.toHaveTextContent('limelight')
-		expect(within(detail).getByRole('status')).toHaveTextContent('사유와 흐름을 불러오는 중')
+		expect(within(detail).getByRole('status')).toHaveTextContent('불러오는 중…')
 	})
 
 	it('renders a hostile title as text', async () => {
@@ -443,7 +446,7 @@ describe('3b pause controls', () => {
 			return el as HTMLElement
 		})
 		expect(document.querySelector('li[data-job="verifier_drift"] [data-control]')).toBeNull()
-		expect(within(document.querySelector('li[data-job="lyrics_demand_source"]') as HTMLElement).getByText(/아직 확인하지 않았습니다/)).toBeTruthy()
+		expect(within(document.querySelector('li[data-job="lyrics_demand_source"]') as HTMLElement).getByText(/일시정지가 적용됐는지 확인되지 않았어요/)).toBeTruthy()
 		const calls = api.fetchAutomationSnapshot.mock.calls.length
 		// Hold the re-read, so the page is seen between the POST and the new snapshot.
 		let deliver: (r: SnapshotResult) => void = () => {}

@@ -139,7 +139,7 @@ describe('pocketTray card viewer (front audit S1)', () => {
     mockUsePocket.mockReturnValue(pocketValue(true, removeItem))
     openCardView()
 
-    fireEvent.click(screen.getByRole('button', { name: 'Blue 버킷에서 제거' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Blue 버킷에서 빼기' }))
     expect(removeItem).toHaveBeenCalledWith('bucket-1', 'item-1', 'album-1', 'Blue')
     expect(openAlbum).not.toHaveBeenCalled()
   })

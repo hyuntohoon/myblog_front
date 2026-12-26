@@ -106,7 +106,7 @@ export default function ResearchNote({ albumId, variant = 'panel', auto = true }
 			<span className="rsh-kicker">조사 노트</span>
 			<StatusBadge status={status} />
 			{note.refine_count > 0 && (
-				<span className="rsh-refcount">{`보강 ${note.refine_count}회`}</span>
+				<span className="rsh-refcount">{`추가 조사 ${note.refine_count}회`}</span>
 			)}
 		</span>
 	)
@@ -130,7 +130,7 @@ export default function ResearchNote({ albumId, variant = 'panel', auto = true }
 			)}
 			{status === 'failed' && (
 				<div className="rsh-caption rsh-caption--fail">
-					{`조사에 실패했습니다${note.error ? ` · ${note.error}` : ''}`}
+					조사하지 못했어요. 다시 시도해 주세요.
 				</div>
 			)}
 
@@ -140,7 +140,7 @@ export default function ResearchNote({ albumId, variant = 'panel', auto = true }
 						(docMode ?
 							<NoteBody md={md} /> :
 							<div className="rsh-prose">{renderMarkdown(md)}</div>) :
-						<p className="rsh-caption">{active ? '결과가 생성되면 여기에 표시됩니다.' : '내용이 없어요.'}</p>}
+						!active && <p className="rsh-caption">내용이 없어요.</p>}
 
 					{(note.model || note.finished_at) && (
 						<div className="rsh-meta">
@@ -172,7 +172,7 @@ export default function ResearchNote({ albumId, variant = 'panel', auto = true }
 								className="rsh-textarea"
 								rows={3}
 								autoFocus
-								placeholder="예: 샘플 출처를 더 확인해줘 / 프로듀서 크레딧을 보강해줘"
+								placeholder="예: 샘플 출처, 프로듀서 크레딧"
 								value={instr}
 								onChange={e => setInstr(e.target.value)}
 							/>

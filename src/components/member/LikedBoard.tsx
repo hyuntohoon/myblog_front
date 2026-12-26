@@ -529,8 +529,8 @@ export function LikedBoard({ onOpen, onOpenLyrics }: { onOpen?: (t: DetailTarget
 		try {
 			const { conflict } = await addBucketItem(bucketId, row.albumId)
 			flash(conflict ?
-				`‘${row.albumName}’ 은(는) 이미 이 버킷에 있어요.` :
-				`‘${row.albumName}’ 을(를) My Buckit에 담았어요.`)
+				'이미 이 버킷에 있어요.' :
+				`‘${row.albumName}’ 담았어요.`)
 		}
 		catch {
 			flash('담지 못했어요. 잠시 후 다시 시도해 주세요.')
@@ -597,7 +597,7 @@ export function LikedBoard({ onOpen, onOpenLyrics }: { onOpen?: (t: DetailTarget
 				<div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 12 }}>
 					<span className="meta">
 						{sorted.length.toLocaleString()}
-						곡 일치
+						곡
 					</span>
 					<button type="button" className="chip" onClick={resetFilters} style={{ borderColor: 'color-mix(in srgb, var(--color-accent) 40%, var(--color-border))', color: 'var(--color-accent)' }}>초기화 ✕</button>
 				</div>

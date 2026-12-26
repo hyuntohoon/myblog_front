@@ -82,7 +82,7 @@ describe('miniReview', () => {
 
     expect(container.querySelector('.album-card')).toBeNull()
     expect(container.querySelector('.cover[data-cover-state="fallback"]')).not.toBeNull()
-    expect(screen.queryByText(/카탈로그 ID 없음/)).toBeNull()
+    expect(screen.queryByText(/아직 담을 수 없는/)).toBeNull()
 
     fireEvent.click(screen.getByRole('button', { name: /On Listening/ }))
     expect(onOpen).toHaveBeenCalledWith(expect.objectContaining({ album: 'On Listening', albumId: undefined }))

@@ -30,7 +30,7 @@ export default function ReviewTrackAdder() {
       if (!d || typeof d.trackId !== 'string' || !d.trackId)
         return
       seq += 1
-      setPending({ trackId: d.trackId, title: typeof d.title === 'string' && d.title ? d.title : '트랙', seq })
+      setPending({ trackId: d.trackId, title: typeof d.title === 'string' && d.title ? d.title : '곡', seq })
     }
     window.addEventListener(PB_ADD_TRACK_EVENT, onAdd)
     return () => window.removeEventListener(PB_ADD_TRACK_EVENT, onAdd)

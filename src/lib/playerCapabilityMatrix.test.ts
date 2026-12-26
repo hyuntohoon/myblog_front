@@ -4,7 +4,8 @@
 // things the product keeps getting backwards. They are cheap to reverse in a copy
 // edit and expensive to notice, because the wrong answer still *renders*:
 //
-//   · 좋아요 and 기기 안내 work on FREE accounts. Only the transport is Premium.
+//   · 좋아요 and seeing the device work on FREE accounts. The transport is Premium,
+//     and so is moving playback to another device.
 //   · the transport probe and the library probe are independent — a transport
 //     degrade must never take 좋아요 down with it.
 //
@@ -31,7 +32,9 @@ describe('free-account asymmetry', () => {
     expect(row(rows, 'liked').on).toBe(true)
     expect(row(rows, 'device-hint').on).toBe(true)
     expect(row(rows, 'queue').on).toBe(true)
-    expect(row(rows, 'queue').standing).toContain('대기열 담기 가능')
+    expect(row(rows, 'queue').standing).toBe('담기만 가능')
+    // The row stays on (the device is still shown), but the switch is not promised.
+    expect(row(rows, 'device-hint').standing).toBe('Premium과 기기 확인 필요')
     expect(row(rows, 'transport').on).toBe(false)
   })
 
@@ -67,7 +70,7 @@ describe('scope generations', () => {
     const rows = capabilityRows({ connected: false, generation: 'none', probe: probe('unknown') })
 
     expect(rows.every(r => !r.on)).toBe(true)
-    // a DISCONNECTED member's one next action really is 연동, for every row
+    // a DISCONNECTED member's one next action really is 연결, for every row
     expect(rows.every(r => r.unlockedBy === 'connect')).toBe(true)
   })
 })
@@ -79,7 +82,9 @@ describe('the sessionless help page', () => {
     expect(rows.length).toBeGreaterThan(0)
     // no row may fall back to the live-session em dash — that reads as "broken"
     expect(rows.every(r => r.standing !== '—')).toBe(true)
-    expect(rows.every(r => r.what.length > 0)).toBe(true)
+    // the transport label already says what it does; every other row is described
+    expect(rows.filter(r => !r.what).map(r => r.id)).toEqual(['transport'])
+    expect(row(rows, 'device-hint').standing).toContain('Premium')
   })
 
   it('names each row\'s INHERENT gate, not a fake disconnected one', () => {
@@ -102,9 +107,9 @@ describe('the sessionless help page', () => {
   it('describes the Buckit-owned tail, not Spotify\'s active-player queue', () => {
     const queue = row(capabilityRows(null), 'queue')
 
-    expect(queue.label).toContain('Buckit')
-    expect(queue.what).toContain('재생 중이 아니어도')
-    expect(queue.what).toContain('남은 대기열')
+    expect(queue.label).toBe('대기열')
+    expect(queue.what).toContain('순서대로 담고')
+    expect(queue.what).toContain('고른 곡부터 이어')
   })
 })
 
@@ -113,15 +118,17 @@ describe('whyNoControls — the 7b answer', () => {
     expect(whyNoControls({ connected: true, generation: 'library', probe: probe('available') })).toBeNull()
   })
 
-  it('points a disconnected member at 연동, not at Premium', () => {
+  it('points a disconnected member at 연결, not at Premium', () => {
     const why = whyNoControls({ connected: false, generation: 'none', probe: probe('unknown') })
     expect(why?.href).toBe('/settings/')
-    expect(why?.reason).toContain('연동')
+    expect(why?.reason).toContain('연결해야')
+    expect(why?.reason).not.toContain('Premium')
   })
 
   it('points a legacy grant at re-connect rather than blaming Premium', () => {
     const why = whyNoControls({ connected: true, generation: 'legacy', probe: probe('unknown') })
-    expect(why?.reason).toContain('예전 권한')
+    expect(why?.reason).toContain('다시 연결하면')
+    expect(why?.reason).not.toContain('Premium')
     expect(why?.href).toBe('/settings/')
   })
 

@@ -124,7 +124,6 @@ export default function OwnerRatingsRail({ initial }: { initial?: MemberRating[]
 			<style>{SCOPED_CSS}</style>
 			<div style={{ maxWidth: 'var(--home-measure)', margin: '0 auto', padding: '56px clamp(16px, 4vw, 30px) 0' }}>
 				<SectionTitle
-					kicker="RATINGS · 평가"
 					title="최근 평가"
 					right={<a className="orr-all mono" style={{ fontSize: 'var(--text-xs)', letterSpacing: '.06em', whiteSpace: 'nowrap' }} href={OWNER_MEMBER_HREF}>모두 보기 →</a>}
 				/>

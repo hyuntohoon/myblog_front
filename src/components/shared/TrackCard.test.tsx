@@ -36,7 +36,7 @@ describe('trackCard — layouts and capabilities', () => {
 		expect(lyrics).toHaveBeenCalledTimes(1)
 		expect(open).not.toHaveBeenCalled()
 
-		fireEvent.click(screen.getByLabelText('So What — Miles Davis 트랙 정보'))
+		fireEvent.click(screen.getByLabelText('So What — Miles Davis 곡 정보'))
 		expect(open).toHaveBeenCalledTimes(1)
 	})
 

@@ -61,7 +61,7 @@ describe('lyricsCandidatePanel', () => {
     expect(await screen.findByText('자동 선택')).toBeTruthy()
     expect(screen.getByText('다른 가사가 더 많음')).toBeTruthy()
     expect(screen.getByText('현재')).toBeTruthy()
-    expect(screen.getByText('같은 본문 19')).toBeTruthy()
+    expect(screen.getByText('같은 가사 19개')).toBeTruthy()
     // An uploaded preview containing markup stays literal text: no element is created.
     expect(screen.getByText(/<img src=x onerror=alert\(1\)>/)).toBeTruthy()
     expect(document.querySelector('.lyv-cand img')).toBeNull()
@@ -105,7 +105,7 @@ describe('lyricsCandidatePanel', () => {
     mount()
     await screen.findByText('자동 선택')
     fireEvent.click(screen.getAllByRole('button', { name: '이 가사로 고정' })[0])
-    expect(await screen.findByText(/저장된 후보 목록에 없는 가사예요/)).toBeTruthy()
+    expect(await screen.findByText(/목록에 없는 가사예요/)).toBeTruthy()
   })
 
   it('an empty, never-fetched set says so and offers the refresh', async () => {

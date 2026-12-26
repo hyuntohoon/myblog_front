@@ -82,9 +82,9 @@ describe('/search remote-failure states', () => {
 		searchState = baseState({ searchFailed: true })
 		render(<SearchPage />)
 
-		await screen.findByText('검색 결과를 불러오지 못했습니다.')
-		expect(screen.queryByText(/철자를 확인하거나 더 짧은 키워드/)).toBeNull()
-		expect(screen.getByRole('status').textContent).toContain('검색을 불러오지 못했습니다')
+		await screen.findByText('검색하지 못했어요.')
+		expect(screen.queryByText(/아직 buckit에 없는 앨범/)).toBeNull()
+		expect(screen.getByRole('status').textContent).toContain('검색하지 못했어요')
 	})
 
 	it('retries the search from the failure state', async () => {
@@ -98,8 +98,8 @@ describe('/search remote-failure states', () => {
 	it('keeps a real zero-result answer on the no-results copy', async () => {
 		render(<SearchPage />)
 
-		await screen.findByText('일치하는 결과가 없습니다.')
-		expect(screen.queryByText('검색 결과를 불러오지 못했습니다.')).toBeNull()
+		await screen.findByText('결과가 없어요.')
+		expect(screen.queryByText('검색하지 못했어요.')).toBeNull()
 	})
 
 	it('degrades the 평론 facet with a reason when its index fails', async () => {
@@ -108,7 +108,7 @@ describe('/search remote-failure states', () => {
 		render(<SearchPage />)
 
 		await waitFor(() => {
-			expect(document.querySelector('.gs-idxwarn')?.textContent).toContain('평론 검색 목록을 불러오지 못해')
+			expect(document.querySelector('.gs-idxwarn')?.textContent).toContain('평론은 불러오지 못했어요.')
 		})
 		// the DB half of the page is untouched — this degrades, it does not blank
 		screen.getByRole('heading', { name: 'Miles Davis' })
@@ -140,7 +140,7 @@ describe('/search pagination', () => {
 		})
 		render(<SearchPage />)
 
-		await screen.findByText('더 불러오지 못했습니다.')
+		await screen.findByText('더 불러오지 못했어요.')
 		screen.getByRole('heading', { name: 'Miles Davis' })
 		expect(screen.queryByRole('button', { name: '아티스트 더 보기' })).toBeNull()
 
@@ -250,7 +250,7 @@ describe('/search result announcement', () => {
 
 		const region = screen.getByRole('status')
 		expect(region).toHaveAttribute('aria-live', 'polite')
-		expect(region.textContent).toContain('한 곳에서')
+		expect(region.textContent).toBe('')
 
 		// arrive at a query the way a back/forward navigation does, so the test
 		// does not depend on the type-debounce

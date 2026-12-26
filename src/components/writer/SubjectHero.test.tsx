@@ -67,7 +67,7 @@ describe('albumCard Stage 8 editorial adapter', () => {
     expect(screen.getByRole('heading', { level: 1, name: 'Kind of Blue' })).toBeInTheDocument()
     expect(screen.getByText('Miles Davis')).toBeInTheDocument()
     expect(screen.getByText('1959')).toBeInTheDocument()
-    expect(screen.getByText('리뷰 · 앨범')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'BEST NEW MUSIC' })).toBeInTheDocument()
     expect(container.querySelector('[data-cover-state="fallback"]')).toHaveTextContent('KI')
   })
 

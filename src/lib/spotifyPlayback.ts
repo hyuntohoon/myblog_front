@@ -876,7 +876,7 @@ export async function play(intent: PlayIntent, opts: PlayOptions = {}): Promise<
     return { ok: false, reason: 'transient', message: inPageFailureMessage('') }
   // 403/404 here is a restriction or a market-unavailable item — never a false 'started'.
   if (res.status === 403 || res.status === 404)
-    return { ok: false, reason: 'unavailable', message: '이 트랙은 현재 계정/지역에서 재생할 수 없어요.' }
+    return { ok: false, reason: 'unavailable', message: '이 곡은 이 계정이나 지역에서 재생할 수 없어요.' }
   return { ok: false, reason: 'transient', message: messageFor('error') }
 }
 

@@ -45,14 +45,14 @@ beforeEach(() => {
 describe('commandPalette sync follow-up', () => {
   it('offers nothing until a sync request has been accepted', () => {
     renderPalette()
-    expect(screen.queryByRole('button', { name: '결과 새로고침' })).toBeNull()
+    expect(screen.queryByRole('button', { name: '다시 검색' })).toBeNull()
   })
 
   it('offers the catalog re-read once a sync request is accepted', () => {
     state.syncRequested = true
     renderPalette()
 
-    fireEvent.click(screen.getByRole('button', { name: '결과 새로고침' }))
+    fireEvent.click(screen.getByRole('button', { name: '다시 검색' }))
     expect(state.runDbSearch).toHaveBeenCalled()
   })
 

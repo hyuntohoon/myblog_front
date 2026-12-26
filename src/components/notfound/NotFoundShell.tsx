@@ -16,9 +16,7 @@ export default function NotFoundShell() {
 
 	return (
 		<div className="nf-root">
-			<div className="nf-kicker mono">404 · NOT FOUND</div>
-			<h1 className="nf-title serif">이 페이지는 카탈로그에 없습니다.</h1>
-			<p className="nf-sub sans">주소가 바뀌었거나, 아직 만들어지지 않은 페이지예요.</p>
+			<h1 className="nf-title serif">없는 페이지예요.</h1>
 			<p className="nf-path mono">{path}</p>
 			<nav className="nf-actions">
 				<a href="/">홈으로</a>

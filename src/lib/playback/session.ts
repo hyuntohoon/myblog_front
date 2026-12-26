@@ -788,7 +788,7 @@ function noticeForFailure(f: PlayFailure): SessionNotice {
  */
 function noticeForCommand(r: Exclude<PlayerCommandOutcome, { ok: true }>): SessionNotice {
   if (r.reason === 'no-capability')
-    return { tone: 'error', message: '이 계정/기기에선 재생 제어를 사용할 수 없어요', reason: 'no-capability' }
+    return { tone: 'error', message: '이 계정이나 기기에서는 조작할 수 없어요', reason: 'no-capability' }
   // Step 3 — a SEPARATE sentence, because the member's next action is different.
   // "이 계정에선 안 돼요" is a dead end; this one names the thing that fixes it.
   if (r.reason === 'no-active-device')
@@ -1555,9 +1555,9 @@ function rereadAfterFailedReplace(): void {
 
 function replacedMessage(intent: ReplaceIntent, count: number, degraded: boolean): string {
   const head = intent.kind === 'album' ?
-    `재생 대기열을 이 앨범 ${count}곡으로 바꿨어요` :
+    `대기열을 이 앨범 ${count}곡으로 바꿨어요` :
     intent.kind === 'tracks' ?
-      `재생 대기열을 고른 ${count}곡으로 바꿨어요` :
+      `대기열을 고른 ${count}곡으로 바꿨어요` :
       '대기열을 이 곡으로 바꿨어요'
   // Rung 2's quality limit was said by the surfaces this replaces; keep saying it.
   const tail = degraded ? ` · ${IN_PAGE_MESSAGE}` : ''

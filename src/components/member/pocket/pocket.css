@@ -574,7 +574,6 @@ body:has(.pb-scope) .site-shell > footer { padding-bottom: 76px; }
 .pb-scope .deck-lyrics-button { color: var(--deck-signal); text-decoration: underline; text-underline-offset: 4px; font-size: var(--text-xs); }
 .pb-scope .deck-youtube-button { flex-basis: 58px; width: 58px; font-size: var(--text-xs); }
 .pb-scope .deck-device-picker { width: min(160px, 100%); min-width: 80px; }
-.pb-scope .deck-device-picker .playback-device-prefix { display: none; }
 .pb-scope .global-playback-bar .deck-device-picker > div > button {
   min-height: 44px;
   padding: 7px 8px !important;

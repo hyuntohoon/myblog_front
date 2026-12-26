@@ -273,7 +273,7 @@ function widgetsFor(isOwner: boolean): string[] {
  * the canonical card through the catalog adapter (front audit S1, like the
  * profile's 평가 rows). The owner's rows are blog 평론/칼럼 from the content
  * collection; a 칼럼 has no album id, which the adapter would announce as
- * "카탈로그 ID 없음", so those stay a bespoke row with the shared cover (S2).
+ * "아직 담을 수 없는 앨범이에요", so those stay a bespoke row with the shared cover (S2).
  */
 export function MiniReview({ r, onOpen }: { r: MemberReview, onOpen: (t: DetailTarget) => void }) {
   const open = () => onOpen({ album: r.album, artist: r.artist, genre: r.genre, year: r.year, rating: r.rating, cover: r.cover, albumId: r.albumIds[0], real: r.albumIds.length > 0 })
@@ -853,7 +853,6 @@ export function OverviewDash({ isOwner, npStyle, setNpStyle, onOpen, goBucket, r
   return (
     <div>
       <SectionTitle
-	kicker="대시보드"
 	title="개요"
 	right={(
           <div style={{ position: 'relative' }}>

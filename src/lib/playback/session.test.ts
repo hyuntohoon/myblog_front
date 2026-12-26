@@ -1076,7 +1076,7 @@ describe('▶ replaces the queue', () => {
     expect(playbackSession.currentRow()?.trackId).toBe('t1')
     // The displaced rows are gone from the server, not just from the screen.
     expect(server.map(item => item.trackId)).toEqual(['t1', 't2', 't3'])
-    expect(outcome).toMatchObject({ ok: true, message: '재생 대기열을 이 앨범 3곡으로 바꿨어요' })
+    expect(outcome).toMatchObject({ ok: true, message: '대기열을 이 앨범 3곡으로 바꿨어요' })
     expect(outcome.undo).toBeTypeOf('function')
   })
 

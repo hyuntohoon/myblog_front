@@ -71,7 +71,7 @@ describe('track-artist button', () => {
 			expect(screen.getByRole('button', { name: '모아 보는 중 ✓' })).toBeTruthy()
 		})
 		expect(api.trackArtist).toHaveBeenCalledWith('artist-1')
-		expect(screen.getByRole('status').textContent).toBe('새 발매가 나오면 발매 레이더에 모아요.')
+		expect(screen.getByRole('status').textContent).toBe('새 발매가 나오면 내 발매에 모아요.')
 	})
 
 	it('untracks a tracked artist', async () => {

@@ -167,6 +167,5 @@
   color: var(--ink-faint);
 }
 .wr-palette-foot b { color: var(--ink-soft); }
-.wr-palette-foot-src { margin-left: auto; }
 
 .wr-palette-drillin { overflow-y: auto; min-height: 0; }

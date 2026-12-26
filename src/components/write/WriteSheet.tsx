@@ -212,16 +212,13 @@ function Sheet({ onClose }: { onClose: () => void }) {
 				aria-label="쓰기"
 			>
 				<header className="ws-head">
-					<div>
-						<p className="mono ws-kicker">쓰기</p>
-						<h2 className="serif ws-title">
-							{kind == null ?
-								'무엇을 쓸까요?' :
-								kind === 'review' ?
-									'어떤 앨범을 평론할까요?' :
-									'어떤 앨범을 평가할까요?'}
-						</h2>
-					</div>
+					<h2 className="serif ws-title">
+						{kind == null ?
+							'무엇을 쓸까요?' :
+							kind === 'review' ?
+								'어떤 앨범을 평론할까요?' :
+								'어떤 앨범을 평가할까요?'}
+					</h2>
 					<button type="button" className="ws-close" onClick={onClose} aria-label="닫기">✕</button>
 				</header>
 

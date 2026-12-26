@@ -29,8 +29,11 @@ export interface CapabilityRow {
   standing: string
   /** True when it actually works right now — drives the muted/normal styling. */
   on: boolean
-  /** Audience-neutral description for the help page, independent of any session. */
-  what: string
+  /**
+   * Audience-neutral description for the help page, independent of any session.
+   * Absent when the label already says it.
+   */
+  what?: string
   /**
    * What unlocks it. For a live situation this is what THIS member should do next;
    * with no situation it is the capability's inherent gate.
@@ -42,20 +45,14 @@ export interface CapabilityRow {
   unlockedBy: 'connect' | 'reconsent' | 'premium' | null
 }
 
-export const SCOPE_GENERATION_COPY: Record<SpotifyScopeGeneration, string> = {
-  none: '권한 없음',
-  legacy: '재생 권한 없음',
-  playback: '재생 권한',
-  library: '재생·좋아요 권한',
-  follow: '재생·좋아요·팔로우 권한',
-}
-
 /**
  * The rows for a given situation — or the generic rows when `situation` is null
  * (the prerendered help page, which has no session to read).
  *
  * Two asymmetries this table exists to keep honest, both easy to get backwards:
- *   · 좋아요 and 기기 안내 work on FREE accounts. Only the transport is Premium.
+ *   · 좋아요 works on FREE accounts, and so does seeing the active device. The
+ *     transport is Premium, and so is moving playback to another device
+ *     (`transferPlayback` answers 403 → no-capability), so 기기 전환 says so.
  *   · the transport probe is separate from the library probe, so a transport
  *     degrade must never hide 좋아요.
  */
@@ -77,7 +74,7 @@ export function capabilityRows(situation: CapabilitySituation | null): Capabilit
       probe?.transport === 'available' ?
         '사용 가능' :
         probe?.transport === 'no-capability' ?
-          '제한됨(Premium/기기 상태)' :
+          'Premium과 기기 확인 필요' :
           'Premium이면 가능'
   const transportOn = !!situation && modernPlayback && probe?.transport === 'available'
 
@@ -111,25 +108,22 @@ export function capabilityRows(situation: CapabilitySituation | null): Capabilit
     {
       id: 'device-hint',
       label: '기기 전환',
-      // On the sessionless page this must not read as "재동의 필요 없음" while the
-      // 필요 chip below it says Spotify 연동 — the two together looked contradictory
-      // in the 7c render. State the requirement, then the free-account exemption.
-      standing: !situation ? 'Spotify 연결 · 무료 가능' : modernPlayback ? '사용 가능' : '—',
+      // Seeing the device needs only the connection; the switch itself is Premium.
+      standing: !situation ? 'Spotify 연결 · 전환은 Premium' : transportStanding,
       on: modernPlayback,
       what: '재생 중인 기기를 보고 다른 기기로 옮겨요.',
       unlockedBy: !situation ? 'connect' : modernPlayback ? null : connected ? 'reconsent' : 'connect',
     },
     {
       id: 'transport',
-      label: '재생/일시정지/seek',
+      label: '재생, 일시정지, 위치 이동',
       standing: transportStanding,
       on: transportOn,
-      what: '플레이어 바에서 직접 재생을 조작합니다.',
       unlockedBy: !situation ? 'premium' : transportOn ? null : !connected ? 'connect' : !modernPlayback ? 'reconsent' : 'premium',
     },
     {
       id: 'skip-play',
-      label: '다음·이전 / 지정 재생',
+      label: '곡 넘기기, 골라 듣기',
       standing: transportStanding,
       on: transportOn,
       what: '앨범이나 곡을 골라 바로 재생해요.',
@@ -166,15 +160,6 @@ export function capabilityRows(situation: CapabilitySituation | null): Capabilit
       unlockedBy: !situation ? 'reconsent' : library ? null : connected ? 'reconsent' : 'connect',
     },
   ]
-}
-
-/** One line naming the member's standing, shared by both integration surfaces. */
-export function standingLine(situation: CapabilitySituation): string {
-  const probeCopy = [
-    `재생 조작 ${situation.probe.transport === 'available' ? '가능' : situation.probe.transport === 'no-capability' ? '제한됨' : '확인 전'}`,
-    `좋아요 ${situation.probe.library === 'available' ? '가능' : situation.probe.library === 'scope-missing' ? '권한 없음' : '확인 전'}`,
-  ].join(' · ')
-  return `${situation.connected ? '연결됨' : '연결 안 됨'} · ${SCOPE_GENERATION_COPY[situation.generation]} · 최근 확인: ${probeCopy}`
 }
 
 /**

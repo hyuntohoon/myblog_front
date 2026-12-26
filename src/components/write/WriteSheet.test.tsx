@@ -154,10 +154,10 @@ describe('the write sheet', () => {
 		searchState.albums = [SPOTIFY_ONLY_HIT]
 		await mountAs(false)
 		fireEvent.click(await screen.findByRole('button', { name: /Renaissance/ }))
-		expect(await screen.findByText(/아직 카탈로그에 없는 앨범/)).toBeTruthy()
+		expect(await screen.findByText(/아직 buckit에 없는 앨범/)).toBeTruthy()
 		expect(ent.openAlbum).not.toHaveBeenCalled()
 		expect(assign).not.toHaveBeenCalled()
-		// Still open, so the reader can run the Spotify 싱크 the notice names.
+		// Still open, so the reader can run Spotify에서 찾기 and search again.
 		expect(screen.getByRole('dialog', { name: '쓰기' })).toBeTruthy()
 	})
 
