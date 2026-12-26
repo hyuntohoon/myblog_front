@@ -57,32 +57,32 @@ export const RELEASE_BASE_CSS = `
 .rcal-wrap a{color:inherit;text-decoration:none}
 .rcal-wrap button{font:inherit;color:inherit}
 .rcal-wrap a:focus-visible,.rcal-wrap button:focus-visible{outline:2px solid var(--color-accent);outline-offset:2px;border-radius:2px}
-.rcal-kicker{font-size:10.5px;letter-spacing:.14em;color:var(--color-accent);text-transform:uppercase}
+.rcal-kicker{font-size:var(--text-xs);letter-spacing:.14em;color:var(--color-accent);text-transform:uppercase}
 .rcal-h1{font-size:clamp(34px,5vw,48px);font-weight:500;line-height:1.05;margin:10px 0 14px;color:var(--color-text)}
-.rcal-lede{font-size:11px;color:var(--color-faded);letter-spacing:.03em;line-height:1.7}
+.rcal-lede{font-size:var(--text-xs);color:var(--color-faded);letter-spacing:.03em;line-height:1.7}
 .rcal-lede a{color:var(--color-subtle);border-bottom:1px dotted var(--color-border)}
 .rcal-lede a:hover{color:var(--color-text);border-bottom-color:var(--color-text)}
 .rcal-controls{display:flex;align-items:center;justify-content:space-between;gap:12px 18px;flex-wrap:wrap;margin:30px 0 8px}
-.rcal-range{display:flex;align-items:center;gap:18px;font-size:12px;letter-spacing:.05em}
+.rcal-range{display:flex;align-items:center;gap:18px;font-size:var(--text-xs);letter-spacing:.05em}
 .rcal-range button{background:none;border:1px solid var(--color-border);padding:4px 12px;border-radius:999px;cursor:pointer;transition:border-color .15s}
 .rcal-range button:hover{border-color:var(--color-text)}
 .rcal-cur{color:var(--color-subtle)}
 .rcal-toggle{display:flex;border:1px solid var(--color-border);border-radius:999px;overflow:hidden}
-.rcal-toggle button{background:none;border:0;font-size:11px;letter-spacing:.08em;padding:5px 14px;cursor:pointer;color:var(--color-faded);transition:color .15s}
+.rcal-toggle button{background:none;border:0;font-size:var(--text-xs);letter-spacing:.08em;padding:5px 14px;cursor:pointer;color:var(--color-faded);transition:color .15s}
 .rcal-toggle button[aria-pressed=true]{background:var(--color-text);color:var(--color-bg)}
 .rcal-toggle button:focus-visible{outline-offset:-2px}
-.rcal-note{margin-top:44px;font-size:11px;color:var(--color-faded);letter-spacing:.04em;line-height:1.8}
+.rcal-note{margin-top:44px;font-size:var(--text-xs);color:var(--color-faded);letter-spacing:.04em;line-height:1.8}
 .rcal-err{margin-top:44px;border:1px solid var(--color-border);padding:20px 22px}
-.rcal-err p{font-size:11px;color:var(--color-subtle);letter-spacing:.04em;margin:0 0 12px}
-.rcal-err button{background:none;border:1px solid var(--color-border);font-size:11px;letter-spacing:.08em;padding:5px 14px;border-radius:999px;cursor:pointer}
+.rcal-err p{font-size:var(--text-xs);color:var(--color-subtle);letter-spacing:.04em;margin:0 0 12px}
+.rcal-err button{background:none;border:1px solid var(--color-border);font-size:var(--text-xs);letter-spacing:.08em;padding:5px 14px;border-radius:999px;cursor:pointer}
 .rcal-err button:hover{border-color:var(--color-text)}
 .rcal-month{margin-top:44px;display:flex;align-items:baseline;gap:14px;border-bottom:1px solid var(--color-border);padding-bottom:8px}
 .rcal-month .m-num{font-size:26px;font-weight:500;color:var(--color-text)}
-.rcal-month .m-meta{font-size:10.5px;color:var(--color-faded);letter-spacing:.08em}
+.rcal-month .m-meta{font-size:var(--text-xs);color:var(--color-faded);letter-spacing:.08em}
 .rcal-day{display:grid;grid-template-columns:92px 1fr;gap:0 26px;padding:26px 0;border-bottom:1px solid var(--color-border-soft)}
 .rcal-day:last-of-type{border-bottom:0}
 .rcal-day .d-num{font-size:44px;font-weight:400;line-height:.9;letter-spacing:-.02em;color:var(--color-text)}
-.rcal-day .d-dow{font-size:10px;letter-spacing:.14em;color:var(--color-faded);margin-top:7px;text-transform:uppercase}
+.rcal-day .d-dow{font-size:var(--text-3xs);letter-spacing:.14em;color:var(--color-faded);margin-top:7px;text-transform:uppercase}
 .rcal-wrap .fri{color:var(--color-accent)}
 .rcal-day.past .d-num{font-style:normal;color:var(--color-faded)}
 .rcal-day.past .ev-title{color:var(--color-subtle)}
@@ -93,21 +93,21 @@ export const RELEASE_BASE_CSS = `
 .rcal-ev .ev-title.sm{font-size:15.5px}
 .rcal-ev button.ev-title{background:none;border:0;padding:0;cursor:pointer;text-align:left;transition:color .15s}
 .rcal-ev button.ev-title:hover{color:var(--color-accent)}
-.rcal-ev .ev-artist{font-size:11.5px;color:var(--color-subtle);letter-spacing:.02em}
+.rcal-ev .ev-artist{font-size:var(--text-xs);color:var(--color-subtle);letter-spacing:.02em}
 .rcal-ev a.ev-artist:hover{color:var(--color-text);text-decoration:underline}
 .rcal-ev .ev-meta{margin-left:auto;display:flex;gap:8px;align-items:baseline;white-space:nowrap}
-.rcal-wrap .tag{font-size:9.5px;letter-spacing:.1em;color:var(--color-faded);border:1px solid var(--color-border-soft);border-radius:999px;padding:2px 8px}
+.rcal-wrap .tag{font-size:var(--text-3xs);letter-spacing:.1em;color:var(--color-faded);border:1px solid var(--color-border-soft);border-radius:999px;padding:2px 8px}
 .rcal-wrap .tag.album{color:var(--color-text);border-color:var(--color-border)}
-.rcal-wrap .src{font-size:9.5px;letter-spacing:.06em;color:var(--color-faded)}
-.rcal-wrap .confirmed{color:var(--color-accent);font-size:9.5px;letter-spacing:.1em}
-.rcal-wrap .trust{font-size:9.5px;letter-spacing:.1em;border-radius:999px;padding:2px 8px;border:1px dashed var(--color-border)}
+.rcal-wrap .src{font-size:var(--text-3xs);letter-spacing:.06em;color:var(--color-faded)}
+.rcal-wrap .confirmed{color:var(--color-accent);font-size:var(--text-3xs);letter-spacing:.1em}
+.rcal-wrap .trust{font-size:var(--text-3xs);letter-spacing:.1em;border-radius:999px;padding:2px 8px;border:1px dashed var(--color-border)}
 .rcal-wrap .trust.soon{color:var(--color-accent);border-color:var(--color-accent)}
 .rcal-wrap .trust.shaky{color:var(--color-faded)}
 .rcal-today{display:flex;align-items:center;gap:12px;margin:6px 0;color:var(--color-accent)}
 .rcal-today::before,.rcal-today::after{content:'';flex:1;height:1px;background:var(--color-accent)}
-.rcal-today span{font-size:10px;letter-spacing:.18em}
+.rcal-today span{font-size:var(--text-3xs);letter-spacing:.18em}
 .rcal-grid{margin-top:34px}
-.rcal-grid .g-head{display:grid;grid-template-columns:repeat(7,1fr);font-size:10px;letter-spacing:.12em;color:var(--color-faded);text-align:center;padding-bottom:8px}
+.rcal-grid .g-head{display:grid;grid-template-columns:repeat(7,1fr);font-size:var(--text-3xs);letter-spacing:.12em;color:var(--color-faded);text-align:center;padding-bottom:8px}
 .rcal-grid .g-body{display:grid;grid-template-columns:repeat(7,1fr);border-top:1px solid var(--color-border);border-left:1px solid var(--color-border-soft)}
 .rcal-cell{position:relative;min-height:74px;padding:8px 9px;border-right:1px solid var(--color-border-soft);border-bottom:1px solid var(--color-border-soft);display:flex;flex-direction:column;align-items:flex-start;gap:6px;background:none;border-top:0;border-left:0;text-align:left}
 .rcal-cell .c-num{font-size:15px;font-weight:400;line-height:1;color:var(--color-text)}
@@ -121,23 +121,23 @@ button.rcal-cell[aria-pressed=true] .c-num{color:var(--color-accent)}
 button.rcal-cell:focus-visible{outline-offset:-2px}
 .rcal-cell .c-dots{display:flex;flex-wrap:wrap;gap:3px;align-items:center}
 .rcal-cell .c-dot{width:5px;height:5px;border-radius:50%;background:var(--color-accent)}
-.rcal-cell .c-more{font-size:9px;letter-spacing:.04em;color:var(--color-faded)}
+.rcal-cell .c-more{font-size:var(--text-3xs);letter-spacing:.04em;color:var(--color-faded)}
 .rcal-cell.is-today{box-shadow:inset 0 0 0 1px var(--color-accent)}
-.rcal-cell .c-today{font-size:8.5px;letter-spacing:.14em;color:var(--color-accent);position:absolute;top:9px;right:9px}
+.rcal-cell .c-today{font-size:var(--text-3xs);letter-spacing:.14em;color:var(--color-accent);position:absolute;top:9px;right:9px}
 .rcal-daypanel{margin-top:22px;border-top:1px solid var(--color-border);padding-top:14px}
-.rcal-daypanel .dp-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;font-size:11px;letter-spacing:.08em;color:var(--color-subtle);margin-bottom:14px}
-.rcal-daypanel .dp-close{background:none;border:0;padding:0;cursor:pointer;font-size:10.5px;letter-spacing:.08em;color:var(--color-faded)}
+.rcal-daypanel .dp-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;font-size:var(--text-xs);letter-spacing:.08em;color:var(--color-subtle);margin-bottom:14px}
+.rcal-daypanel .dp-close{background:none;border:0;padding:0;cursor:pointer;font-size:var(--text-xs);letter-spacing:.08em;color:var(--color-faded)}
 .rcal-daypanel .dp-close:hover{color:var(--color-text)}
 .rcal-daypanel .dp-cards{display:grid;gap:10px}
 .rcal-card{background:var(--color-paper);border:1px solid var(--color-border-soft);border-radius:6px;padding:14px 16px}
-.rcal-card .c-date{display:block;font-size:10px;letter-spacing:.1em;color:var(--color-subtle);margin-bottom:7px}
+.rcal-card .c-date{display:block;font-size:var(--text-3xs);letter-spacing:.1em;color:var(--color-subtle);margin-bottom:7px}
 .rcal-card .c-title{display:block;font-size:17px;font-weight:500;line-height:1.3;color:var(--color-text)}
 .rcal-card button.c-title{background:none;border:0;padding:0;cursor:pointer;text-align:left;width:100%;transition:color .15s}
 .rcal-card button.c-title:hover{color:var(--color-accent)}
-.rcal-card .c-artist{display:inline-block;margin-top:4px;font-size:11.5px;color:var(--color-subtle);letter-spacing:.02em}
+.rcal-card .c-artist{display:inline-block;margin-top:4px;font-size:var(--text-xs);color:var(--color-subtle);letter-spacing:.02em}
 .rcal-card a.c-artist:hover{color:var(--color-text);text-decoration:underline}
 .rcal-card .c-meta{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap;margin-top:9px}
-.rcal-foot{margin-top:60px;padding-top:14px;border-top:1px solid var(--color-border);font-size:10px;color:var(--color-faded);letter-spacing:.04em;line-height:1.9}
+.rcal-foot{margin-top:60px;padding-top:14px;border-top:1px solid var(--color-border);font-size:var(--text-3xs);color:var(--color-faded);letter-spacing:.04em;line-height:1.9}
 @media (max-width:640px){
   .rcal-day{grid-template-columns:1fr;gap:10px}
   .rcal-day .d-num{font-size:30px;display:inline}

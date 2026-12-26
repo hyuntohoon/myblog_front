@@ -51,7 +51,7 @@ function CanonCard({ item }: { item: ReviewCard }) {
 				<h3 className="serif canon-title" style={{ fontSize: 19, fontWeight: 500, letterSpacing: '-.012em', lineHeight: 1.18, margin: '2px 0 0' }}>{item.album}</h3>
 				<div style={{ display: 'flex', alignItems: 'center', gap: 10, marginTop: 9, flexWrap: 'wrap' }}>
 					<Stars rating={item.rating} size={16} />
-					<span className="meta" style={{ fontSize: 10 }}>{[item.year, item.genres[0]].filter(Boolean).join(' · ')}</span>
+					<span className="meta" style={{ fontSize: 'var(--text-3xs)' }}>{[item.year, item.genres[0]].filter(Boolean).join(' · ')}</span>
 				</div>
 				{item.excerpt && <p className="serif italic canon-verdict">{item.excerpt}</p>}
 			</a>
@@ -87,7 +87,7 @@ function AlbumOfTheYear() {
 			<div className="canon-aoty">
 				<div className="canon-aoty-stripe" aria-hidden="true" />
 				<div style={{ padding: 'clamp(26px,4vw,40px) clamp(22px,3vw,34px)', flex: 1 }}>
-					<span className="mono" style={{ fontSize: 10.5, letterSpacing: '.14em', textTransform: 'uppercase', color: 'var(--color-faded)', border: '1px solid var(--color-border)', padding: '4px 9px', borderRadius: 999 }}>준비 중</span>
+					<span className="mono" style={{ fontSize: 'var(--text-xs)', letterSpacing: '.14em', textTransform: 'uppercase', color: 'var(--color-faded)', border: '1px solid var(--color-border)', padding: '4px 9px', borderRadius: 999 }}>준비 중</span>
 					<h3 className="serif" style={{ fontSize: 'clamp(22px,3vw,30px)', fontWeight: 500, letterSpacing: '-.015em', margin: '16px 0 0' }}>
 						올해의 앨범
 						{' '}

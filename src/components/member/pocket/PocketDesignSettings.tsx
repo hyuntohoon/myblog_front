@@ -96,9 +96,9 @@ export function PocketDesignSettings({ onClose }: { onClose: () => void }) {
           <div>
             <div className="pb-axis-n">Pocket Buckit · 디자인</div>
             <div className="serif" style={{ fontSize: 22, fontWeight: 600, marginTop: 4 }}>트레이 디자인을 골라보세요</div>
-            <div className="sans" style={{ fontSize: 11.5, color: 'var(--color-subtle)', marginTop: 4 }}>모든 옵션이 즉시 트레이에 적용됩니다 · 선택은 이 기기에 저장돼요.</div>
+            <div className="sans" style={{ fontSize: 'var(--text-xs)', color: 'var(--color-subtle)', marginTop: 4 }}>모든 옵션이 즉시 트레이에 적용됩니다 · 선택은 이 기기에 저장돼요.</div>
           </div>
-          <button type="button" className="btn" style={{ padding: '7px 12px', fontSize: 11 }} onClick={onClose}>닫기 ✕</button>
+          <button type="button" className="btn" style={{ padding: '7px 12px', fontSize: 'var(--text-xs)' }} onClick={onClose}>닫기 ✕</button>
         </div>
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
@@ -121,7 +121,7 @@ export function PocketDesignSettings({ onClose }: { onClose: () => void }) {
           <button
 	type="button"
 	className="btn btn-solid"
-	style={{ padding: '9px 14px', fontSize: 11 }}
+	style={{ padding: '9px 14px', fontSize: 'var(--text-xs)' }}
 	onClick={() => {
             setOpen(true)
             onClose()
@@ -129,7 +129,7 @@ export function PocketDesignSettings({ onClose }: { onClose: () => void }) {
           >
             트레이에서 보기 ↓
           </button>
-          <button type="button" className="btn" style={{ padding: '9px 14px', fontSize: 11 }} onClick={resetDesign}>기본값으로 복원</button>
+          <button type="button" className="btn" style={{ padding: '9px 14px', fontSize: 'var(--text-xs)' }} onClick={resetDesign}>기본값으로 복원</button>
         </div>
       </div>
     </div>

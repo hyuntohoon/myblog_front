@@ -126,7 +126,7 @@ export default function OwnerRatingsRail({ initial }: { initial?: MemberRating[]
 				<SectionTitle
 					kicker="RATINGS · 평가"
 					title="최근 평가"
-					right={<a className="orr-all mono" style={{ fontSize: 11, letterSpacing: '.06em', whiteSpace: 'nowrap' }} href={OWNER_MEMBER_HREF}>전체 평가 →</a>}
+					right={<a className="orr-all mono" style={{ fontSize: 'var(--text-xs)', letterSpacing: '.06em', whiteSpace: 'nowrap' }} href={OWNER_MEMBER_HREF}>전체 평가 →</a>}
 				/>
 				<HomeStrip>
 					{items.map(it => <OwnerRatingAlbumCardAdapter key={it.id} it={it} />)}

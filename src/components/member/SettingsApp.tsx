@@ -45,7 +45,7 @@ function IntegrationGuide({ standing, features, next, helpHref }: { standing: st
 	return (
 		<div style={{ marginTop: 2, padding: '13px 14px', border: '1px solid var(--color-border-soft)', borderRadius: 'var(--radius-sm)', display: 'flex', flexDirection: 'column', gap: 10 }}>
 			<div className="kicker">이 연동으로 열리는 기능</div>
-			<div className="mono" style={{ fontSize: 10.5, letterSpacing: '0.03em', color: 'var(--color-faded)' }}>{standing}</div>
+			<div className="mono" style={{ fontSize: 'var(--text-xs)', letterSpacing: '0.03em', color: 'var(--color-faded)' }}>{standing}</div>
 			<div style={{ display: 'grid', gridTemplateColumns: 'minmax(128px, .8fr) minmax(0, 1.2fr)', gap: '7px 12px' }}>
 				{features.map(feature => (
 					<div key={feature.label} style={{ display: 'contents' }}>
@@ -55,7 +55,7 @@ function IntegrationGuide({ standing, features, next, helpHref }: { standing: st
 				))}
 			</div>
 			<div className="sans" style={{ borderTop: '1px solid var(--color-border-soft)', paddingTop: 9, fontSize: 12.5, lineHeight: 1.55, color: 'var(--color-subtle)' }}>{next}</div>
-			{helpHref && <a className="sans" href={helpHref} style={{ fontSize: 12, color: 'var(--color-accent)' }}>기능별 조건 자세히 보기 →</a>}
+			{helpHref && <a className="sans" href={helpHref} style={{ fontSize: 'var(--text-xs)', color: 'var(--color-accent)' }}>기능별 조건 자세히 보기 →</a>}
 		</div>
 	)
 }

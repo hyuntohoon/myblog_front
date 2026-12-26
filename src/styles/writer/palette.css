@@ -87,7 +87,7 @@
 }
 .wr-fpill:hover { border-color: var(--ink); color: var(--ink); }
 .wr-fpill.on { background: var(--ink); color: var(--bg); border-color: var(--ink); }
-.wr-palette-count { margin-left: auto; font-size: 10px; color: var(--ink-faint); }
+.wr-palette-count { margin-left: auto; font-size: var(--text-3xs); color: var(--ink-faint); }
 
 .wr-palette-body { flex: 1; min-height: 0; }
 .wr-scroll { overflow-y: auto; overscroll-behavior: contain; }
@@ -130,7 +130,7 @@
   gap: 8px;
   padding: 11px 16px 5px;
 }
-.wr-palette-seclabel .mono { font-family: var(--mono); font-size: 10px; color: var(--ink-faint); }
+.wr-palette-seclabel .mono { font-family: var(--mono); font-size: var(--text-3xs); color: var(--ink-faint); }
 
 /* result rows now use the shared .gs-row (search/atoms ResultRow) —
    FEAT-global-search ③. The old .wr-row* styles were removed with the re-skin.

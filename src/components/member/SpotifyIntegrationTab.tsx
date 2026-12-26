@@ -122,7 +122,7 @@ export function SpotifyIntegrationTab() {
                 {COPY[status].title}
               </div>
               {stamp && (
-                <div className="mono" style={{ fontSize: 11, letterSpacing: '0.04em', color: 'var(--color-faded)', marginTop: 3 }}>
+                <div className="mono" style={{ fontSize: 'var(--text-xs)', letterSpacing: '0.04em', color: 'var(--color-faded)', marginTop: 3 }}>
                   {`${COPY[status].stampLabel} · ${stamp}`}
                 </div>
               )}
@@ -131,14 +131,14 @@ export function SpotifyIntegrationTab() {
 
           <div style={{ borderTop: '1px solid var(--color-border-soft)', paddingTop: 16 }}>
             <div className="kicker" style={{ marginBottom: 8 }}>이 연동으로 열리는 기능</div>
-            <div className="mono" style={{ marginBottom: 11, fontSize: 10.5, letterSpacing: '0.03em', color: 'var(--color-faded)' }}>
+            <div className="mono" style={{ marginBottom: 11, fontSize: 'var(--text-xs)', letterSpacing: '0.03em', color: 'var(--color-faded)' }}>
               {standingLine({ connected, generation, probe: readSpotifyCapabilityStanding() })}
             </div>
             <Powers connected={connected} generation={generation} />
             {/* /help/player shipped with no inbound link at all (7c). This is the
                 surface that already answers "what does this unlock", so it is where
                 the fuller version belongs. */}
-            <a className="sans" href="/help/player/" style={{ display: 'inline-block', marginTop: 10, fontSize: 12, color: 'var(--color-accent)' }}>기능별 조건 자세히 보기 →</a>
+            <a className="sans" href="/help/player/" style={{ display: 'inline-block', marginTop: 10, fontSize: 'var(--text-xs)', color: 'var(--color-accent)' }}>기능별 조건 자세히 보기 →</a>
             <div className="sans" style={{ marginTop: 12, borderTop: '1px solid var(--color-border-soft)', paddingTop: 10, fontSize: 12.5, lineHeight: 1.55, color: 'var(--color-subtle)' }}>
               {generation === 'legacy' ? '재동의 한 번으로 기기 안내와 좋아요까지 열려요. 좋아요는 무료 계정도 쓸 수 있고 컨트롤만 Premium 전용이에요.' : generation === 'playback' ? '재동의하면 무료 계정에서도 가능한 좋아요가 열려요.' : generation === 'library' ? '재동의하면 팔로우한 아티스트의 가사 번역까지 열려요.' : connected ? '좋아요는 무료 계정도 사용할 수 있고, 재생 컨트롤만 Premium 전용이에요.' : '연동하면 라이브 바·가사·기기 안내와 좋아요가 열려요. 컨트롤은 Premium 전용이에요.'}
             </div>
@@ -173,7 +173,7 @@ export function SpotifyIntegrationTab() {
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
               {scopes.length === 0 && <span className="meta">저장된 권한 없음</span>}
               {scopes.map(s => (
-                <code key={s} className="mono chip" style={{ fontSize: 11, cursor: 'default' }}>{s}</code>
+                <code key={s} className="mono chip" style={{ fontSize: 'var(--text-xs)', cursor: 'default' }}>{s}</code>
               ))}
             </div>
           </div>

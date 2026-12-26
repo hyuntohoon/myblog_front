@@ -29,7 +29,7 @@ export function ActionSheet({ title, subtitle, actions, onClose }: { title: stri
         <div className="bps-head">
           <div style={{ minWidth: 0 }}>
             <div className="serif" style={{ fontSize: 17, fontWeight: 500, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{title}</div>
-            {subtitle && <div className="mono" style={{ fontSize: 10.5, color: 'var(--color-subtle)', letterSpacing: '0.04em', marginTop: 2, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{subtitle}</div>}
+            {subtitle && <div className="mono" style={{ fontSize: 'var(--text-xs)', color: 'var(--color-subtle)', letterSpacing: '0.04em', marginTop: 2, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{subtitle}</div>}
           </div>
           <button type="button" className="iconbtn" onClick={onClose} aria-label="닫기">✕</button>
         </div>

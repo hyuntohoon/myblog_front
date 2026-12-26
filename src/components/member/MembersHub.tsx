@@ -73,7 +73,7 @@ function Directory() {
 										<Initial name={placeholder ? m.handle : m.display_name} />}
 									<span style={{ minWidth: 0 }}>
 										{!placeholder && <span className="sans" style={{ display: 'block', fontSize: 14.5, fontWeight: 500, color: 'var(--color-text)' }}>{m.display_name}</span>}
-										<span className="mono" style={{ display: 'block', fontSize: 11, color: 'var(--color-faded)', marginTop: placeholder ? 0 : 2 }}>
+										<span className="mono" style={{ display: 'block', fontSize: 'var(--text-xs)', color: 'var(--color-faded)', marginTop: placeholder ? 0 : 2 }}>
 											@
 											{m.handle}
 											{' · '}

@@ -160,7 +160,7 @@
 
 .album-card__byline {
 	margin-top: 3px;
-	font-size: 11.5px;
+	font-size: var(--text-xs);
 	letter-spacing: 0.02em;
 	white-space: nowrap;
 	color: var(--color-subtle);
@@ -192,7 +192,7 @@
 .album-card__catalog-note {
 	display: block;
 	margin-top: 3px;
-	font-size: 9.5px;
+	font-size: var(--text-3xs);
 	letter-spacing: 0.03em;
 	color: var(--color-faded);
 }
@@ -246,7 +246,7 @@
 
 .album-card__action {
 	padding: 3px 9px;
-	font-size: 10.5px;
+	font-size: var(--text-xs);
 	letter-spacing: 0.06em;
 	border-radius: 3px;
 }

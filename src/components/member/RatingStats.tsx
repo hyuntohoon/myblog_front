@@ -46,7 +46,7 @@ function Distribution({ counts, peak }: { counts: number[], peak: number }) {
 						/>
 						{/* Only the whole stars get a label — ten numbers under 10 bars is
 						    unreadable at 390px, and the half steps are implied between. */}
-						<div className="mono" style={{ height: 10, fontSize: 9, textAlign: 'center', color: 'var(--color-faded)' }}>{isWhole ? bucket : ''}</div>
+						<div className="mono" style={{ height: 14, fontSize: 'var(--text-3xs)', lineHeight: '14px', textAlign: 'center', color: 'var(--color-faded)' }}>{isWhole ? bucket : ''}</div>
 					</div>
 				)
 			})}

@@ -35,7 +35,7 @@
 }
 .rsh-kicker {
 	font-family: var(--font-mono);
-	font-size: 10px;
+	font-size: var(--text-3xs);
 	letter-spacing: 0.14em;
 	text-transform: uppercase;
 	color: var(--color-subtle);
@@ -46,7 +46,7 @@
 	align-items: center;
 	gap: 5px;
 	font-family: var(--font-mono);
-	font-size: 10px;
+	font-size: var(--text-3xs);
 	letter-spacing: 0.08em;
 	text-transform: uppercase;
 	white-space: nowrap;
@@ -255,7 +255,7 @@
 }
 .rsh-empty-hint {
 	font-family: var(--font-mono);
-	font-size: 10px;
+	font-size: var(--text-3xs);
 	letter-spacing: 0.02em;
 	line-height: 1.6;
 	color: var(--color-faded);
@@ -274,7 +274,7 @@
 .rsh-field-l {
 	display: block;
 	font-family: var(--font-mono);
-	font-size: 10px;
+	font-size: var(--text-3xs);
 	letter-spacing: 0.1em;
 	text-transform: uppercase;
 	color: var(--color-subtle);
@@ -420,7 +420,7 @@
 	background: transparent;
 	cursor: pointer;
 	font-family: var(--font-mono);
-	font-size: 10px;
+	font-size: var(--text-3xs);
 	letter-spacing: 0.06em;
 	text-transform: uppercase;
 	color: var(--color-subtle);
@@ -501,7 +501,7 @@
 	right: 0;
 	z-index: 2;
 	font-family: var(--font-mono);
-	font-size: 8.5px;
+	font-size: var(--text-3xs);
 	letter-spacing: 0.05em;
 	padding: 2px 7px;
 	border: 1px solid var(--color-border);
@@ -549,7 +549,7 @@
 	padding: 22px 26px 14px;
 	border-bottom: 1px solid var(--color-border-soft);
 }
-.rsh-modal-kicker { font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.18em; text-transform: uppercase; color: var(--color-faded); margin: 0; }
+.rsh-modal-kicker { font-family: var(--font-mono); font-size: var(--text-3xs); letter-spacing: 0.18em; text-transform: uppercase; color: var(--color-faded); margin: 0; }
 .rsh-modal-title { font-family: var(--font-serif); font-size: var(--text-xl); font-weight: 500; line-height: 1.2; margin: 4px 0 0; }
 .rsh-modal-close {
 	flex: 0 0 auto;

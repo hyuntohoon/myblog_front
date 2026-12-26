@@ -146,7 +146,7 @@ export function Seg({ value, options, onChange }: { value: string, options: { v:
             border: 'none',
             borderLeft: i ? '1px solid var(--color-border)' : 'none',
             padding: '6px 11px',
-            fontSize: 11,
+            fontSize: 'var(--text-xs)',
             letterSpacing: '0.06em',
             textTransform: 'uppercase',
             cursor: 'pointer',

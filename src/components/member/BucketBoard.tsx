@@ -582,7 +582,7 @@ function BucketAlbumBadges({ album, rated, score, copySource, libRow, listened, 
         />
       )}
       {copySource && (
-        <span className="mono" style={{ position: 'absolute', left: 6, top: 6, fontSize: 9, letterSpacing: '0.06em', color: '#fff', background: 'rgba(11,61,31,0.82)', padding: '2px 5px', borderRadius: 3 }}>복사</span>
+        <span className="mono" style={{ position: 'absolute', left: 6, top: 6, fontSize: 'var(--text-3xs)', letterSpacing: '0.06em', color: '#fff', background: 'rgba(11,61,31,0.82)', padding: '2px 5px', borderRadius: 3 }}>복사</span>
       )}
       {libRow && <SlibBadges row={libRow} />}
       {/* ARCH-bucket-album-modal-unification Step 1 — the numeric score badge now
@@ -591,13 +591,13 @@ function BucketAlbumBadges({ album, rated, score, copySource, libRow, listened, 
           zero visible trace). 평론함/미평가 gate on `score == null` instead of
           `!rated`/`rated` respectively so exactly one top-right badge ever shows. */}
       {!copySource && !libRow && score == null && album.alreadyReviewed && (
-        <span className="mono" style={{ position: 'absolute', top: 0, left: 0, fontSize: 9, letterSpacing: '0.06em', color: '#fff', background: 'var(--color-accent)', padding: '3px 6px' }}>평론함</span>
+        <span className="mono" style={{ position: 'absolute', top: 0, left: 0, fontSize: 'var(--text-3xs)', letterSpacing: '0.06em', color: '#fff', background: 'var(--color-accent)', padding: '3px 6px' }}>평론함</span>
       )}
       {score != null && (
-        <span className="mono" style={{ position: 'absolute', top: 6, right: 6, fontSize: 11, fontWeight: 600, color: 'var(--color-bg)', background: 'var(--color-text)', padding: '2px 6px', borderRadius: 3 }}>{score.toFixed(1)}</span>
+        <span className="mono" style={{ position: 'absolute', top: 6, right: 6, fontSize: 'var(--text-xs)', fontWeight: 600, color: 'var(--color-bg)', background: 'var(--color-text)', padding: '2px 6px', borderRadius: 3 }}>{score.toFixed(1)}</span>
       )}
       {score == null && rated && (
-        <span className="mono" style={{ position: 'absolute', top: 6, right: 6, fontSize: 9, letterSpacing: '0.05em', color: 'var(--color-subtle)', background: 'var(--color-bg)', border: '1px solid var(--color-border-soft)', padding: '2px 5px', borderRadius: 3 }}>미평가</span>
+        <span className="mono" style={{ position: 'absolute', top: 6, right: 6, fontSize: 'var(--text-3xs)', letterSpacing: '0.05em', color: 'var(--color-subtle)', background: 'var(--color-bg)', border: '1px solid var(--color-border-soft)', padding: '2px 5px', borderRadius: 3 }}>미평가</span>
       )}
       {listened && (
         <span
@@ -902,7 +902,7 @@ function AlbumChipRenderer({ album, bucketId, bucketType, rated, score, onOpen, 
 	style={{ position: 'absolute', top: -4, right: -4, width: 10, height: 10, borderRadius: '50%', background: 'var(--color-accent)', boxShadow: '0 0 0 2px var(--color-bg)' }}
             />
           )}
-          <span className="mono" style={{ position: 'absolute', left: 6, top: 6, fontSize: 9, letterSpacing: '0.06em', color: 'var(--color-bg)', background: 'color-mix(in srgb, var(--color-text) 78%, transparent)', padding: '2px 5px', borderRadius: 3 }}>{ITEM_TYPE_LABEL[album.itemType] ?? album.itemType}</span>
+          <span className="mono" style={{ position: 'absolute', left: 6, top: 6, fontSize: 'var(--text-3xs)', letterSpacing: '0.06em', color: 'var(--color-bg)', background: 'color-mix(in srgb, var(--color-text) 78%, transparent)', padding: '2px 5px', borderRadius: 3 }}>{ITEM_TYPE_LABEL[album.itemType] ?? album.itemType}</span>
           {onTouchActions && (
             <button
 	type="button"
@@ -921,7 +921,7 @@ function AlbumChipRenderer({ album, bucketId, bucketType, rated, score, onOpen, 
         </div>
         <div style={{ marginTop: 7 }}>
           <div className="serif italic" style={{ fontSize: 13, fontWeight: 500, lineHeight: 1.2, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{album.title}</div>
-          <div className="mono" style={{ fontSize: 10, letterSpacing: '0.06em', textTransform: 'uppercase', color: 'var(--color-subtle)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', marginTop: 2 }}>{album.artist}</div>
+          <div className="mono" style={{ fontSize: 'var(--text-3xs)', letterSpacing: '0.06em', textTransform: 'uppercase', color: 'var(--color-subtle)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', marginTop: 2 }}>{album.artist}</div>
         </div>
             </div>
           )}
@@ -1222,7 +1222,7 @@ function BucketInlineContent(props: InlineContentProps & { dropSurface: ReturnTy
     <button
 	type="button"
 	onClick={() => ops.requestAdd(bucket.id, bucket.name, bucket.type)}
-	style={{ aspectRatio: '1 / 1', display: 'grid', placeItems: 'center', fontFamily: 'var(--font-mono)', fontSize: 11, letterSpacing: '0.06em', textTransform: 'uppercase', color: 'var(--color-faded)', background: 'none', border: '1px dashed var(--color-border)', borderRadius: 4, cursor: 'pointer' }}
+	style={{ aspectRatio: '1 / 1', display: 'grid', placeItems: 'center', fontFamily: 'var(--font-mono)', fontSize: 'var(--text-xs)', letterSpacing: '0.06em', textTransform: 'uppercase', color: 'var(--color-faded)', background: 'none', border: '1px dashed var(--color-border)', borderRadius: 4, cursor: 'pointer' }}
     >
       ＋ 추가
     </button>
@@ -1239,7 +1239,7 @@ function BucketInlineContent(props: InlineContentProps & { dropSurface: ReturnTy
       view.group === 'artist' ?
         artistGroups(filtered, view.sort, savedAt).map(g => ({ label: g.artist, albums: g.albums })) :
         []
-  const sectionLabelStyle: React.CSSProperties = { gridColumn: '1 / -1', fontSize: 10, letterSpacing: '0.08em', textTransform: 'uppercase', color: 'var(--color-subtle)', marginTop: 2 }
+  const sectionLabelStyle: React.CSSProperties = { gridColumn: '1 / -1', fontSize: 'var(--text-3xs)', letterSpacing: '0.08em', textTransform: 'uppercase', color: 'var(--color-subtle)', marginTop: 2 }
   const filteredEmpty = bucket.albums.length > 0 && filtered.length === 0
 
   return (
@@ -1331,7 +1331,7 @@ function BucketInlineContent(props: InlineContentProps & { dropSurface: ReturnTy
               </button>
             )}
         <span style={{ marginLeft: 2 }}><CrStatus b={bucket} /></span>
-        <span className="mono" style={{ marginLeft: 'auto', fontSize: 11.5, color: 'var(--color-faded)', whiteSpace: 'nowrap' }}>
+        <span className="mono" style={{ marginLeft: 'auto', fontSize: 'var(--text-xs)', color: 'var(--color-faded)', whiteSpace: 'nowrap' }}>
           {countAlbums(bucket)}
           장
         </span>
@@ -1555,10 +1555,10 @@ function BucketInlineContent(props: InlineContentProps & { dropSurface: ReturnTy
                 ...s.albums.map(renderChip),
               ])}
             {bucket.albums.length === 0 && bucket.children.length === 0 && (
-              <div className="mono" style={{ gridColumn: '1 / -1', fontSize: 11, color: 'var(--color-faded)', border: '1px dashed var(--color-border)', borderRadius: 4, padding: 18, textAlign: 'center', letterSpacing: '0.04em' }}>비어 있음</div>
+              <div className="mono" style={{ gridColumn: '1 / -1', fontSize: 'var(--text-xs)', color: 'var(--color-faded)', border: '1px dashed var(--color-border)', borderRadius: 4, padding: 18, textAlign: 'center', letterSpacing: '0.04em' }}>비어 있음</div>
             )}
             {filteredEmpty && (
-              <div className="mono" style={{ gridColumn: '1 / -1', fontSize: 11, color: 'var(--color-faded)', padding: '4px 0', letterSpacing: '0.04em' }}>이 필터에 해당하는 항목이 없습니다</div>
+              <div className="mono" style={{ gridColumn: '1 / -1', fontSize: 'var(--text-xs)', color: 'var(--color-faded)', padding: '4px 0', letterSpacing: '0.04em' }}>이 필터에 해당하는 항목이 없습니다</div>
             )}
             {addBtn}
           </>
@@ -1664,12 +1664,12 @@ function TrashDock({ trashCount, onTrashAlbum, onTrashBucket }: { trashCount: nu
           <div className="serif" style={{ fontSize: 21, fontWeight: 500, lineHeight: 1.2, color: hot ? 'var(--color-accent)' : 'var(--color-text)' }}>휴지통</div>
           {reject ?
             (
-                <div className="mono" style={{ marginTop: 7, fontSize: 10, letterSpacing: '0.02em', whiteSpace: 'nowrap', color: 'var(--color-faded)' }}>
+                <div className="mono" style={{ marginTop: 7, fontSize: 'var(--text-3xs)', letterSpacing: '0.02em', whiteSpace: 'nowrap', color: 'var(--color-faded)' }}>
                   {reject}
                 </div>
               ) :
             trashCount > 0 && (
-              <div className="mono" style={{ marginTop: 7, display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: 10, letterSpacing: '0.06em', whiteSpace: 'nowrap', color: hot ? 'var(--color-accent)' : 'var(--color-faded)' }}>
+              <div className="mono" style={{ marginTop: 7, display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: 'var(--text-3xs)', letterSpacing: '0.06em', whiteSpace: 'nowrap', color: hot ? 'var(--color-accent)' : 'var(--color-faded)' }}>
                 <span style={{ width: 5, height: 5, borderRadius: 5, background: 'currentColor' }} />
                 보관
                 {' '}
@@ -1888,7 +1888,7 @@ export function TrashDrawer({ trash, onRestore, onPurge, onEmpty, onClose }: { t
         <p className="serif italic" style={{ color: 'var(--color-subtle)', fontSize: 14, marginTop: 6, marginBottom: 22 }}>버킷에서 뺀 앨범이 보관됩니다. 원래 버킷으로 복원하거나 완전히 비울 수 있어요.</p>
 
         {trash.length === 0 && (
-          <div className="mono" style={{ fontSize: 11, color: 'var(--color-faded)', border: '1px dashed var(--color-border)', borderRadius: 6, padding: 28, textAlign: 'center' }}>휴지통이 비어 있습니다</div>
+          <div className="mono" style={{ fontSize: 'var(--text-xs)', color: 'var(--color-faded)', border: '1px dashed var(--color-border)', borderRadius: 6, padding: 28, textAlign: 'center' }}>휴지통이 비어 있습니다</div>
         )}
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
@@ -3293,14 +3293,14 @@ ids.push(a.albumId)
               </button>
             </div>
             {libState?.needs_reauth && (
-              <div className="mono" style={{ marginBottom: 9, padding: '6px 8px', borderRadius: 4, fontSize: 10.5, color: '#fff', background: 'var(--color-accent)' }}>Spotify 재인증 필요</div>
+              <div className="mono" style={{ marginBottom: 9, padding: '6px 8px', borderRadius: 4, fontSize: 'var(--text-xs)', color: '#fff', background: 'var(--color-accent)' }}>Spotify 재인증 필요</div>
             )}
             {libState != null && libState.writes_enabled === false && (
-              <div className="mono" style={{ marginBottom: 9, padding: '6px 8px', borderRadius: 4, fontSize: 10.5, color: 'oklch(0.42 0.10 70)', background: 'oklch(0.95 0.04 80)' }}>검토 모드: Spotify에 실제 반영 안 됨</div>
+              <div className="mono" style={{ marginBottom: 9, padding: '6px 8px', borderRadius: 4, fontSize: 'var(--text-xs)', color: 'oklch(0.42 0.10 70)', background: 'oklch(0.95 0.04 80)' }}>검토 모드: Spotify에 실제 반영 안 됨</div>
             )}
             {libBucket ?
               <BucketInlineList items={[libBucket]} parentId={null} depth={0} expandedIds={expandedBucketIds} toggleExpanded={toggleExpanded} shared={shared} /> :
-              <div className="mono" style={{ padding: '10px 8px 4px', fontSize: 10.5, lineHeight: 1.5, color: 'var(--color-faded)' }}>{syncing ? '라이브러리를 불러오는 중…' : '라이브러리를 아직 불러오지 못했습니다'}</div>}
+              <div className="mono" style={{ padding: '10px 8px 4px', fontSize: 'var(--text-xs)', lineHeight: 1.5, color: 'var(--color-faded)' }}>{syncing ? '라이브러리를 불러오는 중…' : '라이브러리를 아직 불러오지 못했습니다'}</div>}
           </section>
           )}
 

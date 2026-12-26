@@ -26,7 +26,7 @@ const CANDIDATE_CARD_CSS = `
 .review-candidate-card .album-card__cover{border-radius:3px}
 .review-candidate-card .album-card__title{font-size:17px;line-height:var(--leading-tight)}
 .review-candidate-card .album-card__badge{max-width:calc(100% - 8px);left:4px;bottom:4px;padding:2px 4px;border-radius:3px;background:color-mix(in srgb,var(--color-bg) 88%,transparent);backdrop-filter:blur(3px)}
-.review-candidate-card .album-card__badge .unrated{font-size:9px;color:var(--color-subtle)}
+.review-candidate-card .album-card__badge .unrated{font-size:var(--text-3xs);color:var(--color-subtle)}
 .review-candidate-card .album-card__secondary{display:flex;align-items:center;gap:10px;min-width:0}
 .review-candidate-card .review-candidate-comment{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--color-subtle)}
 .review-candidate-card .review-candidate-write{flex:0 0 auto;margin-left:auto;color:inherit;text-decoration:none}

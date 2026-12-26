@@ -27,7 +27,7 @@ const HISTORY_CSS = `
 .tsp-history-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px}
 .tsp-history-row{display:flex;align-items:center;gap:12px;padding:6px 8px;border-radius:4px}
 .tsp-history-row:hover{background:var(--color-paper)}
-.tsp-history-date{flex:0 0 auto;width:34px;font-size:11px;letter-spacing:.02em;color:var(--color-faded);text-align:right}
+.tsp-history-date{flex:0 0 auto;width:34px;font-size:var(--text-xs);letter-spacing:.02em;color:var(--color-faded);text-align:right}
 .tsp-history-open{flex:1;min-width:0;display:flex;align-items:center;gap:12px;color:inherit;text-align:left}
 .tsp-history-album-open{display:block;min-width:0;padding:0;background:none;border:0;color:inherit;font:inherit;text-align:left;cursor:pointer;transition:opacity .16s}
 .tsp-history-album-open:hover{opacity:.78}
@@ -35,7 +35,7 @@ const HISTORY_CSS = `
 .tsp-history-meta{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1}
 .tsp-history-meta>*{display:block;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tsp-history-meta>.serif{font-size:15px;line-height:1.25;color:var(--color-text)}
-.tsp-history-artist{font-size:11.5px;letter-spacing:.02em;color:var(--color-subtle)}
+.tsp-history-artist{font-size:var(--text-xs);letter-spacing:.02em;color:var(--color-subtle)}
 .tsp-history-meta>a{text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--color-faded)}
 @media (prefers-reduced-motion:reduce){.tsp-history-album-open{transition:none}}
 `

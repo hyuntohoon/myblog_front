@@ -260,9 +260,9 @@ export function AddToBucketMenu({ item, label = '버킷에 담기', autoOpen = f
                 «
                 {title}
                 »
-                {isTrack && <span style={{ fontSize: 11, fontWeight: 500, color: 'var(--color-subtle)', fontFamily: 'var(--font-mono, monospace)' }}>{asQueue ? ' 재생 큐' : ' 트랙'}</span>}
-                {reviewTargetId && <span style={{ fontSize: 11, fontWeight: 500, color: 'var(--color-subtle)', fontFamily: 'var(--font-mono, monospace)' }}> 평론</span>}
-                {isSnapshot && <span style={{ fontSize: 11, fontWeight: 500, color: 'var(--color-subtle)', fontFamily: 'var(--font-mono, monospace)' }}> 스냅샷</span>}
+                {isTrack && <span style={{ fontSize: 'var(--text-xs)', fontWeight: 500, color: 'var(--color-subtle)', fontFamily: 'var(--font-mono, monospace)' }}>{asQueue ? ' 재생 큐' : ' 트랙'}</span>}
+                {reviewTargetId && <span style={{ fontSize: 'var(--text-xs)', fontWeight: 500, color: 'var(--color-subtle)', fontFamily: 'var(--font-mono, monospace)' }}> 평론</span>}
+                {isSnapshot && <span style={{ fontSize: 'var(--text-xs)', fontWeight: 500, color: 'var(--color-subtle)', fontFamily: 'var(--font-mono, monospace)' }}> 스냅샷</span>}
                 {' '}
                 담기
               </span>
@@ -279,7 +279,7 @@ export function AddToBucketMenu({ item, label = '버킷에 담기', autoOpen = f
 	type="button"
 	aria-pressed={asQueue === q}
 	onClick={() => setAsQueue(q)}
-	style={{ padding: '5px 11px', fontSize: 11.5, borderRadius: 999, cursor: 'pointer', border: '1px solid var(--color-border)', background: asQueue === q ? 'var(--color-text)' : 'var(--color-bg)', color: asQueue === q ? 'var(--color-bg)' : 'var(--color-subtle)' }}
+	style={{ padding: '5px 11px', fontSize: 'var(--text-xs)', borderRadius: 999, cursor: 'pointer', border: '1px solid var(--color-border)', background: asQueue === q ? 'var(--color-text)' : 'var(--color-bg)', color: asQueue === q ? 'var(--color-bg)' : 'var(--color-subtle)' }}
                   >
                     {lbl}
                   </button>

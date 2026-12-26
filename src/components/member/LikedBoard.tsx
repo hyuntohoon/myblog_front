@@ -156,7 +156,7 @@ function RowMenu({ row, onOpen, onPromote }: {
 		width: '100%',
 		textAlign: 'left',
 		padding: '8px 10px',
-		fontSize: 11,
+		fontSize: 'var(--text-xs)',
 		letterSpacing: '0.03em',
 		textTransform: 'uppercase',
 		border: 'none',
@@ -241,7 +241,7 @@ function SortHead({ col, label, sort, sortDir, onSort, className }: {
 			onClick={() => onSort(col)}
 			className={`mono${className ? ` ${className}` : ''}`}
 			title="클릭하여 정렬"
-			style={{ display: 'inline-flex', alignItems: 'center', gap: 5, width: '100%', padding: 0, background: 'none', border: 'none', cursor: 'pointer', justifyContent: 'flex-start', color: active ? 'var(--color-text)' : 'var(--color-faded)', fontSize: 10.5, letterSpacing: '0.08em', textTransform: 'uppercase' }}
+			style={{ display: 'inline-flex', alignItems: 'center', gap: 5, width: '100%', padding: 0, background: 'none', border: 'none', cursor: 'pointer', justifyContent: 'flex-start', color: active ? 'var(--color-text)' : 'var(--color-faded)', fontSize: 'var(--text-xs)', letterSpacing: '0.08em', textTransform: 'uppercase' }}
 		>
 			{label}
 			<span style={{ fontSize: 7, opacity: active ? 1 : 0 }}>{active && sortDir === 'asc' ? '▲' : '▼'}</span>
@@ -252,7 +252,7 @@ function SortHead({ col, label, sort, sortDir, onSort, className }: {
 function TableHead({ cols, withLyrics, sort, sortDir, onSort }: { cols: string, withLyrics: boolean, sort: SortKey, sortDir: SortDir, onSort: (c: SortKey) => void }) {
 	return (
 		<div style={{ display: 'grid', gridTemplateColumns: cols, gap: 14, alignItems: 'center', padding: '9px 12px', borderBottom: '1px solid var(--color-border)', position: 'sticky', top: 0, background: 'var(--color-bg)', zIndex: 5 }}>
-			<span className="mono" style={{ color: 'var(--color-faded)', fontSize: 10.5, textAlign: 'center' }}>#</span>
+			<span className="mono" style={{ color: 'var(--color-faded)', fontSize: 'var(--text-xs)', textAlign: 'center' }}>#</span>
 			<SortHead col="title" label="제목" sort={sort} sortDir={sortDir} onSort={onSort} />
 			<SortHead col="album" label="앨범" sort={sort} sortDir={sortDir} onSort={onSort} className="lk-col-album" />
 			<SortHead col="recent" label="추가한 날짜" sort={sort} sortDir={sortDir} onSort={onSort} className="lk-col-date" />
@@ -293,8 +293,8 @@ function Row({ row, n, cols, onOpen, onPromote, onLyrics }: {
 			cells={(
 				<>
 					<span className="sans lk-col-album" style={{ fontSize: 12.5, color: 'var(--color-subtle)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{row.albumName}</span>
-					<span className="mono lk-col-date" style={{ fontSize: 11, color: 'var(--color-faded)' }}>{row.likedAt}</span>
-					<span className="mono lk-col-length" style={{ fontSize: 11, color: 'var(--color-faded)', fontVariantNumeric: 'tabular-nums' }}>{row.durationLabel}</span>
+					<span className="mono lk-col-date" style={{ fontSize: 'var(--text-xs)', color: 'var(--color-faded)' }}>{row.likedAt}</span>
+					<span className="mono lk-col-length" style={{ fontSize: 'var(--text-xs)', color: 'var(--color-faded)', fontVariantNumeric: 'tabular-nums' }}>{row.durationLabel}</span>
 				</>
 			)}
 			actions={{
@@ -322,17 +322,17 @@ function Card({ row, onOpen, onPromote }: {
 			</button>
 			<div style={{ minWidth: 0 }}>
 				<div className="serif" style={{ fontSize: 15, fontWeight: 500, lineHeight: 1.15, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{row.track}</div>
-				<div className="sans" style={{ fontSize: 11.5, color: 'var(--color-subtle)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', marginTop: 2 }}>
+				<div className="sans" style={{ fontSize: 'var(--text-xs)', color: 'var(--color-subtle)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', marginTop: 2 }}>
 					{row.artistId ?
 						<a href={artistHref(row.artistId)} style={{ color: 'inherit', textDecoration: 'underline', textUnderlineOffset: 3, textDecorationColor: 'var(--color-faded)' }}>{row.artist}</a> :
 						row.artist}
 				</div>
 			</div>
 			<div style={{ display: 'flex', alignItems: 'center', gap: 6, borderTop: '1px solid var(--color-border-soft)', paddingTop: 9 }}>
-				<span className="chip" style={{ cursor: 'default', padding: '3px 7px', fontSize: 9.5 }}>
+				<span className="chip" style={{ cursor: 'default', padding: '3px 7px', fontSize: 'var(--text-3xs)' }}>
 					{row.genre === '—' ? row.genre : <GenreLink label={row.genre} />}
 				</span>
-				<span className="mono" style={{ fontSize: 10, color: 'var(--color-faded)' }}>{row.likedAt.slice(5)}</span>
+				<span className="mono" style={{ fontSize: 'var(--text-3xs)', color: 'var(--color-faded)' }}>{row.likedAt.slice(5)}</span>
 				<span style={{ marginLeft: 'auto' }}><RowMenu row={row} onOpen={onOpen} onPromote={onPromote} /></span>
 			</div>
 		</div>
@@ -571,7 +571,7 @@ export function LikedBoard({ onOpen, onOpenLyrics }: { onOpen?: (t: DetailTarget
 				{facet.counts.map(g => (
 					<Pill key={g.name} on={facet.set.has(g.name)} onClick={() => toggleSet(facet.setter, g.name)}>
 						{g.name}
-						<span style={{ opacity: 0.75, fontSize: 11.5, marginLeft: 2 }}>{g.count}</span>
+						<span style={{ opacity: 0.75, fontSize: 'var(--text-xs)', marginLeft: 2 }}>{g.count}</span>
 					</Pill>
 				))}
 			</div>

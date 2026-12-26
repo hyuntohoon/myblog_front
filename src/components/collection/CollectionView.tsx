@@ -89,7 +89,7 @@ export default function CollectionView() {
 	// place naming a member and then dead-ending on them. The form matches
 	// what the rest of the app links to; the canonical-member-URL question
 	// stays the owner's, and answering it moves every caller at once.
-	<span className="mono" style={{ fontSize: 12, color: 'var(--color-faded)' }}>
+	<span className="mono" style={{ fontSize: 'var(--text-xs)', color: 'var(--color-faded)' }}>
 		{c.owner?.handle ?
 			(
 				<>

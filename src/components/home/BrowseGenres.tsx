@@ -177,9 +177,9 @@ function Row({ g, i, max, total }: { g: GenreRow, i: number, max: number, total:
 			<span className="bg-stat" style={{ display: 'flex', alignItems: 'baseline', gap: 9, justifySelf: 'end', whiteSpace: 'nowrap' }}>
 				<span className="serif" style={{ fontWeight: 500, color: 'var(--color-text)', fontSize: 'clamp(18px, 2vw, 22px)', lineHeight: 1, letterSpacing: '-.01em' }}>
 					{g.count.toLocaleString('en-US')}
-					<i style={{ fontStyle: 'normal', fontSize: '.56em', color: 'var(--color-faded)', marginLeft: 2 }}>장</i>
+					<i style={{ fontStyle: 'normal', fontSize: 'var(--text-3xs)', color: 'var(--color-faded)', marginLeft: 2 }}>장</i>
 				</span>
-				<span className="mono" style={{ fontSize: 11.5, color: 'var(--color-faded)', width: 38, textAlign: 'right' }}>{shareLabel(pct)}</span>
+				<span className="mono" style={{ fontSize: 'var(--text-xs)', color: 'var(--color-faded)', width: 38, textAlign: 'right' }}>{shareLabel(pct)}</span>
 			</span>
 			<Chevron />
 		</a>
