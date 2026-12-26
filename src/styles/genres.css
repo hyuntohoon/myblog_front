@@ -41,7 +41,7 @@
 	max-width: 70ch;
 }
 
-/* ── embed host + control bar + bounded stage ────────────────────────────── */
+/* ── embed host + control bar + stage ────────────────────────────── */
 .gm-app-embed {
 	display: flex;
 	flex-direction: column;
@@ -93,7 +93,9 @@
 .gm-switch button:hover { color: var(--color-text); }
 .gm-switch button.on { background: var(--color-text); color: var(--color-bg); }
 
-.gm-stage-host {
+/* The outliner (A) flows with the page; the other two layouts scroll or pan
+   inside a bounded frame. */
+.gm-app-embed:not([data-layout="A"]) .gm-stage-host {
 	position: relative;
 	height: clamp(540px, 76vh, 900px);
 	display: flex;
@@ -107,7 +109,7 @@
    overlay scrollbars are invisible at rest, so a clipped list reads as
    truncated (audit M5). The gradient blends into the panel bg, so it's
    invisible until scrollable content sits under it. */
-.gm-stage-host::after {
+.gm-app-embed:not([data-layout="A"]) .gm-stage-host::after {
 	content: '';
 	position: absolute;
 	left: 1px;
@@ -168,11 +170,10 @@
 /* ============================================================
    LAYOUT A — indented outliner
    ============================================================ */
-.gm-a-wrap { flex: 1; overflow-y: auto; overflow-x: hidden; min-height: 0; scrollbar-width: thin; }
 .gm-a-col {
 	max-width: 760px;
 	margin: 0 auto;
-	padding: 26px clamp(16px, 4vw, 28px) 80px;
+	padding: 12px 28px 0;
 	position: relative;
 }
 .gm-a-toolrow {
@@ -702,9 +703,10 @@
 .gm-resizer:hover .gm-resizer-grip,
 .gm-resizer:active .gm-resizer-grip { width: 3px; background: var(--color-accent); }
 
-/* Tree A reading-width handle pinned to the column's right edge */
-.gm-a-resizer { position: absolute; top: 56px; right: -1px; bottom: 40px; width: 12px; align-self: auto; }
-.gm-a-resizer .gm-resizer-grip { width: 2px; background: var(--color-border-soft); }
+/* Tree A reading-width handle pinned to the column's right edge; its line shows
+   on hover only — at rest it would run the length of the page. */
+.gm-a-resizer { position: absolute; top: 56px; right: -1px; bottom: 0; width: 12px; align-self: auto; }
+.gm-a-resizer .gm-resizer-grip { background: transparent; }
 .gm-a-resizer:hover .gm-resizer-grip { width: 3px; background: var(--color-accent); }
 
 /* ── responsive ──────────────────────────────────────────── */
@@ -719,9 +721,12 @@
 	/* Mobile forces layout A (GenreMap.tsx effLayout) — the B/C switcher and
 	   its hint are pointless chrome here, so the whole control bar goes. */
 	.gm-controlbar { display: none; }
-	/* long English labels mustn't clip on a narrow phone column → allow wrap.
+	.gm-a-col { padding-inline: 0; }
+	/* long English labels mustn't clip on a narrow phone column → allow wrap,
+	   between words only: the badges move to their own line first.
 	   (B/C rules dropped: below 768px GenreMap forces layout A.) */
-	.gm-a-label { font-size: 21px; white-space: normal; overflow-wrap: anywhere; }
+	.gm-a-labelwrap { flex-wrap: wrap; row-gap: 4px; }
+	.gm-a-label { font-size: 21px; white-space: normal; overflow-wrap: break-word; }
 	.gm-a-meter { display: none; }
 	.gm-a-stats { width: auto; gap: 8px; }
 	.gm-a-resizer { display: none; }

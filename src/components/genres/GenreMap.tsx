@@ -74,31 +74,6 @@ export default function GenreMap() {
 	const [peekId, setPeekId] = useState<string | null>(null)
 	const [peekStack, setPeekStack] = useState<string[]>([])
 
-	useEffect(() => {
-		let alive = true
-		fetchGenreMap()
-			.then(({ genres, edges }) => {
-				if (!alive)
-					return
-				setDoc(buildDoc(genres, edges))
-				setStatus('ready')
-			})
-			.catch(() => {
-				if (alive)
-					setStatus('error')
-			})
-		return () => {
-			alive = false
-		}
-	}, [])
-
-	const setLayout = useCallback((l: LayoutId) => {
-		setLayoutRaw(l)
-		try {
-			localStorage.setItem('lfq-genremap-layout', l)
-		}
-		catch {}
-	}, [])
 	const onSelect = useCallback((id: string | null) => {
 		setSelId(id)
 		if (id) {
@@ -110,17 +85,39 @@ export default function GenreMap() {
 	}, [])
 
 	useEffect(() => {
-		if (!doc)
-			return
-		const slug = new URLSearchParams(location.search).get('g')
-		if (!slug)
-			return
-		const match = Object.values(doc.nodes).find(node => node.slug === slug)
-		if (match) {
-			onSelect(match.id)
-			setLinkedId(match.id)
+		let alive = true
+		fetchGenreMap()
+			.then(({ genres, edges }) => {
+				if (!alive)
+					return
+				const loaded = buildDoc(genres, edges)
+				setDoc(loaded)
+				setStatus('ready')
+				// Select a ?g= genre in the same render as the map: the outliner then
+				// mounts with its parents open, so the row exists when we scroll to it.
+				const slug = new URLSearchParams(location.search).get('g')
+				const linked = slug && Object.values(loaded.nodes).find(node => node.slug === slug)
+				if (linked) {
+					onSelect(linked.id)
+					setLinkedId(linked.id)
+				}
+			})
+			.catch(() => {
+				if (alive)
+					setStatus('error')
+			})
+		return () => {
+			alive = false
 		}
-	}, [doc, onSelect])
+	}, [onSelect])
+
+	const setLayout = useCallback((l: LayoutId) => {
+		setLayoutRaw(l)
+		try {
+			localStorage.setItem('lfq-genremap-layout', l)
+		}
+		catch {}
+	}, [])
 
 	// A ?g= link opens a row that can sit below the fold — bring it up. Only the
 	// outliner is a long page; the other two layouts scroll inside their own frame.
