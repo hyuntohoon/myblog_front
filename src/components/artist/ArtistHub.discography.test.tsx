@@ -200,23 +200,32 @@ describe('artist hub audit #7', () => {
 		renderHub()
 		await screen.findByRole('button', { name: 'Break 앨범 보기' })
 		const counts = document.querySelector('.art-id-counts') as HTMLElement
-		expect(counts.textContent).toBe('1 앨범·1 싱글·EP·20 트랙')
+		expect(counts.textContent).toBe('앨범 1·싱글·EP 1·트랙 20')
 	})
 
 	it('keeps the hero album count when the album list is empty', async () => {
 		api.fetchArtistAlbums.mockResolvedValue([])
 		renderHub()
 		await screen.findByText('등록된 앨범이 없습니다.')
-		expect(document.querySelector('.art-id-counts')?.textContent).toBe('2 앨범·20 트랙')
+		expect(document.querySelector('.art-id-counts')?.textContent).toBe('앨범 2·트랙 20')
 	})
 
 	it('puts no leading dot before the followers when there is no Spotify link', async () => {
 		api.fetchArtistHero.mockResolvedValue({ ...HERO, hero: { ...HERO.ok && HERO.hero, followers: 1500, popularity: 40 } } as ArtistHeroResult)
 		renderHub()
-		await screen.findByText('팔로워 1.5K')
+		await screen.findByText('팔로워 1,500명')
 		const foot = document.querySelector('.art-id-foot') as HTMLElement
-		expect(foot.firstElementChild?.textContent).toBe('팔로워 1.5K')
-		expect(foot.textContent).toBe('팔로워 1.5K·인기도 40')
+		expect(foot.firstElementChild?.textContent).toBe('팔로워 1,500명')
+		// the popularity score the API still sends is not shown
+		expect(foot.textContent).toBe('팔로워 1,500명')
+	})
+
+	it('counts followers in 만 and titles the discography in plain Korean', async () => {
+		api.fetchArtistHero.mockResolvedValue({ ...HERO, hero: { ...HERO.ok && HERO.hero, followers: 399_610 } } as ArtistHeroResult)
+		renderHub()
+		await screen.findByText('팔로워 39만 9,610명')
+		expect(screen.getByRole('heading', { name: '발매한 음반' }).parentElement?.textContent).toBe('발매한 음반')
+		expect(screen.getByRole('group', { name: '발매한 음반 정렬' })).toBeInTheDocument()
 	})
 
 	it('renders no footnote at all when it has nothing to show', async () => {

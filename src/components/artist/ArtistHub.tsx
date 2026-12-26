@@ -1,9 +1,9 @@
 // FEAT-artist-page — public artist hub island for /artist/[id].
 // "한 아티스트를 보는 비평적 렌즈": identity masthead → 평론한 앨범 (the site's
-// reviews, build-time overlay) → 디스코그래피 + 주요 트랙 (live music API).
+// reviews, build-time overlay) → 발매한 음반 + 주요 트랙 (live music API).
 //
 // Honesty rules (load-bearing): albums are the only rated unit — NO artist score,
-// NO similar artists, NO aggregation. followers/popularity are a tiny footnote,
+// NO similar artists, NO aggregation. The follower count is a tiny footnote,
 // never a hero metric. Numeric rating is never shown (stars only, owner decision).
 import type { AlbumCardData } from '@components/shared/AlbumCard'
 import type { ReactNode } from 'react'
@@ -13,6 +13,7 @@ import type { AlbumListItem, ArtistHero, TopTrackItem } from '../../scripts/writ
 import { fetchArtistAlbums, fetchArtistHero, fetchArtistTopTracks } from '../../scripts/write/artistApi'
 import { openAlbum, openTrackAlbum, reviewHref } from '@lib/entityLinks'
 import { genreMapHref } from '@lib/genres'
+import { koreanCount } from '@lib/koreanCount'
 import { unresolvedAlbumCardData } from '@components/shared/AlbumCard'
 import { CatalogAlbumCardAdapter } from '@components/shared/CatalogAlbumCardAdapter'
 import { CoverImage } from '@components/shared/CoverImage'
@@ -37,16 +38,6 @@ const CATALOG_SORTS: { value: CatalogSort, label: string }[] = [
 	{ value: 'latest', label: '최신순' },
 	{ value: 'title', label: '제목순' },
 ]
-
-function fmtFollowers(n: number | null | undefined): string | null {
-	if (n == null)
-		return null
-	if (n >= 1_000_000)
-		return `${(n / 1_000_000).toFixed(1)}M`
-	if (n >= 1_000)
-		return `${(n / 1_000).toFixed(1)}K`
-	return String(n)
-}
 
 // Front UI/UX audit #7 — Spotify's album_type has no EP: an EP is a
 // `single`. Everything that is not a single (album, compilation, or a row
@@ -221,9 +212,9 @@ export default function ArtistHub({ artistId, name, reviews, reviewedAlbumIds }:
 	const countParts = hero ?
 		[
 			...(albums.length > 0 ?
-				typeCounts.map(c => `${c.count} ${c.label}`) :
-				[`${hero.album_count} 앨범`]),
-			`${hero.track_count} 트랙`,
+				typeCounts.map(c => `${c.label} ${c.count}`) :
+				[`앨범 ${hero.album_count}`]),
+			`트랙 ${hero.track_count}`,
 		] :
 		[]
 	// Audit #7 — the footnote separators are placed between the items that
@@ -237,11 +228,9 @@ export default function ArtistHub({ artistId, name, reviews, reviewedAlbumIds }:
 		) })
 	}
 	if (hero?.followers != null)
-		footParts.push({ key: 'followers', node: <span>{`팔로워 ${fmtFollowers(hero.followers)}`}</span> })
-	if (hero?.popularity != null)
-		footParts.push({ key: 'popularity', node: <span>{`인기도 ${hero.popularity}`}</span> })
+		footParts.push({ key: 'followers', node: <span>{`팔로워 ${koreanCount(hero.followers)}명`}</span> })
 	const sortControls = (
-		<div className="art-sort mono" role="group" aria-label="디스코그래피 정렬">
+		<div className="art-sort mono" role="group" aria-label="발매한 음반 정렬">
 			{CATALOG_SORTS.map(option => (
 				<button
 					key={option.value}
@@ -322,12 +311,11 @@ export default function ArtistHub({ artistId, name, reviews, reviewedAlbumIds }:
 				</section>
 			)}
 
-			{/* ── 3. 디스코그래피 + 주요 트랙 ─────────────────────────── */}
+			{/* ── 3. 발매한 음반 + 주요 트랙 ─────────────────────────── */}
 			<div className="art-lower-grid art-block">
 				<div className="art-disco-block">
 					<SectionTitle
-						kicker={hasReviews ? 'Catalog · not yet reviewed' : 'Catalog'}
-						title="디스코그래피"
+						title="발매한 음반"
 						right={sortControls}
 					/>
 					{status === 'loading' ?
