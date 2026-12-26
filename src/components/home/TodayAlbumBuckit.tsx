@@ -71,7 +71,7 @@ export function TodayAlbumCardAdapter({ it }: { it: OtdItem }) {
           open: () => openAlbum({ albumId: it.album_id, title: it.title, artist: primary?.name, cover: it.cover_url, year }),
           ...(primary?.id ? { artistOpen: () => window.location.assign(artistHref(primary.id)) } : {}),
         }}
-	badge={<span className="mono" style={{ fontSize: 10.5, letterSpacing: '.02em' }}>{`${it.years_ago}년 전`}</span>}
+	badge={<span className="mono" style={{ fontSize: 'var(--text-xs)', letterSpacing: '.02em' }}>{`${it.years_ago}년 전`}</span>}
       />
     </div>
   )
@@ -96,7 +96,7 @@ function Skeleton() {
         <div key={i} className="otd-card">
           <span style={{ display: 'block', width: '100%', aspectRatio: '1 / 1', borderRadius: 4, background: 'var(--color-border-soft)' }} />
           <span className="otd-skel-title serif italic" style={{ fontSize: 15.5, fontWeight: 500 }}>{bar('78%', '0.72em')}</span>
-          <span className="otd-skel-artist mono" style={{ fontSize: 11.5, letterSpacing: '.02em' }}>{bar('52%', '0.78em')}</span>
+          <span className="otd-skel-artist mono" style={{ fontSize: 'var(--text-xs)', letterSpacing: '.02em' }}>{bar('52%', '0.78em')}</span>
         </div>
       ))}
     </div>

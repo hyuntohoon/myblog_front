@@ -99,7 +99,7 @@ export function LastfmNowPlaying() {
         <p className="sans" style={{ margin: 0, fontSize: 13, color: 'var(--color-subtle)' }}>
           Last.fm이 연동되어 있지 않아요. 사용자 이름을 연결하면 지금 듣는 곡이 여기에 표시돼요.
         </p>
-        <a href="/settings" className="mono" style={{ fontSize: 11, letterSpacing: '.06em', color: 'var(--color-accent)', textDecoration: 'none' }}>설정에서 연결 →</a>
+        <a href="/settings" className="mono" style={{ fontSize: 'var(--text-xs)', letterSpacing: '.06em', color: 'var(--color-accent)', textDecoration: 'none' }}>설정에서 연결 →</a>
       </div>
     )
   }
@@ -132,7 +132,7 @@ export function LastfmNowPlaying() {
       </div>
 
       <div style={{ marginLeft: 'auto', display: 'inline-flex', alignItems: 'center', gap: 8, whiteSpace: 'nowrap', flex: '0 0 auto' }}>
-        <span className="mono" style={{ fontSize: 10.5, color: isError ? 'var(--color-accent)' : 'var(--color-faded)', letterSpacing: '.04em' }}>
+        <span className="mono" style={{ fontSize: 'var(--text-xs)', color: isError ? 'var(--color-accent)' : 'var(--color-faded)', letterSpacing: '.04em' }}>
           {isError ? '설정에서 확인' : (freshness ? `@${st.lastfm.username} · ${freshness}` : `@${st.lastfm.username}`)}
         </span>
         <button

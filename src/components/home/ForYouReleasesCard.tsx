@@ -161,9 +161,9 @@ export function ForYouReleaseAlbumCardAdapter({ it }: { it: ReleaseFeedItem }) {
 				}}
 				secondaryLine={(
 					<>
-						<span className="mono" style={{ fontSize: 10.5, letterSpacing: '.03em' }}>{dateLabel(it)}</span>
+						<span className="mono" style={{ fontSize: 'var(--text-xs)', letterSpacing: '.03em' }}>{dateLabel(it)}</span>
 						{absorbNote && (
-							<span className="mono" role="status" style={{ display: 'block', fontSize: 10.5, marginTop: 2 }}>{absorbNote}</span>
+							<span className="mono" role="status" style={{ display: 'block', fontSize: 'var(--text-xs)', marginTop: 2 }}>{absorbNote}</span>
 						)}
 					</>
 				)}
@@ -221,7 +221,7 @@ export default function ForYouReleasesCard() {
 						// Entry point to the personal radar (tracked-artist management
 						// lives there). Inside this component so it inherits the
 						// degradation contract — no card, no link.
-						<a className="fyr-radar mono" style={{ fontSize: 11, letterSpacing: '.06em', whiteSpace: 'nowrap' }} href="/radar/">레이더 →</a>
+						<a className="fyr-radar mono" style={{ fontSize: 'var(--text-xs)', letterSpacing: '.06em', whiteSpace: 'nowrap' }} href="/radar/">레이더 →</a>
 					)}
 				/>
 				<HomeStrip>

@@ -213,7 +213,7 @@ function PlusTile({ size = 24, dark = false }: { size?: number, dark?: boolean }
 
 function PathCrumb({ path, faded }: { path: string[], faded?: boolean }) {
   return (
-    <span className="mono" style={{ fontSize: sc(9.5), letterSpacing: '.04em', whiteSpace: 'nowrap', color: faded ? 'rgba(245,243,238,.6)' : 'var(--color-faded)' }}>
+    <span className="mono" style={{ fontSize: sc(11), letterSpacing: '.04em', whiteSpace: 'nowrap', color: faded ? 'rgba(245,243,238,.6)' : 'var(--color-faded)' }}>
       {path.map((p, i) => (
         <span key={`${p}-${i}`}>
 {i > 0 && <span style={{ opacity: 0.5 }}> / </span>}
@@ -242,10 +242,10 @@ function EditorialTarget({ leaf, family, active, onOpen, bind }: { leaf: PocketL
   if (family === 'f2') {
     inner = (
       <>
-        <div className="mono" style={{ fontSize: sc(8.5), letterSpacing: '.12em', color: 'var(--color-faded)', marginBottom: sc(5) }}>{leaf.kind === 'review' ? 'BUCKET' : leaf.kind.toUpperCase()}</div>
+        <div className="mono" style={{ fontSize: sc(11), letterSpacing: '.12em', color: 'var(--color-faded)', marginBottom: sc(5) }}>{leaf.kind === 'review' ? 'BUCKET' : leaf.kind.toUpperCase()}</div>
         <div className="tgt-name" style={{ fontSize: sc(14) }}>{leaf.name}</div>
         <div style={{ display: 'flex', alignItems: 'center', gap: sc(6), marginTop: sc(6) }}>
-          <span className="tgt-cnt" style={{ fontSize: sc(11) }}>{leaf.n}</span>
+          <span className="tgt-cnt" style={{ fontSize: sc(12) }}>{leaf.n}</span>
           <span className="tgt-meta">{leaf.accepts}</span>
           {leaf.processing && <span className="proc-dot" />}
         </div>
@@ -280,7 +280,7 @@ function EditorialTarget({ leaf, family, active, onOpen, bind }: { leaf: PocketL
             <PlusTile size={24} dark={family === 'f3'} />
             {leaf.processing && <span className="badge-bell">!</span>}
           </span>
-          <span className="tgt-cnt" style={{ fontSize: sc(11.5) }}>{leaf.n}</span>
+          <span className="tgt-cnt" style={{ fontSize: sc(12) }}>{leaf.n}</span>
         </div>
         <div className="tgt-name" style={{ fontSize: sc(12) }}>{leaf.name}</div>
         <div className="tgt-meta" style={{ marginTop: sc(3) }}>
@@ -324,10 +324,10 @@ function StickerChip({ leaf, active, onOpen, bind }: { leaf: PocketLeaf } & Chip
   return (
     <button type="button" className="schip" data-active={active || undefined} onClick={onOpen} {...bind} style={{ '--chip-accent': acc, background: `color-mix(in srgb, ${acc} 10%, var(--color-bg))` } as CSSProperties} aria-label={`${leaf.name} 버킷 열기`}>
       <span className="stoken" style={{ background: acc }}>{leaf.name.slice(0, 1)}</span>
-      <div className="lname" style={{ fontSize: sc(11.5), whiteSpace: 'normal', lineHeight: 1.1 }}>{leaf.name}</div>
+      <div className="lname" style={{ fontSize: sc(12), whiteSpace: 'normal', lineHeight: 1.1 }}>{leaf.name}</div>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: sc(5) }}>
         <span className="lsub">{leaf.verb}</span>
-        <span className="lbadge" style={{ background: acc, fontSize: sc(10), height: sc(18), minWidth: sc(18) }}>{leaf.n}</span>
+        <span className="lbadge" style={{ background: acc, fontSize: sc(11), height: sc(18), minWidth: sc(18) }}>{leaf.n}</span>
       </div>
     </button>
   )
@@ -631,10 +631,10 @@ function DrawerPanel({ bucketId, z, index, design, editMode, onExpandPlayback }:
           >
             {viewMode === 'list' ? <CardGlyph /> : <ListGlyph />}
           </button>
-          <button type="button" className="mono" style={{ fontSize: sc(11), border: 'none', background: 'none', cursor: 'pointer', color: 'var(--color-subtle)' }} onPointerDown={e => e.stopPropagation()} onClick={() => closeDrawer(bucketId)} aria-label="닫기">닫기 ✕</button>
+          <button type="button" className="mono" style={{ fontSize: sc(12), border: 'none', background: 'none', cursor: 'pointer', color: 'var(--color-subtle)' }} onPointerDown={e => e.stopPropagation()} onClick={() => closeDrawer(bucketId)} aria-label="닫기">닫기 ✕</button>
         </span>
       </div>
-      <div className="sans" style={{ fontSize: sc(11), color: 'var(--color-subtle)' }}>
+      <div className="sans" style={{ fontSize: sc(12), color: 'var(--color-subtle)' }}>
 {bucket.albums.length}
 개 · 담기 · 최근 추가순
       </div>
@@ -694,7 +694,7 @@ function DrawerPanel({ bucketId, z, index, design, editMode, onExpandPlayback }:
               </div>
             )
           })}
-          {bucket.albums.length === 0 && <span className="sans" style={{ fontSize: sc(11), color: 'var(--color-faded)' }}>비어 있음 — 드롭 영역으로 유지</span>}
+          {bucket.albums.length === 0 && <span className="sans" style={{ fontSize: sc(12), color: 'var(--color-faded)' }}>비어 있음 — 드롭 영역으로 유지</span>}
         </div>
         ) :
         (
@@ -737,11 +737,11 @@ function DrawerPanel({ bucketId, z, index, design, editMode, onExpandPlayback }:
             </div>
           )
         })}
-          {bucket.albums.length === 0 && <span className="sans" style={{ fontSize: sc(11), color: 'var(--color-faded)' }}>비어 있음 — 드롭 영역으로 유지</span>}
+          {bucket.albums.length === 0 && <span className="sans" style={{ fontSize: sc(12), color: 'var(--color-faded)' }}>비어 있음 — 드롭 영역으로 유지</span>}
       </div>
       )}
       {notice && <div className="pb-playnote" role="status">{notice}</div>}
-      <a className="btn" href="/members/?me&tab=bucket" style={{ display: 'block', textAlign: 'center', padding: `${sc(7)} 0`, fontSize: sc(10), marginTop: sc(10), textDecoration: 'none', borderColor: 'color-mix(in srgb, var(--bucket-accent) 40%, var(--color-border))' }}>전체 버킷 페이지 열기 ↗</a>
+      <a className="btn" href="/members/?me&tab=bucket" style={{ display: 'block', textAlign: 'center', padding: `${sc(7)} 0`, fontSize: sc(11), marginTop: sc(10), textDecoration: 'none', borderColor: 'color-mix(in srgb, var(--bucket-accent) 40%, var(--color-border))' }}>전체 버킷 페이지 열기 ↗</a>
     </div>
   )
 }
@@ -1091,7 +1091,7 @@ export function PocketTray({ onOpenPlaybackPanel = () => {} }: { onOpenPlaybackP
               {}),
         }}
     >
-      <span className="mono" style={{ fontSize: sc(11) }}>
+      <span className="mono" style={{ fontSize: sc(12) }}>
 +
 {moreCount}
       </span>
@@ -1128,10 +1128,10 @@ export function PocketTray({ onOpenPlaybackPanel = () => {} }: { onOpenPlaybackP
         (
             <div className={`tray tray-${fam} ${fam}`} style={{ minHeight: sc(fam === 'f4' ? 132 : 104) }}>
               <div className="tray-path" style={{ borderRight: '1px solid var(--color-border-soft)' }}>
-                <span className="mono" style={{ fontSize: sc(8.5), letterSpacing: '.16em', color: fam === 'f3' || fam === 'f4' ? 'rgba(245,243,238,.6)' : 'var(--color-faded)' }}>MY BUCKIT</span>
+                <span className="mono" style={{ fontSize: sc(11), letterSpacing: '.16em', color: fam === 'f3' || fam === 'f4' ? 'rgba(245,243,238,.6)' : 'var(--color-faded)' }}>MY BUCKIT</span>
                 <PathCrumb path={[folder ?? '전체']} faded={fam === 'f3' || fam === 'f4'} />
                 {design.overflow === 'search' && (
-                  <input value={query} onChange={e => setQuery(e.target.value)} placeholder="검색…" className="mono" style={{ marginTop: sc(4), width: sc(110), border: '1px solid var(--color-border)', borderRadius: sc(2), padding: `${sc(3)} ${sc(6)}`, background: 'var(--color-bg)', color: 'var(--color-text)', fontSize: sc(11) }} />
+                  <input value={query} onChange={e => setQuery(e.target.value)} placeholder="검색…" className="mono" style={{ marginTop: sc(4), width: sc(110), border: '1px solid var(--color-border)', borderRadius: sc(2), padding: `${sc(3)} ${sc(6)}`, background: 'var(--color-bg)', color: 'var(--color-text)', fontSize: sc(12) }} />
                 )}
               </div>
               <div className="tray-rail" ref={railRef}>

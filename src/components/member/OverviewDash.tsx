@@ -102,7 +102,7 @@ function AlbumColl({ items, view, onOpen }: { items: SampleAlbum[], view: ViewKe
 	secondaryLine={(
               <span className="overview-album-card__card-secondary">
                 <span className="meta">{a.when}</span>
-                {a.rating != null ? <Stars score={a.rating} size={12} /> : <span className="meta" style={{ fontSize: 9 }}>미평가</span>}
+                {a.rating != null ? <Stars score={a.rating} size={12} /> : <span className="meta" style={{ fontSize: 'var(--text-3xs)' }}>미평가</span>}
               </span>
             )}
             />
@@ -123,7 +123,7 @@ function AlbumColl({ items, view, onOpen }: { items: SampleAlbum[], view: ViewKe
 	secondaryLine={(
             <span className="overview-album-card__list-secondary">
               {a.rating != null && <Stars score={a.rating} size={12} />}
-              <span className="mono overview-album-card__list-when" style={{ fontSize: 10.5 }}>{a.when}</span>
+              <span className="mono overview-album-card__list-when" style={{ fontSize: 'var(--text-xs)' }}>{a.when}</span>
             </span>
           )}
           />
@@ -179,12 +179,12 @@ function TrackColl({ items, view, onOpen, onOpenLyrics }: { items: SampleTrack[]
       <div className="overview-track-coll overview-track-coll--list" style={{ display: 'flex', flexDirection: 'column' }}>
         {items.map((t, i) => (
           <div key={t.id} style={{ display: 'grid', gridTemplateColumns: '20px minmax(0, 1fr)', gap: 12, alignItems: 'center', padding: '9px 2px', borderTop: i ? '1px solid var(--color-border-soft)' : 'none' }}>
-            <span className="mono" style={{ fontSize: 11, color: 'var(--color-faded)', width: 20 }}>{String(i + 1).padStart(2, '0')}</span>
+            <span className="mono" style={{ fontSize: 'var(--text-xs)', color: 'var(--color-faded)', width: 20 }}>{String(i + 1).padStart(2, '0')}</span>
             <TrackCard
 	capabilities={capabilities(t)}
 	data={data(t)}
 	layout="row"
-	secondaryLine={<span className="mono" style={{ fontSize: 10.5, color: 'var(--color-faded)' }}>{[t.len, t.when].filter(Boolean).join(' · ')}</span>}
+	secondaryLine={<span className="mono" style={{ fontSize: 'var(--text-xs)', color: 'var(--color-faded)' }}>{[t.len, t.when].filter(Boolean).join(' · ')}</span>}
             />
           </div>
         ))}
@@ -203,7 +203,7 @@ function ViewToggle({ value, onChange }: { value: ViewKey, onChange: (v: ViewKey
 	type="button"
 	onClick={() => onChange(o.v)}
 	className="mono"
-	style={{ border: 'none', borderLeft: i ? '1px solid var(--color-border)' : 'none', padding: '5px 9px', fontSize: 10, letterSpacing: '.06em', textTransform: 'uppercase', cursor: 'pointer', background: value === o.v ? 'var(--color-text)' : 'transparent', color: value === o.v ? 'var(--color-bg)' : 'var(--color-text)' }}
+	style={{ border: 'none', borderLeft: i ? '1px solid var(--color-border)' : 'none', padding: '5px 9px', fontSize: 'var(--text-3xs)', letterSpacing: '.06em', textTransform: 'uppercase', cursor: 'pointer', background: value === o.v ? 'var(--color-text)' : 'transparent', color: value === o.v ? 'var(--color-bg)' : 'var(--color-text)' }}
         >
           {o.label}
         </button>
@@ -413,7 +413,7 @@ function RecentAlbumsWidget({ view, onOpen }: { view: ViewKey, onOpen: (t: Detai
 }}
 	disabled={refreshing}
 	aria-label="최근 들은 앨범 새로고침"
-	style={{ padding: '3px 8px', fontSize: 10.5, letterSpacing: '.06em', borderRadius: 3 }}
+	style={{ padding: '3px 8px', fontSize: 'var(--text-xs)', letterSpacing: '.06em', borderRadius: 3 }}
         >
           {refreshing ? '새로고침 중…' : '새로고침'}
         </button>
@@ -428,7 +428,7 @@ function RecentAlbumsWidget({ view, onOpen }: { view: ViewKey, onOpen: (t: Detai
 	type="button"
 	onClick={() => setShowAll(true)}
 	className="mono"
-	style={{ marginTop: 12, width: '100%', padding: '8px 0', background: 'none', border: '1px solid var(--color-border-soft)', borderRadius: 3, color: 'var(--color-subtle)', fontSize: 10.5, letterSpacing: '.06em', textTransform: 'uppercase', cursor: 'pointer' }}
+	style={{ marginTop: 12, width: '100%', padding: '8px 0', background: 'none', border: '1px solid var(--color-border-soft)', borderRadius: 3, color: 'var(--color-subtle)', fontSize: 'var(--text-xs)', letterSpacing: '.06em', textTransform: 'uppercase', cursor: 'pointer' }}
                 >
                   {`더 보기 (+${hidden})`}
                 </button>
@@ -514,7 +514,7 @@ function RecentTracksWidget({ view, onOpen, onOpenLyrics }: { view: ViewKey, onO
 	type="button"
 	onClick={() => setShowAll(true)}
 	className="mono"
-	style={{ marginTop: 12, width: '100%', padding: '8px 0', background: 'none', border: '1px solid var(--color-border-soft)', borderRadius: 3, color: 'var(--color-subtle)', fontSize: 10.5, letterSpacing: '.06em', textTransform: 'uppercase', cursor: 'pointer' }}
+	style={{ marginTop: 12, width: '100%', padding: '8px 0', background: 'none', border: '1px solid var(--color-border-soft)', borderRadius: 3, color: 'var(--color-subtle)', fontSize: 'var(--text-xs)', letterSpacing: '.06em', textTransform: 'uppercase', cursor: 'pointer' }}
         >
           {`더 보기 (+${hidden})`}
         </button>
@@ -761,7 +761,7 @@ function Widget({ id, ctx, onRemove, handleProps, dragging }: { id: string, ctx:
     >
       <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 10, rowGap: 8, marginBottom: 16, borderBottom: '1px solid var(--color-text)', paddingBottom: 10 }}>
         <span {...handleProps} className="lf-drag-handle mono" style={{ ...handleProps.style, color: dragging ? 'var(--color-accent)' : 'var(--color-faded)', fontSize: 15, lineHeight: 1, userSelect: 'none' }} title="드래그하여 순서 변경">⠿</span>
-        <span className="mono" style={{ fontSize: 11.5, fontWeight: 500, letterSpacing: '.1em', textTransform: 'uppercase', whiteSpace: 'nowrap', flexShrink: 0 }}>{widgetTitle(id, ctx.isOwner)}</span>
+        <span className="mono" style={{ fontSize: 'var(--text-xs)', fontWeight: 500, letterSpacing: '.1em', textTransform: 'uppercase', whiteSpace: 'nowrap', flexShrink: 0 }}>{widgetTitle(id, ctx.isOwner)}</span>
         <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 8 }}>
           {id === 'nowplaying' && <Seg value={ctx.npStyle} onChange={v => ctx.setNpStyle(v as NpStyle)} options={[{ v: 'banner', label: '배너' }, { v: 'full', label: '플레이어' }, { v: 'list', label: '리스트' }]} />}
           {hasView && <ViewToggle value={ctx.views[id]} onChange={v => ctx.setView(id, v)} />}
@@ -861,7 +861,7 @@ export function OverviewDash({ isOwner, npStyle, setNpStyle, onOpen, goBucket, r
             {addOpen && available.length > 0 && (
               <div ref={addMenuRef} role="menu" className="panel" style={{ position: 'absolute', right: 0, top: 'calc(100% + 6px)', zIndex: 30, padding: 6, minWidth: 180, background: 'var(--color-bg)', boxShadow: '0 18px 40px -16px rgba(0,0,0,.4)' }}>
                 {available.map(w => (
-                  <button key={w} type="button" role="menuitem" onClick={() => add(w)} className="mono" style={{ display: 'block', width: '100%', textAlign: 'left', padding: '8px 10px', fontSize: 11, letterSpacing: '.04em', textTransform: 'uppercase', background: 'none', border: 'none', color: 'var(--color-text)', cursor: 'pointer', borderRadius: 3 }}>
+                  <button key={w} type="button" role="menuitem" onClick={() => add(w)} className="mono" style={{ display: 'block', width: '100%', textAlign: 'left', padding: '8px 10px', fontSize: 'var(--text-xs)', letterSpacing: '.04em', textTransform: 'uppercase', background: 'none', border: 'none', color: 'var(--color-text)', cursor: 'pointer', borderRadius: 3 }}>
 ＋
 {widgetTitle(w, isOwner)}
                   </button>

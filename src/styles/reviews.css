@@ -48,7 +48,7 @@
   top: 0;
   left: 0;
   font-family: var(--font-mono);
-  font-size: 9px;
+  font-size: var(--text-3xs);
   font-weight: 600;
   letter-spacing: 0.12em;
   text-transform: uppercase;
@@ -124,7 +124,7 @@
 }
 .rev-unrated {
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: var(--text-3xs);
   letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--color-faded);
@@ -309,7 +309,7 @@
 }
 .rev-card-tag {
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: var(--text-3xs);
   letter-spacing: 0.02em;
   color: var(--color-text-muted, var(--color-text));
   border: 1px dashed var(--color-border);

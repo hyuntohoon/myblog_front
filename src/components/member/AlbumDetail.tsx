@@ -394,7 +394,7 @@ function SaveStateDot({ phase }: { phase: SavePhase }) {
     <span
 	className="mono"
 	aria-live="polite"
-	style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 10.5, letterSpacing: '.08em', color: phase === 'error' ? 'var(--color-accent)' : 'var(--color-faded)', opacity: phase === 'idle' ? 0 : 1, transition: 'opacity .3s' }}
+	style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 'var(--text-xs)', letterSpacing: '.08em', color: phase === 'error' ? 'var(--color-accent)' : 'var(--color-faded)', opacity: phase === 'idle' ? 0 : 1, transition: 'opacity .3s' }}
     >
       <span style={{ width: 5, height: 5, borderRadius: 5, background: dot, animation: phase === 'saving' ? 'memo-pulse 1s ease-in-out infinite' : 'none' }} />
       {label}
@@ -558,7 +558,7 @@ export function MemoAlbumCardAdapter({ album, data, onOpenLyrics, onAddTrack, be
 	key={track.id}
 	no={no}
 	title={track.title}
-	cells={len ? <span className="mono" style={{ fontSize: 10, color: 'var(--color-faded)', fontVariantNumeric: 'tabular-nums' }}>{len}</span> : undefined}
+	cells={len ? <span className="mono" style={{ fontSize: 'var(--text-3xs)', color: 'var(--color-faded)', fontVariantNumeric: 'tabular-nums' }}>{len}</span> : undefined}
 	actions={memoTrackActions({ track, album, cover, onOpenLyrics, onAddTrack })}
 	gridTemplate="22px minmax(0,1fr) auto auto"
 	style={{ padding: '6px 2px', borderBottom: i === data.tracks.length - 1 ? 'none' : '1px solid var(--color-border-soft)' }}
@@ -677,12 +677,12 @@ function MemoRatingBlock({ albumId }: { albumId: string | undefined }) {
 				{/* HalfStarInput's own default (30px → 15×30px half-star hit zones) is under
 				    typical touch-target guidance; sized up for this modal's real touch use. */}
 				<HalfStarInput value={state.rating ?? 0} onChange={onStar} size={38} />
-				<span className="mono" style={{ fontSize: 12, color: 'var(--color-subtle)' }}>
+				<span className="mono" style={{ fontSize: 'var(--text-xs)', color: 'var(--color-subtle)' }}>
 					{state.rating != null ? state.rating.toFixed(1) : '평가하기'}
 				</span>
-				{saving && <span className="mono" style={{ fontSize: 10.5, color: 'var(--color-faded)' }}>저장 중</span>}
+				{saving && <span className="mono" style={{ fontSize: 'var(--text-xs)', color: 'var(--color-faded)' }}>저장 중</span>}
 				{undo && !saving && (
-					<button type="button" onClick={onUndo} className="mono" style={{ fontSize: 10.5, background: 'none', border: 'none', padding: 0, color: 'var(--color-subtle)', textDecoration: 'underline', cursor: 'pointer' }}>
+					<button type="button" onClick={onUndo} className="mono" style={{ fontSize: 'var(--text-xs)', background: 'none', border: 'none', padding: 0, color: 'var(--color-subtle)', textDecoration: 'underline', cursor: 'pointer' }}>
 						되돌리기
 					</button>
 				)}
@@ -697,7 +697,7 @@ function MemoRatingBlock({ albumId }: { albumId: string | undefined }) {
 				aria-label="한 줄 감상"
 				className="sans memo-rating-comment"
 			/>
-			{err && <div className="sans" style={{ fontSize: 11.5, color: 'var(--color-danger, #c0392b)' }}>{err}</div>}
+			{err && <div className="sans" style={{ fontSize: 'var(--text-xs)', color: 'var(--color-danger, #c0392b)' }}>{err}</div>}
 		</div>
 	)
 }

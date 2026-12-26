@@ -24,7 +24,7 @@
 .wr-picks-head--static { cursor: default; }
 .wr-picks-head .lh { display: flex; align-items: center; gap: 10px; white-space: nowrap; }
 .wr-picks-chev {
-  font-size: 9px;
+  font-size: var(--text-3xs);
   color: var(--ink-soft);
   transition: transform 0.18s;
   display: inline-block;
@@ -39,7 +39,7 @@
 }
 .wr-picks-count b { color: var(--accent); font-weight: 600; }
 .wr-picks-hint {
-  font-size: 10px;
+  font-size: var(--text-3xs);
   letter-spacing: 0.04em;
   color: var(--ink-faint);
   transition: color 0.14s;

@@ -104,7 +104,7 @@ function Hero({ feature }: { feature: Feature }) {
 		<section>
 			<Measure style={{ paddingTop: 52, paddingBottom: 36 }}>
 				<div style={{ display: 'flex', alignItems: 'center', gap: 14, marginBottom: 26, flexWrap: 'wrap' }}>
-					<span className="mono" style={{ fontSize: 11, fontWeight: 600, letterSpacing: '.18em', textTransform: 'uppercase', color: 'var(--color-accent)' }}>★ Best New Music</span>
+					<span className="mono" style={{ fontSize: 'var(--text-xs)', fontWeight: 600, letterSpacing: '.18em', textTransform: 'uppercase', color: 'var(--color-accent)' }}>★ Best New Music</span>
 					<span className="meta">금주의 선정</span>
 				</div>
 				<div className="bk-heroB">
@@ -124,7 +124,7 @@ function Hero({ feature }: { feature: Feature }) {
 						) :
 						<div className="bk-lift"><Cover label={feature.album} src={feature.cover} square radius={4} /></div>}
 					<a href={reviewHref(feature.slug)} style={{ display: 'block', minWidth: 0, textDecoration: 'none', color: 'inherit' }}>
-						<div className="mono" style={{ fontSize: 12, letterSpacing: '.1em', textTransform: 'uppercase', color: 'var(--color-subtle)', marginBottom: 12 }}>{feature.artist}</div>
+						<div className="mono" style={{ fontSize: 'var(--text-xs)', letterSpacing: '.1em', textTransform: 'uppercase', color: 'var(--color-subtle)', marginBottom: 12 }}>{feature.artist}</div>
 						<h1 className="serif italic bk-album" style={{ fontSize: 'clamp(34px, 3.8vw, 54px)', fontWeight: 500, lineHeight: 0.98, letterSpacing: '-.02em', margin: 0, textWrap: 'balance', overflowWrap: 'anywhere', minWidth: 0 }}>{feature.album}</h1>
 						<p className="serif" style={{ fontSize: 18, lineHeight: 1.55, color: 'var(--color-subtle)', margin: '18px 0 22px', maxWidth: '46ch', textWrap: 'pretty' }}>{feature.pull}</p>
 						<div style={{ display: 'flex', alignItems: 'center', gap: 18, flexWrap: 'wrap' }}>
@@ -133,7 +133,7 @@ function Hero({ feature }: { feature: Feature }) {
 								<span className="meta" style={{ paddingLeft: 18, borderLeft: '1px solid var(--color-border)' }}>{[feature.genre, feature.year].filter(Boolean).join(' · ')}</span>
 							)}
 						</div>
-						{feature.date && <div className="mono" style={{ fontSize: 11, color: 'var(--color-faded)', marginTop: 16, letterSpacing: '.04em' }}>{`평론 · ${feature.date}`}</div>}
+						{feature.date && <div className="mono" style={{ fontSize: 'var(--text-xs)', color: 'var(--color-faded)', marginTop: 16, letterSpacing: '.04em' }}>{`평론 · ${feature.date}`}</div>}
 					</a>
 				</div>
 			</Measure>
@@ -147,7 +147,7 @@ function ColdStart() {
 	return (
 		<section>
 			<Measure style={{ paddingTop: 72, paddingBottom: 48 }}>
-				<div className="mono" style={{ fontSize: 11, fontWeight: 600, letterSpacing: '.18em', textTransform: 'uppercase', color: 'var(--color-accent)', marginBottom: 16 }}>첫 평론을 준비 중</div>
+				<div className="mono" style={{ fontSize: 'var(--text-xs)', fontWeight: 600, letterSpacing: '.18em', textTransform: 'uppercase', color: 'var(--color-accent)', marginBottom: 16 }}>첫 평론을 준비 중</div>
 				<h1 className="serif italic" style={{ fontSize: 'clamp(30px, 4vw, 50px)', fontWeight: 500, lineHeight: 1.02, letterSpacing: '-.02em', margin: 0 }}>첫 평론이 이 자리에 실립니다</h1>
 				<p className="serif" style={{ fontSize: 18, lineHeight: 1.6, color: 'var(--color-subtle)', margin: '20px 0 0', maxWidth: '42ch' }}>한 장의 앨범을 끝까지 듣고, 한 편을 씁니다.</p>
 			</Measure>
@@ -188,7 +188,7 @@ function Latest({ reviews, excludeSlug }: { reviews: ReviewCard[], excludeSlug?:
 									) :
 									<div className="bk-lift" style={{ width: '100%' }}><Cover label={r.album} src={r.cover} square radius={3} /></div>}
 								<a href={reviewHref(r.slug)} style={{ display: 'block', minWidth: 0, textDecoration: 'none', color: 'inherit' }}>
-									<div className="mono" style={{ fontSize: 10.5, letterSpacing: '.08em', textTransform: 'uppercase', color: 'var(--color-subtle)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{[r.artist, r.genres[0], r.year].filter(Boolean).join(' · ')}</div>
+									<div className="mono" style={{ fontSize: 'var(--text-xs)', letterSpacing: '.08em', textTransform: 'uppercase', color: 'var(--color-subtle)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{[r.artist, r.genres[0], r.year].filter(Boolean).join(' · ')}</div>
 									<h3 className="serif italic bk-album" style={{ fontSize: 21, fontWeight: 500, lineHeight: 1.12, margin: '2px 0 6px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{r.album}</h3>
 									<p className="serif" style={{ fontSize: 14.5, lineHeight: 1.5, color: 'var(--color-subtle)', margin: 0, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{r.excerpt}</p>
 								</a>

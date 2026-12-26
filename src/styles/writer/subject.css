@@ -78,7 +78,7 @@
 .art-hero-info { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .art-hero-type {
   font-family: var(--mono);
-  font-size: 10px;
+  font-size: var(--text-3xs);
   letter-spacing: 0.14em;
   text-transform: uppercase;
   color: var(--ink-faint);
@@ -164,7 +164,7 @@
 }
 .art-track-album {
   font-family: var(--mono);
-  font-size: 10px;
+  font-size: var(--text-3xs);
   color: var(--ink-soft);
   letter-spacing: 0.02em;
   overflow: hidden;
@@ -181,7 +181,7 @@
 }
 .art-track-pick {
   font-family: var(--mono);
-  font-size: 10px;
+  font-size: var(--text-3xs);
   color: var(--accent);
   letter-spacing: 0.04em;
   opacity: 0;

@@ -156,20 +156,22 @@ function EmptyMonth({ filtered }: { filtered: boolean }) {
 // Calendar-only: the filter chip rows (same pill language as .rcal-toggle).
 const FILTER_CSS = `
 .rcal-filters{display:flex;flex-direction:column;gap:8px;margin:14px 0 4px}
-.rcal-frow{display:flex;align-items:center;gap:6px 8px;flex-wrap:wrap;font-size:11px;letter-spacing:.06em}
+.rcal-frow{display:flex;align-items:center;gap:6px 8px;flex-wrap:wrap;font-size:var(--text-xs);letter-spacing:.06em}
 .rcal-frow .f-label{color:var(--color-faded);min-width:30px}
 .rcal-frow button{background:none;border:1px solid var(--color-border);border-radius:999px;padding:4px 12px;cursor:pointer;color:var(--color-faded);transition:color .15s,border-color .15s}
 .rcal-frow button:hover{color:var(--color-text);border-color:var(--color-text)}
 .rcal-frow button[aria-pressed=true]{background:var(--color-text);border-color:var(--color-text);color:var(--color-bg)}
 .rcal-frow .f-n{margin-left:6px}
 @media (max-width:640px){
-  .rcal-frow button{min-height:44px;padding:0 14px}
+  .rcal-frow{gap:6px;letter-spacing:.02em}
+  .rcal-frow .f-label{min-width:24px}
+  .rcal-frow button{min-height:44px;padding:0 10px}
 }
 `
 
 // Calendar-only: the button the current month's past days are folded behind.
 const FOLD_CSS = `
-.rcal-wrap .rcal-fold{display:block;width:100%;min-height:44px;margin:14px 0;background:var(--color-paper);border:1px solid var(--color-border);border-radius:6px;font-family:var(--font-mono);font-size:12px;color:var(--color-subtle);cursor:pointer;transition:border-color .15s}
+.rcal-wrap .rcal-fold{display:block;width:100%;min-height:44px;margin:14px 0;background:var(--color-paper);border:1px solid var(--color-border);border-radius:6px;font-family:var(--font-mono);font-size:var(--text-xs);color:var(--color-subtle);cursor:pointer;transition:border-color .15s}
 .rcal-wrap .rcal-fold:hover{border-color:var(--color-text)}
 `
 

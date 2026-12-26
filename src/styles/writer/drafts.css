@@ -65,7 +65,7 @@
 /* match the palette's roomier card rows over the compact header dropdown */
 .wr-drafts-body .gs-row { padding: 11px 16px; gap: 13px; }
 .wr-drafts-body .gs-row-title { font-size: var(--text-md); }
-.wr-drafts-body .gs-row-sub { font-size: 11.5px; }
+.wr-drafts-body .gs-row-sub { font-size: var(--text-xs); }
 
 /* per-row wrapper: the .gs-row anchor + a sibling delete button in a reserved
    right gutter (padding-right keeps the "열기 →" tag clear of the button). The

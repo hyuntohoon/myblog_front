@@ -109,14 +109,11 @@
 	--radius-pill:     999px;
 
 	/* ─── Type scale ───
-	   Six-step scale absorbing the 34 distinct magic px values that were
-	   scattered across styles/*.css + .astro inline <style>. Each token's
-	   value is the most frequent existing pixel value in its band, so
-	   substitution is visually inert. Two semantic display tokens name
-	   the two clamp() hero/masthead patterns (kept as-is). */
-	--text-3xs:  9.5px;   /* mono meta minimum — atag / tgt-meta / smallest labels */
-	--text-2xs:  10.5px;  /* mono-label / kicker / footer meta */
-	--text-xs:   11px;    /* most frequent site-wide — body meta / nav / list meta */
+	   Small text is 11 and 12px on a phone, 12 and 13px from 768px up (see the
+	   media query under the leading scale). Nothing meant to be read goes below. */
+	--text-3xs:  11px;    /* smallest labels: tags, counts, badges */
+	--text-2xs:  12px;    /* mono-label / kicker / footer meta */
+	--text-xs:   12px;    /* most frequent site-wide — body meta / nav / list meta */
 	--text-sm:   12px;    /* chip / btn / section label */
 	--text-base: 13px;    /* body auxiliary */
 	--text-md:   15px;    /* body default / list primary */
@@ -161,6 +158,15 @@
 	--leading-snug:    1.2;   /* card titles */
 	--leading-normal:  1.5;   /* body copy */
 	--leading-relaxed: 1.6;   /* reading prose */
+}
+
+@media (min-width: 768px) {
+	:root {
+		--text-3xs: 12px;
+		--text-2xs: 13px;
+		--text-xs:  13px;
+		--text-sm:  13px;
+	}
 }
 
 /* ─── Accent choices (footer picker) ───
@@ -528,7 +534,7 @@ html {
    Marks stub/seed widgets. Lifted from member .lf-sample. */
 .sample {
 	font-family: var(--font-mono);
-	font-size: 9px;
+	font-size: var(--text-3xs);
 	font-weight: 500;
 	letter-spacing: 0.12em;
 	text-transform: uppercase;

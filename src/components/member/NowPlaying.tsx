@@ -132,7 +132,7 @@ function SyncNote({ iso }: { iso?: string | null }) {
     return null
   // Bare freshness ("3시간 전") — the adjacent ↻ button carries the sync
   // semantic; the old "동기화 …" prefix pushed narrow columns into a wrap.
-  return <span className="mono" title={`동기화 ${s}`} style={{ fontSize: 11, color: 'var(--color-faded)', whiteSpace: 'nowrap' }}>{s}</span>
+  return <span className="mono" title={`동기화 ${s}`} style={{ fontSize: 'var(--text-xs)', color: 'var(--color-faded)', whiteSpace: 'nowrap' }}>{s}</span>
 }
 
 /**
@@ -792,12 +792,12 @@ function Transport({ moment, paused, tier, playPause, seek, note, micro = false,
   const est = useClockEstimate(moment.anchor, !paused, moment.durationMs)
   const dur = moment.durationMs
   const noteLine = note ?
-    <div className="mono" style={{ marginTop: 6, fontSize: 10.5, color: 'var(--color-faded)', letterSpacing: '.03em' }}>{note}</div> :
+    <div className="mono" style={{ marginTop: 6, fontSize: 'var(--text-xs)', color: 'var(--color-faded)', letterSpacing: '.03em' }}>{note}</div> :
     null
   const hasProgress = est != null && dur != null && dur > 0
   const frac = hasProgress ? Math.min(1, Math.max(0, est / dur)) : 0
   const full = tier === 'full'
-  const timeStyle = { fontSize: micro ? 9.5 : 10.5, color: 'var(--color-faded)', letterSpacing: '.03em', whiteSpace: 'nowrap' as const }
+  const timeStyle = { fontSize: micro ? 'var(--text-3xs)' : 'var(--text-xs)', color: 'var(--color-faded)', letterSpacing: '.03em', whiteSpace: 'nowrap' as const }
   const seekControl = useSeekControl({
     enabled: full,
     durationMs: dur ?? 0,
@@ -960,7 +960,7 @@ function WhyNoControlsLine() {
 	onClick={() => setOpen(o => !o)}
 	aria-expanded={open}
 	className="mono"
-	style={{ width: '100%', textAlign: 'left', borderTop: '1px solid var(--color-border-soft)', borderLeft: 0, borderRight: 0, borderBottom: 0, background: 'transparent', padding: '7px 16px 8px', fontSize: 10.5, letterSpacing: '.03em', color: 'var(--color-faded)', cursor: 'pointer' }}
+	style={{ width: '100%', textAlign: 'left', borderTop: '1px solid var(--color-border-soft)', borderLeft: 0, borderRight: 0, borderBottom: 0, background: 'transparent', padding: '7px 16px 8px', fontSize: 'var(--text-xs)', letterSpacing: '.03em', color: 'var(--color-faded)', cursor: 'pointer' }}
       >
         왜 컨트롤이 없나요?
       </button>
@@ -969,7 +969,7 @@ function WhyNoControlsLine() {
 	role="status"
 	style={{ position: 'absolute', left: 8, right: 8, bottom: '100%', marginBottom: 4, zIndex: 40, background: 'var(--color-bg)', border: '1px solid var(--color-border)', borderRadius: 7, boxShadow: '0 18px 44px rgba(0,0,0,.32)', padding: '11px 12px' }}
         >
-          {!conn && <div className="mono" style={{ fontSize: 10.5, color: 'var(--color-faded)' }}>확인 중…</div>}
+          {!conn && <div className="mono" style={{ fontSize: 'var(--text-xs)', color: 'var(--color-faded)' }}>확인 중…</div>}
           {conn && !why && (
             <div className="sans" style={{ fontSize: 12.5, lineHeight: 1.55, color: 'var(--color-subtle)' }}>
               컨트롤을 막는 조건은 없어요. 재생 중인 기기가 없으면 잠시 뒤 다시 보입니다.
@@ -979,7 +979,7 @@ function WhyNoControlsLine() {
             <>
               <div className="sans" style={{ fontSize: 12.5, lineHeight: 1.55, color: 'var(--color-subtle)' }}>{why.reason}</div>
               {why.href && (
-                <a className="sans" href={why.href} style={{ display: 'inline-block', marginTop: 8, fontSize: 12, color: 'var(--color-accent)' }}>
+                <a className="sans" href={why.href} style={{ display: 'inline-block', marginTop: 8, fontSize: 'var(--text-xs)', color: 'var(--color-accent)' }}>
 {why.action}
 {' '}
 →
@@ -995,7 +995,7 @@ function WhyNoControlsLine() {
 
 function ReconnectLine() {
   return (
-    <div className="mono" style={{ borderTop: '1px solid var(--color-border-soft)', padding: '7px 16px 8px', fontSize: 10.5, letterSpacing: '.03em', color: 'var(--color-accent)' }}>
+    <div className="mono" style={{ borderTop: '1px solid var(--color-border-soft)', padding: '7px 16px 8px', fontSize: 'var(--text-xs)', letterSpacing: '.03em', color: 'var(--color-accent)' }}>
       Spotify 연동이 만료됐어요 —
       {' '}
       <a href="/settings/" style={{ color: 'inherit' }}>설정에서 재연동</a>
@@ -1061,10 +1061,10 @@ function LyricsEntry({ onOpen }: { onOpen: OnOpenLyrics }) {
     }
   }
   if (state === 'gone')
-    return <span className="mono" style={{ fontSize: 10.5, color: 'var(--color-faded)', letterSpacing: '.04em' }}>재생 중 아님</span>
+    return <span className="mono" style={{ fontSize: 'var(--text-xs)', color: 'var(--color-faded)', letterSpacing: '.04em' }}>재생 중 아님</span>
   return (
     <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
-      {state === 'failed' && <span className="mono" style={{ fontSize: 10.5, color: 'var(--color-faded)', letterSpacing: '.04em' }}>확인 실패</span>}
+      {state === 'failed' && <span className="mono" style={{ fontSize: 'var(--text-xs)', color: 'var(--color-faded)', letterSpacing: '.04em' }}>확인 실패</span>}
       {/* Quiet text-link entry (not a boxed button) — same borderless control
           family as the dashboard's 새로고침; keeps the narrow control row on
           one line next to the ↻ iconbtn. */}
@@ -1076,7 +1076,7 @@ function LyricsEntry({ onOpen }: { onOpen: OnOpenLyrics }) {
         }}
 	disabled={state === 'busy'}
 	aria-label="현재 재생 중인 곡 가사 보기"
-	style={{ background: 'none', border: 'none', padding: '4px 2px', fontSize: 11, letterSpacing: '.06em', color: 'var(--color-text)', cursor: 'pointer', textDecoration: 'underline', textUnderlineOffset: 3, textDecorationColor: 'var(--color-faded)', whiteSpace: 'nowrap', flex: '0 0 auto' }}
+	style={{ background: 'none', border: 'none', padding: '4px 2px', fontSize: 'var(--text-xs)', letterSpacing: '.06em', color: 'var(--color-text)', cursor: 'pointer', textDecoration: 'underline', textUnderlineOffset: 3, textDecorationColor: 'var(--color-faded)', whiteSpace: 'nowrap', flex: '0 0 auto' }}
       >
         {state === 'busy' ? '…' : '가사'}
       </button>
@@ -1131,7 +1131,7 @@ function ResumeLastButton({ latest, onStarted, onNote }: { latest: RecentTrackIt
 	className="sans"
 	aria-label={`${latest.track_name} 이어듣기`}
 	title="마지막에 들은 곡부터 이어듣기"
-	style={{ padding: '5px 11px', borderRadius: 5, border: '1px solid var(--color-border)', background: 'transparent', color: 'var(--color-text)', cursor: busy ? 'default' : 'pointer', opacity: busy ? 0.55 : 1, fontSize: 12, whiteSpace: 'nowrap' }}
+	style={{ padding: '5px 11px', borderRadius: 5, border: '1px solid var(--color-border)', background: 'transparent', color: 'var(--color-text)', cursor: busy ? 'default' : 'pointer', opacity: busy ? 0.55 : 1, fontSize: 'var(--text-xs)', whiteSpace: 'nowrap' }}
     >
       {busy ? '재생 요청 중…' : '▶ 이어듣기'}
     </button>
@@ -1152,7 +1152,7 @@ function IdleBox({ compact = false, iso, latest, onSync, syncing, reconnect = fa
             (
                 <>
                   <div className="serif italic" style={{ fontSize: compact ? 16 : 18, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{latest.track_name}</div>
-                  <div className="sans" style={{ fontSize: 12, color: 'var(--color-subtle)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{latest.artist_name}</div>
+                  <div className="sans" style={{ fontSize: 'var(--text-xs)', color: 'var(--color-subtle)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{latest.artist_name}</div>
                 </>
               ) :
             <div className="serif italic" style={{ fontSize: compact ? 16 : 18, color: 'var(--color-subtle)' }}>재생 중 아님</div>}
@@ -1164,7 +1164,7 @@ function IdleBox({ compact = false, iso, latest, onSync, syncing, reconnect = fa
           <SyncControl iso={iso} onSync={onSync} syncing={syncing} />
         </span>
       </div>
-      {note && <div className="mono" style={{ padding: '0 16px 9px', fontSize: 10.5, letterSpacing: '.03em', color: 'var(--color-faded)' }}>{note}</div>}
+      {note && <div className="mono" style={{ padding: '0 16px 9px', fontSize: 'var(--text-xs)', letterSpacing: '.03em', color: 'var(--color-faded)' }}>{note}</div>}
       {/* With nothing playing there is no active device, so this is the ONLY place
           the member can hand playback to this browser on purpose. */}
       {isLoggedIn() && <DeviceHintLine name={null} onSwitched={() => onSwitched?.()} />}
@@ -1250,7 +1250,7 @@ function NowPlayingList({ np, state, sync, syncing, latest, onOpenLyrics, moment
                       </span>
                     </div>
                     <div className="serif italic" style={{ fontSize: 17, fontWeight: 500, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{live.track}</div>
-                    <div className="sans" style={{ fontSize: 12, color: 'var(--color-subtle)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}><ArtistNames artists={moment?.artists} text={live.artist} /></div>
+                    <div className="sans" style={{ fontSize: 'var(--text-xs)', color: 'var(--color-subtle)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}><ArtistNames artists={moment?.artists} text={live.artist} /></div>
                   </div>
                   {tier === 'full' && moment ?
                     <PlayPauseBtn paused={paused} onClick={() => { void playPause() }} size={26} /> :
@@ -1274,9 +1274,9 @@ function NowPlayingList({ np, state, sync, syncing, latest, onOpenLyrics, moment
             <Cover src={it.album?.cover_url} label={it.album?.title ?? '?'} size={32} radius={2} />
             <div style={{ flex: 1, minWidth: 0 }}>
               <div className="serif" style={{ fontSize: 14, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{it.album?.title}</div>
-              <div className="sans" style={{ fontSize: 11.5, color: 'var(--color-subtle)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{(it.album?.artist_names ?? []).join(', ')}</div>
+              <div className="sans" style={{ fontSize: 'var(--text-xs)', color: 'var(--color-subtle)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{(it.album?.artist_names ?? []).join(', ')}</div>
             </div>
-            <span className="mono" style={{ fontSize: 10.5, color: 'var(--color-faded)', letterSpacing: '.04em', whiteSpace: 'nowrap', flex: '0 0 auto' }}>{fmtSince(it.last_played_at)}</span>
+            <span className="mono" style={{ fontSize: 'var(--text-xs)', color: 'var(--color-faded)', letterSpacing: '.04em', whiteSpace: 'nowrap', flex: '0 0 auto' }}>{fmtSince(it.last_played_at)}</span>
           </button>
         ))}
       </div>
@@ -1392,7 +1392,7 @@ function NowPlayingBanner({ np, state, sync, syncing, latest, onOpenLyrics, mome
           <Transport moment={moment} paused={paused} tier={tier} playPause={playPause} seek={seek} note={note} showExtendedControls likedState={likedState} skip={skip} toggleLiked={toggleLiked} setMode={setMode} />
         </div>
       )}
-      {idleNote && !live && <div className="mono" style={{ padding: '0 16px 10px', fontSize: 10.5, letterSpacing: '.03em', color: 'var(--color-faded)' }}>{idleNote}</div>}
+      {idleNote && !live && <div className="mono" style={{ padding: '0 16px 10px', fontSize: 'var(--text-xs)', letterSpacing: '.03em', color: 'var(--color-faded)' }}>{idleNote}</div>}
       {live && moment?.deviceName != null && <DeviceHintLine name={moment.deviceName} onSwitched={() => { void sync() }} />}
       {/* Idle: no active device exists, so this is the only place the member can
           hand playback to this browser deliberately (see DeviceHintLine's note). */}

@@ -117,10 +117,10 @@ export function NewReleaseAlbumCardAdapter({ it }: { it: NewReleaseItem }) {
 					...(primary?.id ? { artistOpen: () => window.location.assign(artistHref(primary.id)) } : {}),
 				}}
 				badge={it.reviewed_artist ?
-					<span className="mono" style={{ fontSize: 10, letterSpacing: '.04em' }} aria-hidden="true">★ 평론</span> :
+					<span className="mono" style={{ fontSize: 'var(--text-3xs)', letterSpacing: '.04em' }} aria-hidden="true">★ 평론</span> :
 					undefined}
 				secondaryLine={(
-					<span className="mono" style={{ fontSize: 10.5, letterSpacing: '.03em' }}>{dateLabel(it.release_date)}</span>
+					<span className="mono" style={{ fontSize: 'var(--text-xs)', letterSpacing: '.03em' }}>{dateLabel(it.release_date)}</span>
 				)}
 			/>
 		</div>
@@ -163,7 +163,7 @@ export default function NewReleasesCard({ initial }: { initial?: NewReleaseItem[
 						// Entry point to /releases/ (FEAT-release-calendar Step 7). Lives
 						// inside this component so it inherits the degradation contract —
 						// no card, no link.
-						<a className="nrl-cal mono" style={{ fontSize: 11, letterSpacing: '.06em', whiteSpace: 'nowrap' }} href="/releases/">캘린더 →</a>
+						<a className="nrl-cal mono" style={{ fontSize: 'var(--text-xs)', letterSpacing: '.06em', whiteSpace: 'nowrap' }} href="/releases/">캘린더 →</a>
 					)}
 				/>
 				<HomeStrip>

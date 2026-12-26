@@ -90,7 +90,7 @@ function periodLabel(p: Period): string {
 }
 
 const selectStyle: React.CSSProperties = {
-	fontSize: 11.5,
+	fontSize: 'var(--text-xs)',
 	padding: '5px 8px',
 	background: 'var(--color-bg)',
 	border: '1px solid var(--color-border-soft)',
@@ -105,7 +105,7 @@ function Panel({ title, right, children }: { title: string, right?: React.ReactN
 	return (
 		<div className="panel" style={{ padding: 18, display: 'flex', flexDirection: 'column' }}>
 			<div style={{ display: 'flex', alignItems: 'baseline', gap: 10, marginBottom: 16 }}>
-				<span className="mono" style={{ fontSize: 11.5, fontWeight: 500, letterSpacing: '.1em', textTransform: 'uppercase' }}>{title}</span>
+				<span className="mono" style={{ fontSize: 'var(--text-xs)', fontWeight: 500, letterSpacing: '.1em', textTransform: 'uppercase' }}>{title}</span>
 				{right && <span style={{ marginLeft: 'auto' }}>{right}</span>}
 			</div>
 			<div style={{ flex: 1 }}>{children}</div>
@@ -167,11 +167,11 @@ function LifetimeHero({ totals, period }: { totals: StreamRank, period: Period }
 		<div className="panel" style={{ padding: '22px 20px', display: 'flex', flexWrap: 'wrap', alignItems: 'baseline', gap: '6px 28px', marginBottom: 16 }}>
 			<div style={{ display: 'flex', alignItems: 'baseline', gap: 9 }}>
 				<span className="serif" style={{ fontSize: 38, lineHeight: 1, color: 'var(--color-accent)' }}>{`${estimated ? '≈' : ''}${(totals.total_ms / 3.6e6).toFixed(0)}`}</span>
-				<span className="mono" style={{ fontSize: 11, letterSpacing: '.1em', textTransform: 'uppercase', color: 'var(--color-faded)' }}>{estimated ? '시간 청취 (추정)' : '시간 청취'}</span>
+				<span className="mono" style={{ fontSize: 'var(--text-xs)', letterSpacing: '.1em', textTransform: 'uppercase', color: 'var(--color-faded)' }}>{estimated ? '시간 청취 (추정)' : '시간 청취'}</span>
 			</div>
 			<div style={{ display: 'flex', alignItems: 'baseline', gap: 9 }}>
 				<span className="serif" style={{ fontSize: 38, lineHeight: 1 }}>{totals.total_streams.toLocaleString()}</span>
-				<span className="mono" style={{ fontSize: 11, letterSpacing: '.1em', textTransform: 'uppercase', color: 'var(--color-faded)' }}>회 재생</span>
+				<span className="mono" style={{ fontSize: 'var(--text-xs)', letterSpacing: '.1em', textTransform: 'uppercase', color: 'var(--color-faded)' }}>회 재생</span>
 			</div>
 			<span className="meta" style={{ marginLeft: 'auto', color: 'var(--color-faded)' }}>{`${scope}${tail}`}</span>
 		</div>
@@ -204,7 +204,7 @@ function AlbumList({ items, metric, onSelect }: { items: StreamAlbumRank['items'
 					{}
 				return (
 					<div key={it.album.id} {...drill} style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-						<span className="mono" style={{ fontSize: 11, width: 18, flex: '0 0 auto', textAlign: 'right', color: i === 0 ? 'var(--color-accent)' : 'var(--color-faded)' }}>{i + 1}</span>
+						<span className="mono" style={{ fontSize: 'var(--text-xs)', width: 18, flex: '0 0 auto', textAlign: 'right', color: i === 0 ? 'var(--color-accent)' : 'var(--color-faded)' }}>{i + 1}</span>
 						{it.album.cover_url ?
 							<img src={it.album.cover_url} alt="" width={40} height={40} style={{ flex: '0 0 auto', objectFit: 'cover', borderRadius: 2 }} /> :
 							<div style={{ width: 40, height: 40, flex: '0 0 auto', background: 'var(--color-border-soft)' }} />}
@@ -212,7 +212,7 @@ function AlbumList({ items, metric, onSelect }: { items: StreamAlbumRank['items'
 							<div style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{it.album.title}</div>
 							<div className="meta" style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', color: 'var(--color-faded)' }}>{(it.album.artist_names ?? []).join(', ')}</div>
 						</div>
-						<span className="mono" style={{ fontSize: 11, flex: '0 0 auto', color: 'var(--color-subtle)' }}>{fmtVal(it.value)}</span>
+						<span className="mono" style={{ fontSize: 'var(--text-xs)', flex: '0 0 auto', color: 'var(--color-subtle)' }}>{fmtVal(it.value)}</span>
 					</div>
 				)
 			})}
@@ -238,7 +238,7 @@ function EraHistogram({ era, metric }: { era: StreamRank, metric: StreamMetric }
 						<div style={{ flex: 1, height: 4, background: 'var(--color-border-soft)', overflow: 'hidden' }}>
 							<div style={{ width: `${(it.value / max) * 100}%`, height: '100%', background: hot ? 'var(--color-accent)' : 'var(--color-text)', opacity: hot ? 1 : 0.4 }} />
 						</div>
-						<span className="mono" style={{ fontSize: 11, color: 'var(--color-faded)', minWidth: 48, textAlign: 'right' }}>{fmtVal(it.value)}</span>
+						<span className="mono" style={{ fontSize: 'var(--text-xs)', color: 'var(--color-faded)', minWidth: 48, textAlign: 'right' }}>{fmtVal(it.value)}</span>
 					</div>
 				)
 			})}
@@ -265,11 +265,11 @@ function RetroPanel({ retro, metric }: { retro: Retrospective, metric: StreamMet
 									const hot = val(y) === max
 									return (
 										<div key={y.year} style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-											<span className="mono" style={{ fontSize: 12, width: 42, flex: '0 0 auto', color: hot ? 'var(--color-accent)' : 'var(--color-text)' }}>{y.year}</span>
+											<span className="mono" style={{ fontSize: 'var(--text-xs)', width: 42, flex: '0 0 auto', color: hot ? 'var(--color-accent)' : 'var(--color-text)' }}>{y.year}</span>
 											<div style={{ flex: 1, height: 4, background: 'var(--color-border-soft)', overflow: 'hidden' }}>
 												<div style={{ width: `${(val(y) / max) * 100}%`, height: '100%', background: hot ? 'var(--color-accent)' : 'var(--color-text)', opacity: hot ? 1 : 0.4 }} />
 											</div>
-											<span className="mono" style={{ fontSize: 11, color: 'var(--color-faded)', minWidth: 48, textAlign: 'right' }}>{fmtVal(val(y))}</span>
+											<span className="mono" style={{ fontSize: 'var(--text-xs)', color: 'var(--color-faded)', minWidth: 48, textAlign: 'right' }}>{fmtVal(val(y))}</span>
 										</div>
 									)
 								})}
@@ -289,7 +289,7 @@ function RetroPanel({ retro, metric }: { retro: Retrospective, metric: StreamMet
 											<span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', display: 'block' }}>{it.track_name ?? '(알 수 없음)'}</span>
 											<span className="meta" style={{ color: 'var(--color-faded)' }}>{it.artist_name ?? ''}</span>
 										</div>
-										<span className="mono" style={{ fontSize: 11, flex: '0 0 auto', color: 'var(--color-subtle)' }}>{`${it.plays}회`}</span>
+										<span className="mono" style={{ fontSize: 'var(--text-xs)', flex: '0 0 auto', color: 'var(--color-subtle)' }}>{`${it.plays}회`}</span>
 									</div>
 								))}
 							</div>
@@ -350,7 +350,7 @@ function ClockPanel({ clock, metric }: { clock: StreamClock | null, metric: Stre
 		<div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
 			{CLOCK_WEEKDAYS.map(w => (
 				<div key={w.d} style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-					<span className="mono" style={{ fontSize: 10, width: 16, flex: '0 0 auto', color: 'var(--color-faded)' }}>{w.l}</span>
+					<span className="mono" style={{ fontSize: 'var(--text-3xs)', width: 16, flex: '0 0 auto', color: 'var(--color-faded)' }}>{w.l}</span>
 					<div style={{ display: 'flex', gap: 2, flex: 1 }}>
 						{Array.from({ length: 24 }, (_, h) => {
 							const v = grid.get(`${w.d}-${h}`) ?? 0
@@ -368,7 +368,7 @@ function ClockPanel({ clock, metric }: { clock: StreamClock | null, metric: Stre
 			))}
 			<div style={{ display: 'flex', gap: 2, paddingLeft: 22 }}>
 				{Array.from({ length: 24 }, (_, h) => (
-					<span key={h} className="mono" style={{ flex: 1, textAlign: 'center', fontSize: 8.5, color: 'var(--color-faded)' }}>{h % 6 === 0 ? h : ''}</span>
+					<span key={h} className="mono" style={{ flex: 1, textAlign: 'center', fontSize: 'var(--text-3xs)', color: 'var(--color-faded)' }}>{h % 6 === 0 ? h : ''}</span>
 				))}
 			</div>
 			{peak && <div className="meta" style={{ marginTop: 4, color: 'var(--color-faded)' }}>{`가장 많이 들은 시간 · ${peakLabel}`}</div>}
@@ -385,7 +385,7 @@ function Stat({ value, unit, accent }: { value: string, unit: string, accent?: b
 	return (
 		<div style={{ display: 'flex', alignItems: 'baseline', gap: 7 }}>
 			<span className="serif" style={{ fontSize: 28, lineHeight: 1, color: accent ? 'var(--color-accent)' : 'var(--color-text)' }}>{value}</span>
-			<span className="mono" style={{ fontSize: 10.5, letterSpacing: '.08em', textTransform: 'uppercase', color: 'var(--color-faded)' }}>{unit}</span>
+			<span className="mono" style={{ fontSize: 'var(--text-xs)', letterSpacing: '.08em', textTransform: 'uppercase', color: 'var(--color-faded)' }}>{unit}</span>
 		</div>
 	)
 }
@@ -398,11 +398,11 @@ function MiniYears({ years, metric }: { years: NonNullable<StreamItemDetail['per
 		<div style={{ display: 'flex', flexDirection: 'column', gap: 7 }}>
 			{years.map(y => (
 				<div key={y.year} style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-					<span className="mono" style={{ fontSize: 11, width: 42, flex: '0 0 auto', color: 'var(--color-text)' }}>{y.year}</span>
+					<span className="mono" style={{ fontSize: 'var(--text-xs)', width: 42, flex: '0 0 auto', color: 'var(--color-text)' }}>{y.year}</span>
 					<div style={{ flex: 1, height: 4, background: 'var(--color-border-soft)', overflow: 'hidden' }}>
 						<div style={{ width: `${(val(y) / max) * 100}%`, height: '100%', background: 'var(--color-accent)' }} />
 					</div>
-					<span className="mono" style={{ fontSize: 10.5, color: 'var(--color-faded)', minWidth: 44, textAlign: 'right' }}>{fmtVal(val(y))}</span>
+					<span className="mono" style={{ fontSize: 'var(--text-xs)', color: 'var(--color-faded)', minWidth: 44, textAlign: 'right' }}>{fmtVal(val(y))}</span>
 				</div>
 			))}
 		</div>
@@ -415,9 +415,9 @@ function MiniTrackList({ items, metric }: { items: NonNullable<StreamItemDetail[
 		<div style={{ display: 'flex', flexDirection: 'column', gap: 7 }}>
 			{items.map((t, i) => (
 				<div key={t.spotify_track_uri ?? `${t.label}-${i}`} style={{ display: 'flex', alignItems: 'baseline', gap: 10 }}>
-					<span className="mono" style={{ fontSize: 11, width: 18, flex: '0 0 auto', textAlign: 'right', color: i === 0 ? 'var(--color-accent)' : 'var(--color-faded)' }}>{i + 1}</span>
+					<span className="mono" style={{ fontSize: 'var(--text-xs)', width: 18, flex: '0 0 auto', textAlign: 'right', color: i === 0 ? 'var(--color-accent)' : 'var(--color-faded)' }}>{i + 1}</span>
 					<span style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{t.label}</span>
-					<span className="mono" style={{ fontSize: 10.5, flex: '0 0 auto', color: 'var(--color-subtle)' }}>{fmtVal(t.value)}</span>
+					<span className="mono" style={{ fontSize: 'var(--text-xs)', flex: '0 0 auto', color: 'var(--color-subtle)' }}>{fmtVal(t.value)}</span>
 				</div>
 			))}
 		</div>
@@ -452,7 +452,7 @@ export function ItemDetailSlideover({ target, metric, period, onClose }: { targe
 				<button type="button" className="iconbtn" onClick={onClose} aria-label="닫기" style={{ position: 'absolute', top: 16, right: 16, width: 30, height: 30, borderColor: 'var(--color-border-soft)' }}>✕</button>
 
 				<div style={{ marginBottom: 18, paddingRight: 36 }}>
-					<div className="mono" style={{ fontSize: 10.5, letterSpacing: '.12em', textTransform: 'uppercase', color: 'var(--color-faded)', marginBottom: 6 }}>{`${typeLabel}${period.kind !== 'all' ? ` · ${periodLabel(period)}` : ''}`}</div>
+					<div className="mono" style={{ fontSize: 'var(--text-xs)', letterSpacing: '.12em', textTransform: 'uppercase', color: 'var(--color-faded)', marginBottom: 6 }}>{`${typeLabel}${period.kind !== 'all' ? ` · ${periodLabel(period)}` : ''}`}</div>
 					<div className="serif" style={{ fontSize: 24, lineHeight: 1.15 }}>{detail?.label ?? target.label}</div>
 					{detail?.artist && <div className="meta" style={{ color: 'var(--color-faded)', marginTop: 4 }}>{detail.artist}</div>}
 					{/* FEAT-pocket-buckit Step 5 — add this album to a bucket (album reference

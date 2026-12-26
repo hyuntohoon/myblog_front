@@ -101,7 +101,7 @@ export function PlaybackModeControls({ shuffle, repeat, volumePercent, onSet, mi
     border: '1px solid transparent',
     background: 'transparent',
     color: on ? 'var(--color-accent)' : 'var(--color-faded)',
-    fontSize: micro ? 10 : 11,
+    fontSize: micro ? 'var(--text-3xs)' : 'var(--text-xs)',
     lineHeight: 1,
     cursor: 'pointer',
     padding: 0,
@@ -335,7 +335,7 @@ export function PlaybackDevicePicker({ name, devices, activeDeviceId, onRefresh,
 	aria-expanded={open}
 	aria-label={name === null ? '재생 기기 선택' : '재생 기기 바꾸기'}
 	className="mono"
-	style={{ width: '100%', textAlign: 'left', borderTop: '1px solid var(--color-border-soft)', borderLeft: 0, borderRight: 0, borderBottom: 0, background: 'transparent', padding: '7px 16px 8px', fontSize: 10.5, letterSpacing: '.03em', color: 'var(--color-faded)', display: 'flex', alignItems: 'center', gap: 7, minWidth: 0, cursor: 'pointer' }}
+	style={{ width: '100%', textAlign: 'left', borderTop: '1px solid var(--color-border-soft)', borderLeft: 0, borderRight: 0, borderBottom: 0, background: 'transparent', padding: '7px 16px 8px', fontSize: 'var(--text-xs)', letterSpacing: '.03em', color: 'var(--color-faded)', display: 'flex', alignItems: 'center', gap: 7, minWidth: 0, cursor: 'pointer' }}
       >
         <DeviceGlyph />
         <span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', minWidth: 0 }}>
@@ -357,8 +357,8 @@ export function PlaybackDevicePicker({ name, devices, activeDeviceId, onRefresh,
 	aria-label="재생 기기"
 	style={{ position: 'fixed', left: placement.left, width: placement.width, bottom: placement.bottom, zIndex: 'calc(var(--z-pocket, 70) + 6)', ...placement.theme, background: placement.background ?? 'var(--color-bg)', border: '1px solid var(--color-border)', borderRadius: 7, boxShadow: '0 18px 44px rgba(0,0,0,.32)', padding: 5, maxHeight: 240, overflowY: 'auto' }}
         >
-          {devices == null && !error && <div className="mono" style={{ padding: '8px 9px', fontSize: 10.5, color: 'var(--color-faded)' }}>기기를 찾는 중…</div>}
-          {error && <div className="mono" style={{ padding: '8px 9px', fontSize: 10.5, color: 'var(--color-accent)' }}>{error}</div>}
+          {devices == null && !error && <div className="mono" style={{ padding: '8px 9px', fontSize: 'var(--text-xs)', color: 'var(--color-faded)' }}>기기를 찾는 중…</div>}
+          {error && <div className="mono" style={{ padding: '8px 9px', fontSize: 'var(--text-xs)', color: 'var(--color-accent)' }}>{error}</div>}
           {devices?.map(device => (
             <DeviceRow
 	key={device.id}
@@ -378,7 +378,7 @@ export function PlaybackDevicePicker({ name, devices, activeDeviceId, onRefresh,
             />
           )}
           {devices?.length === 0 && (
-            <div className="mono" style={{ padding: '6px 9px 8px', fontSize: 10, color: 'var(--color-faded)', lineHeight: 1.5 }}>
+            <div className="mono" style={{ padding: '6px 9px 8px', fontSize: 'var(--text-3xs)', color: 'var(--color-faded)', lineHeight: 1.5 }}>
               다른 기기가 없어요. Spotify 앱을 켜면 여기에 나타납니다.
             </div>
           )}
@@ -407,12 +407,12 @@ function DeviceRow({ label, sub, active, busy, onClick }: { label: string, sub?:
 	onClick={onClick}
 	disabled={busy}
 	className="mono"
-	style={{ display: 'flex', alignItems: 'center', gap: 7, width: '100%', textAlign: 'left', padding: '7px 9px', border: 0, borderRadius: 5, background: active ? 'var(--color-border-soft)' : 'transparent', color: 'var(--color-text)', fontSize: 11, cursor: busy ? 'default' : 'pointer', opacity: busy ? 0.55 : 1 }}
+	style={{ display: 'flex', alignItems: 'center', gap: 7, width: '100%', textAlign: 'left', padding: '7px 9px', border: 0, borderRadius: 5, background: active ? 'var(--color-border-soft)' : 'transparent', color: 'var(--color-text)', fontSize: 'var(--text-xs)', cursor: busy ? 'default' : 'pointer', opacity: busy ? 0.55 : 1 }}
     >
       <span aria-hidden="true" style={{ flex: '0 0 auto', width: 9, color: 'var(--color-accent)' }}>{active ? '●' : ''}</span>
       <span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', minWidth: 0 }}>{label}</span>
-      {sub && <span style={{ marginLeft: 'auto', flex: '0 0 auto', color: 'var(--color-faded)', fontSize: 9.5 }}>{sub}</span>}
-      {busy && <span style={{ marginLeft: 'auto', flex: '0 0 auto', color: 'var(--color-faded)', fontSize: 9.5 }}>옮기는 중…</span>}
+      {sub && <span style={{ marginLeft: 'auto', flex: '0 0 auto', color: 'var(--color-faded)', fontSize: 'var(--text-3xs)' }}>{sub}</span>}
+      {busy && <span style={{ marginLeft: 'auto', flex: '0 0 auto', color: 'var(--color-faded)', fontSize: 'var(--text-3xs)' }}>옮기는 중…</span>}
     </button>
   )
 }

@@ -7,7 +7,7 @@
 /* ── shared atoms (also used by picks.css / palette.css) ── */
 .wr-seclabel {
   font-family: var(--mono);
-  font-size: 10px;
+  font-size: var(--text-3xs);
   letter-spacing: 0.14em;
   text-transform: uppercase;
   color: var(--ink-faint);
@@ -186,7 +186,7 @@
   padding: 5px 11px;
   cursor: pointer;
   font-family: var(--mono);
-  font-size: 10px;
+  font-size: var(--text-3xs);
   letter-spacing: 0.12em;
   font-weight: 600;
   white-space: nowrap;
@@ -247,7 +247,7 @@
 .wr-hero-empty-sub kbd,
 .chrome-kbd {
   font-family: var(--mono);
-  font-size: 9px;
+  font-size: var(--text-3xs);
   border: 1px solid var(--rule);
   border-radius: 3px;
   padding: 1px 5px;

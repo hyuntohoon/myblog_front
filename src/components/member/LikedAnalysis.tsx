@@ -49,7 +49,7 @@ function Panel({ title, right, children }: { title: string, right?: React.ReactN
 	return (
 		<div className="panel" style={{ padding: 18, display: 'flex', flexDirection: 'column' }}>
 			<div style={{ display: 'flex', alignItems: 'baseline', gap: 10, marginBottom: 16 }}>
-				<span className="mono" style={{ fontSize: 11.5, fontWeight: 500, letterSpacing: '.1em', textTransform: 'uppercase' }}>{title}</span>
+				<span className="mono" style={{ fontSize: 'var(--text-xs)', fontWeight: 500, letterSpacing: '.1em', textTransform: 'uppercase' }}>{title}</span>
 				{right && <span style={{ marginLeft: 'auto' }}>{right}</span>}
 			</div>
 			<div style={{ flex: 1 }}>{children}</div>
@@ -116,7 +116,7 @@ function LikedFlow({ rows }: { rows: LikedRowVM[] }) {
 			<div style={{ display: 'flex', alignItems: 'flex-end', gap: 6, height: 92 }}>
 				{buckets.map((b, i) => (
 					<div key={b.start.getTime()} title={`${fmt(b.start)} 주 · ${b.count}곡`} style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6, height: '100%', justifyContent: 'flex-end' }}>
-						<span className="mono" style={{ fontSize: 9, color: 'var(--color-faded)' }}>{b.count || ''}</span>
+						<span className="mono" style={{ fontSize: 'var(--text-3xs)', color: 'var(--color-faded)' }}>{b.count || ''}</span>
 						<div style={{ width: '100%', maxWidth: 26, height: `${(b.count / maxC) * 100}%`, minHeight: b.count ? 4 : 0, background: i === last ? 'var(--color-accent)' : 'var(--color-text)', opacity: i === last ? 1 : 0.34 }} />
 					</div>
 				))}
@@ -151,7 +151,7 @@ function DecadeMini({ rows }: { rows: LikedRowVM[] }) {
 					<div style={{ flex: 1, height: 4, background: 'var(--color-border-soft)', overflow: 'hidden' }}>
 						<div style={{ width: `${(d.count / max) * 100}%`, height: '100%', background: i === 0 ? 'var(--color-accent)' : 'var(--color-text)', opacity: i === 0 ? 1 : 0.4 }} />
 					</div>
-					<span className="mono" style={{ fontSize: 11, color: 'var(--color-faded)', width: 26, textAlign: 'right' }}>{d.count}</span>
+					<span className="mono" style={{ fontSize: 'var(--text-xs)', color: 'var(--color-faded)', width: 26, textAlign: 'right' }}>{d.count}</span>
 				</div>
 			))}
 		</div>
@@ -219,7 +219,7 @@ function UnclassifiedPanel({ dist }: { dist: Distribution | null }) {
 						</span>
 					</span>
 					{breakdown && (breakdown.uncatalogued > 0 || breakdown.ungenred > 0) && (
-						<span style={{ color: 'var(--color-faded)', fontSize: 11 }}>
+						<span style={{ color: 'var(--color-faded)', fontSize: 'var(--text-xs)' }}>
 							카탈로그 미등록
 							{' '}
 							{breakdown.uncatalogued.toLocaleString()}

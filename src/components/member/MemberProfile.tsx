@@ -207,7 +207,7 @@ function RatingCommentCell({ albumId, comment, isSelf, onSaved }: {
 				className="sans"
 				style={{ width: '100%', maxWidth: 360, fontSize: 'var(--text-base)', padding: '4px 0', border: 'none', borderBottom: '1px solid var(--color-border)', background: 'none', color: 'inherit' }}
 			/>
-			{err && <div className="mono" style={{ marginTop: 4, fontSize: 10.5, color: 'var(--color-danger, #c0392b)' }}>{err}</div>}
+			{err && <div className="mono" style={{ marginTop: 4, fontSize: 'var(--text-xs)', color: 'var(--color-danger, #c0392b)' }}>{err}</div>}
 		</div>
 	)
 }
@@ -271,7 +271,7 @@ function RatingEditPanel({ r, onCancel, onSaved, onRerated }: {
 		<div style={{ marginTop: 4, display: 'flex', flexDirection: 'column', gap: 8, maxWidth: 360 }}>
 			<div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
 				<HalfStarInput value={draftRating} onChange={setDraftRating} size={20} />
-				<span className="mono" style={{ fontSize: 11, color: 'var(--color-subtle)' }}>{draftRating.toFixed(1)}</span>
+				<span className="mono" style={{ fontSize: 'var(--text-xs)', color: 'var(--color-subtle)' }}>{draftRating.toFixed(1)}</span>
 			</div>
 			<input
 				type="text"
@@ -293,15 +293,15 @@ function RatingEditPanel({ r, onCancel, onSaved, onRerated }: {
 				className="sans"
 				style={{ width: '100%', fontSize: 'var(--text-base)', padding: '4px 0', border: 'none', borderBottom: '1px solid var(--color-border)', background: 'none', color: 'inherit' }}
 			/>
-			{err && <div className="mono" style={{ fontSize: 10.5, color: 'var(--color-danger, #c0392b)' }}>{err}</div>}
+			{err && <div className="mono" style={{ fontSize: 'var(--text-xs)', color: 'var(--color-danger, #c0392b)' }}>{err}</div>}
 			<div style={{ display: 'flex', gap: 8 }}>
-				<button type="button" onClick={() => void save()} disabled={saving} className="sans" style={{ padding: '4px 10px', borderRadius: 4, border: '1px solid var(--color-accent, #d8a13a)', background: 'var(--color-accent, #d8a13a)', color: '#fff', fontSize: 12, cursor: 'pointer' }}>
+				<button type="button" onClick={() => void save()} disabled={saving} className="sans" style={{ padding: '4px 10px', borderRadius: 4, border: '1px solid var(--color-accent, #d8a13a)', background: 'var(--color-accent, #d8a13a)', color: '#fff', fontSize: 'var(--text-xs)', cursor: 'pointer' }}>
 					{saving ? '저장 중…' : '저장'}
 				</button>
-				<button type="button" onClick={onCancel} disabled={saving} className="sans" style={{ padding: '4px 10px', borderRadius: 4, border: '1px solid var(--color-border)', background: 'transparent', color: 'var(--color-subtle)', fontSize: 12, cursor: 'pointer' }}>
+				<button type="button" onClick={onCancel} disabled={saving} className="sans" style={{ padding: '4px 10px', borderRadius: 4, border: '1px solid var(--color-border)', background: 'transparent', color: 'var(--color-subtle)', fontSize: 'var(--text-xs)', cursor: 'pointer' }}>
 					취소
 				</button>
-				<button type="button" onClick={() => void rerate()} disabled={saving} className="sans" style={{ marginLeft: 'auto', padding: '4px 10px', borderRadius: 4, border: '1px solid var(--color-border)', background: 'transparent', color: 'var(--color-subtle)', fontSize: 12, cursor: 'pointer' }}>
+				<button type="button" onClick={() => void rerate()} disabled={saving} className="sans" style={{ marginLeft: 'auto', padding: '4px 10px', borderRadius: 4, border: '1px solid var(--color-border)', background: 'transparent', color: 'var(--color-subtle)', fontSize: 'var(--text-xs)', cursor: 'pointer' }}>
 					재평가
 				</button>
 			</div>
@@ -757,7 +757,7 @@ export default function MemberProfile({ handle, displayName, avatarUrl }: { hand
 							type="button"
 							className="lf-tab-btn"
 							onClick={() => selectTab(tb.id)}
-							style={{ border: 'none', background: 'none', padding: '11px 14px', fontSize: 11.5, letterSpacing: '0.08em', textTransform: 'uppercase', cursor: 'pointer', whiteSpace: 'nowrap', color: activeNavId === tb.id ? 'var(--color-text)' : 'var(--color-faded)', borderBottom: activeNavId === tb.id ? '2px solid var(--color-accent)' : '2px solid transparent', marginBottom: -1, transition: 'color .14s' }}
+							style={{ border: 'none', background: 'none', padding: '11px 14px', fontSize: 'var(--text-xs)', letterSpacing: '0.08em', textTransform: 'uppercase', cursor: 'pointer', whiteSpace: 'nowrap', color: activeNavId === tb.id ? 'var(--color-text)' : 'var(--color-faded)', borderBottom: activeNavId === tb.id ? '2px solid var(--color-accent)' : '2px solid transparent', marginBottom: -1, transition: 'color .14s' }}
 						>
 							{tb.label}
 						</button>
@@ -769,7 +769,7 @@ export default function MemberProfile({ handle, displayName, avatarUrl }: { hand
 						<a
 							href="/admin/automation/"
 							className="lf-tab-btn"
-							style={{ marginLeft: 'auto', padding: '11px 14px', fontSize: 11.5, letterSpacing: '0.08em', textTransform: 'uppercase', whiteSpace: 'nowrap', color: 'var(--color-faded)', textDecoration: 'none', borderBottom: '2px solid transparent', marginBottom: -1, transition: 'color .14s' }}
+							style={{ marginLeft: 'auto', padding: '11px 14px', fontSize: 'var(--text-xs)', letterSpacing: '0.08em', textTransform: 'uppercase', whiteSpace: 'nowrap', color: 'var(--color-faded)', textDecoration: 'none', borderBottom: '2px solid transparent', marginBottom: -1, transition: 'color .14s' }}
 						>
 							자동화 ↗
 						</a>
@@ -780,7 +780,7 @@ export default function MemberProfile({ handle, displayName, avatarUrl }: { hand
 						<a
 							href="/admin/lyrics-reports/"
 							className="lf-tab-btn"
-							style={{ padding: '11px 14px', fontSize: 11.5, letterSpacing: '0.08em', textTransform: 'uppercase', whiteSpace: 'nowrap', color: 'var(--color-faded)', textDecoration: 'none', borderBottom: '2px solid transparent', marginBottom: -1, transition: 'color .14s' }}
+							style={{ padding: '11px 14px', fontSize: 'var(--text-xs)', letterSpacing: '0.08em', textTransform: 'uppercase', whiteSpace: 'nowrap', color: 'var(--color-faded)', textDecoration: 'none', borderBottom: '2px solid transparent', marginBottom: -1, transition: 'color .14s' }}
 						>
 							가사 신고 ↗
 						</a>
@@ -788,7 +788,7 @@ export default function MemberProfile({ handle, displayName, avatarUrl }: { hand
 					<a
 						href="/settings/"
 						className="lf-tab-btn"
-						style={{ marginLeft: isOwner ? 0 : 'auto', padding: '11px 14px', fontSize: 11.5, letterSpacing: '0.08em', textTransform: 'uppercase', whiteSpace: 'nowrap', color: 'var(--color-faded)', textDecoration: 'none', borderBottom: '2px solid transparent', marginBottom: -1, transition: 'color .14s' }}
+						style={{ marginLeft: isOwner ? 0 : 'auto', padding: '11px 14px', fontSize: 'var(--text-xs)', letterSpacing: '0.08em', textTransform: 'uppercase', whiteSpace: 'nowrap', color: 'var(--color-faded)', textDecoration: 'none', borderBottom: '2px solid transparent', marginBottom: -1, transition: 'color .14s' }}
 					>
 						설정 ↗
 					</a>
@@ -857,7 +857,7 @@ export default function MemberProfile({ handle, displayName, avatarUrl }: { hand
 											style={{
 												border: '1px solid var(--color-border)',
 												padding: '6px 11px',
-												fontSize: 11,
+												fontSize: 'var(--text-xs)',
 												letterSpacing: '0.06em',
 												textTransform: 'uppercase',
 												cursor: 'pointer',

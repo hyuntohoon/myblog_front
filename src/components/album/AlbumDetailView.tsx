@@ -49,7 +49,7 @@ export function Header({ cover, title, artist, meta, kicker, actions, modalPlate
           <div className="kicker" style={{ marginBottom: 5 }}>{kicker}</div>
           <h2 className="serif italic" style={{ fontSize: 25, fontWeight: 500, lineHeight: 1.14, margin: 0 }}>{title}</h2>
           {artist && <div className="sans" style={{ fontSize: 13, color: 'var(--color-subtle)', marginTop: 6 }}>{artist}</div>}
-          {meta.length > 0 && <div className="mono" style={{ fontSize: 10.5, letterSpacing: '0.04em', color: 'var(--color-faded)', marginTop: 10, lineHeight: 1.5 }}>{meta.join(' · ')}</div>}
+          {meta.length > 0 && <div className="mono" style={{ fontSize: 'var(--text-xs)', letterSpacing: '0.04em', color: 'var(--color-faded)', marginTop: 10, lineHeight: 1.5 }}>{meta.join(' · ')}</div>}
         </div>
       </div>
     )
@@ -97,10 +97,10 @@ export function Tracklist({ tracks, onOpenLyrics, onAddTrack, onPlayTrack, album
 	no={t.track_no ?? '·'}
 	title={t.title}
 	titleSuffix={t.feat_artist_names.length > 0 && !creditsGuests(t.title) ?
-                <span className="sans" style={{ fontSize: 11.5, color: 'var(--color-faded)' }}>{` feat. ${t.feat_artist_names.join(', ')}`}</span> :
+                <span className="sans" style={{ fontSize: 'var(--text-xs)', color: 'var(--color-faded)' }}>{` feat. ${t.feat_artist_names.join(', ')}`}</span> :
                 undefined}
 	cells={t.duration_sec != null ?
-                <span className="mono album-modal__track-time" style={{ fontSize: 11, color: 'var(--color-faded)', flex: '0 0 auto' }}>{fmtTime(t.duration_sec)}</span> :
+                <span className="mono album-modal__track-time" style={{ fontSize: 'var(--text-xs)', color: 'var(--color-faded)', flex: '0 0 auto' }}>{fmtTime(t.duration_sec)}</span> :
                 undefined}
 	actions={{
                 ...(onOpenLyrics && sid ? { lyrics: () => onOpenLyrics(sid, { track: t.title, ...albumMeta }) } : {}),

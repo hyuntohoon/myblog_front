@@ -39,13 +39,13 @@ const SCOPED_CSS = `
 .tsp-mod .tsp-artist{display:block;color:var(--color-subtle);max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tsp-mod a.tsp-artist{text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--color-faded)}
 .tsp-mod .tsp-actions{display:flex;gap:8px;flex-wrap:wrap;margin-left:auto;flex:0 0 auto}
-.tsp-mod .tsp-btn{font:inherit;font-size:12px;letter-spacing:.02em;padding:6px 11px;border-radius:999px;border:1px solid var(--color-border-soft);background:var(--color-bg);color:var(--color-subtle);cursor:pointer;transition:background .15s,color .15s,border-color .15s}
+.tsp-mod .tsp-btn{font:inherit;font-size:var(--text-xs);letter-spacing:.02em;padding:6px 11px;border-radius:999px;border:1px solid var(--color-border-soft);background:var(--color-bg);color:var(--color-subtle);cursor:pointer;transition:background .15s,color .15s,border-color .15s}
 .tsp-mod .tsp-btn:hover{color:var(--color-text);border-color:var(--color-border);background:var(--color-border-soft)}
 .tsp-mod .tsp-btn--danger:hover{color:#c0392b;border-color:color-mix(in srgb,#c0392b 40%,var(--color-border-soft))}
 .tsp-mod .tsp-btn:disabled{opacity:.5;cursor:default}
 .tsp-mod .tsp-empty{display:flex;align-items:center;gap:14px;justify-content:space-between;flex-wrap:wrap}
 .tsp-mod .tsp-empty-msg{color:var(--color-subtle);font-size:14px}
-.tsp-mod .tsp-history-link{background:none;border:0;padding:0;font:inherit;font-size:12px;letter-spacing:.02em;color:var(--color-subtle);cursor:pointer}
+.tsp-mod .tsp-history-link{background:none;border:0;padding:0;font:inherit;font-size:var(--text-xs);letter-spacing:.02em;color:var(--color-subtle);cursor:pointer}
 .tsp-mod .tsp-history-link:hover{color:var(--color-text);text-decoration:underline}
 @media (prefers-reduced-motion:reduce){.tsp-mod .tsp-album-open{transition:none}}
 `

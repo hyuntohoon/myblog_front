@@ -138,7 +138,7 @@
 }
 .lyv-artist {
 	font-family: var(--font-sans);
-	font-size: 12px;
+	font-size: var(--text-xs);
 	font-weight: 500;
 	color: rgba(255,255,255,0.6);
 	overflow: hidden;
@@ -146,7 +146,7 @@
 	white-space: nowrap;
 }
 .lyv-eyebrow {
-	font-size: 9.5px;
+	font-size: var(--text-3xs);
 	font-weight: 500;
 	letter-spacing: 0.16em;
 	text-transform: uppercase;
@@ -176,7 +176,7 @@
    static reading sheet. `.lyv-btn` is a 30×30 icon plate; this one carries a
    word, so it keeps the plate's colours and takes its width from the label.
    Equal specificity to `.lyv-btn`, so it must stay below it. */
-.lyv-full-btn { width: auto; padding: 0 10px; font-size: 10px; letter-spacing: 0.1em; grid-auto-flow: column; align-items: center; }
+.lyv-full-btn { width: auto; padding: 0 10px; font-size: var(--text-3xs); letter-spacing: 0.1em; grid-auto-flow: column; align-items: center; }
 @keyframes lyv-spin { to { transform: rotate(360deg); } }
 
 /* Translation controls keep every lifecycle state in one compact head group;
@@ -190,7 +190,7 @@
 .lyv-tr-btn {
 	height: 30px;
 	padding: 0 10px;
-	font-size: 10px;
+	font-size: var(--text-3xs);
 	letter-spacing: 0.1em;
 	color: var(--color-subtle);
 	background: none;
@@ -204,13 +204,13 @@
 .lyv-tr-btn:disabled:hover { color: var(--color-subtle); border-color: var(--color-border); }
 .lyv-tr-btn.is-on { color: var(--color-accent); border-color: var(--color-accent); }
 .lyv-tr-origin {
-	font-size: 10px;
+	font-size: var(--text-3xs);
 	letter-spacing: 0.14em;
 	text-transform: uppercase;
 	color: var(--color-faded);
 }
 .lyv-manual-note {
-	font-size: 11px;
+	font-size: var(--text-xs);
 	letter-spacing: 0.08em;
 	color: rgba(255,255,255,0.5);
 	white-space: nowrap;
@@ -245,7 +245,7 @@
 .lyv-settings-eyebrow {
 	display: block;
 	margin-bottom: 8px;
-	font-size: 10px;
+	font-size: var(--text-3xs);
 	line-height: 1;
 	letter-spacing: 0.16em;
 	text-transform: uppercase;
@@ -306,7 +306,7 @@
 .lyv-settings-preview > span:nth-child(3) { width: 23px; }
 .lyv-settings-preview.is-blur > span:nth-child(2) { background: rgba(255,255,255,0.95); }
 .lyv-settings-preview.is-flat > span:nth-child(1) { background: rgba(255,255,255,0.95); }
-.lyv-settings-style-label { font-size: 11px; line-height: 1; }
+.lyv-settings-style-label { font-size: var(--text-xs); line-height: 1; }
 
 /* refresh outcome line ("재생 중 아님" / read failed) — informative, not modal */
 .lyv-note {
@@ -657,7 +657,7 @@
 	gap: 12px;
 }
 .lyv-cand-title { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.lyv-cand-eyebrow { font-size: 11px; letter-spacing: 0.08em; color: rgba(255,255,255,0.55); }
+.lyv-cand-eyebrow { font-size: var(--text-xs); letter-spacing: 0.08em; color: rgba(255,255,255,0.55); }
 .lyv-cand-track { font-size: 18px; font-weight: 600; overflow-wrap: anywhere; }
 .lyv-cand-artists { font-size: 13px; color: rgba(255,255,255,0.7); overflow-wrap: anywhere; }
 .lyv-cand-current,
@@ -704,7 +704,7 @@
 }
 .lyv-cand-item.is-current { border-color: rgba(255,255,255,0.45); }
 .lyv-cand-item.is-rejected { opacity: 0.55; }
-.lyv-cand-item-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 12px; }
+.lyv-cand-item-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: var(--text-xs); }
 .lyv-cand-verdict { padding: 1px 6px; border-radius: 4px; background: rgba(255,255,255,0.1); }
 .lyv-cand-verdict.is-picked,
 .lyv-cand-verdict.is-same_body { background: rgba(120,220,150,0.18); }
@@ -713,7 +713,7 @@
 .lyv-cand-id { margin-left: auto; color: rgba(255,255,255,0.45); }
 .lyv-cand-src { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
 .lyv-cand-src-title { font-size: 14px; overflow-wrap: anywhere; }
-.lyv-cand-src-sub { font-size: 12px; color: rgba(255,255,255,0.6); overflow-wrap: anywhere; }
+.lyv-cand-src-sub { font-size: var(--text-xs); color: rgba(255,255,255,0.6); overflow-wrap: anywhere; }
 .lyv-cand-preview {
 	margin: 0;
 	font-size: 13px;
@@ -724,7 +724,7 @@
 .lyv-cand-actions { display: flex; flex-wrap: wrap; gap: 6px; }
 .lyv-cand-btn {
 	font: inherit;
-	font-size: 12px;
+	font-size: var(--text-xs);
 	padding: 5px 10px;
 	color: #fff;
 	background: transparent;
@@ -743,7 +743,7 @@
 	margin-left: 6px;
 	min-width: 16px;
 	padding: 1px 5px;
-	font-size: 9.5px;
+	font-size: var(--text-3xs);
 	letter-spacing: 0;
 	color: #17150e;
 	background: rgba(246, 210, 90, 0.9);

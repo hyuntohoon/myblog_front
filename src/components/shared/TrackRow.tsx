@@ -112,7 +112,7 @@ export function TrackRow({ as = 'div', no, cover, title, titleSuffix, sub, cells
 					{title}
 					{titleSuffix}
 				</span>
-				{sub && <span className="sans" style={{ display: 'block', fontSize: 11.5, color: 'var(--color-subtle)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', marginTop: 2 }}>{sub}</span>}
+				{sub && <span className="sans" style={{ display: 'block', fontSize: 'var(--text-xs)', color: 'var(--color-subtle)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', marginTop: 2 }}>{sub}</span>}
 			</span>
 		</>
 	)
@@ -140,7 +140,7 @@ export function TrackRow({ as = 'div', no, cover, title, titleSuffix, sub, cells
 		) :
 		<span style={{ display: 'flex', alignItems: 'center', gap: 12, minWidth: 0, flex: gridTemplate ? undefined : 1 }}>{identityInner}</span>
 
-	const trailingBtnStyle: CSSProperties = { padding: '3px 9px', fontSize: 10.5, letterSpacing: '.06em', borderRadius: 3, whiteSpace: 'nowrap', flex: '0 0 auto', justifySelf: gridTemplate ? 'end' : undefined }
+	const trailingBtnStyle: CSSProperties = { padding: '3px 9px', fontSize: 'var(--text-xs)', letterSpacing: '.06em', borderRadius: 3, whiteSpace: 'nowrap', flex: '0 0 auto', justifySelf: gridTemplate ? 'end' : undefined }
 
 	return (
 		<Tag
@@ -186,7 +186,7 @@ export function TrackRow({ as = 'div', no, cover, title, titleSuffix, sub, cells
 				} :
 				{})}
 		>
-			{no != null && <span className="mono" style={{ fontSize: 11.5, color: 'var(--color-faded)', textAlign: gridTemplate ? 'center' : 'right', fontVariantNumeric: 'tabular-nums', flex: gridTemplate ? undefined : '0 0 auto', width: gridTemplate ? undefined : 22 }}>{no}</span>}
+			{no != null && <span className="mono" style={{ fontSize: 'var(--text-xs)', color: 'var(--color-faded)', textAlign: gridTemplate ? 'center' : 'right', fontVariantNumeric: 'tabular-nums', flex: gridTemplate ? undefined : '0 0 auto', width: gridTemplate ? undefined : 22 }}>{no}</span>}
 			{identity}
 			{cells}
 			{actions.lyrics && (
