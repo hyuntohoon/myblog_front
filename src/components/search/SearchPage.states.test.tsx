@@ -149,6 +149,99 @@ describe('/search pagination', () => {
 	})
 })
 
+describe('/search artists under 전체', () => {
+	const artists = (n: number): ArtistHit[] =>
+		Array.from({ length: n }, (_, i) => ({ ...ARTIST, id: `artist-${i + 1}`, name: `Artist ${i + 1}` }))
+	const shown = () => screen.queryAllByRole('heading', { name: /^Artist \d+$/ }).length
+	const unfold = () => screen.queryByRole('button', { name: /^아티스트 \d+명 더 보기$/ })
+	const page = () => screen.queryByRole('button', { name: '아티스트 더 보기' })
+
+	it('shows four, and one button that reveals the rest in place', async () => {
+		searchState = baseState({ artists: artists(20) })
+		render(<SearchPage />)
+		await act(async () => {})
+
+		expect(shown()).toBe(4)
+		expect(unfold()).toHaveTextContent('아티스트 16명 더 보기')
+		expect(document.querySelector('.gs-agrid')).toHaveClass('is-compact')
+		// the fold hides rows, not results
+		expect(screen.getByRole('status').textContent).toContain('총 20건')
+
+		fireEvent.click(unfold()!)
+		expect(shown()).toBe(20)
+		expect(unfold()).toBeNull()
+		expect(searchState.loadMore).not.toHaveBeenCalled()
+		// the pressed button is gone; focus continues at the first revealed artist
+		expect(screen.getByRole('link', { name: /^\S* ?Artist 5$/ })).toHaveFocus()
+	})
+
+	it.each([1, 4])('has no button for %i artists', async (n) => {
+		searchState = baseState({ artists: artists(n) })
+		render(<SearchPage />)
+		await act(async () => {})
+
+		expect(shown()).toBe(n)
+		expect(unfold()).toBeNull()
+	})
+
+	it('counts a single folded artist', async () => {
+		searchState = baseState({ artists: artists(5) })
+		render(<SearchPage />)
+		await act(async () => {})
+
+		expect(shown()).toBe(4)
+		expect(unfold()).toHaveTextContent('아티스트 1명 더 보기')
+	})
+
+	it('offers the next page only after the fold is open, never both buttons', async () => {
+		searchState = baseState({ artists: artists(20), hasMore: { album: 0, artist: 1, track: 0 } })
+		render(<SearchPage />)
+		await act(async () => {})
+
+		expect(page()).toBeNull()
+		fireEvent.click(unfold()!)
+		expect(unfold()).toBeNull()
+		fireEvent.click(page()!)
+		expect(searchState.loadMore).toHaveBeenCalledWith('artist')
+	})
+
+	it('shows every artist in full-size cards with the 아티스트 filter', async () => {
+		searchState = baseState({ artists: artists(20), hasMore: { album: 0, artist: 1, track: 0 } })
+		render(<SearchPage />)
+		await act(async () => {})
+
+		fireEvent.click(screen.getByRole('button', { name: /^아티스트\s*20$/ }))
+		expect(shown()).toBe(20)
+		expect(unfold()).toBeNull()
+		expect(page()).toBeInTheDocument()
+		expect(document.querySelector('.gs-agrid')).not.toHaveClass('is-compact')
+	})
+
+	it('folds again for a new query', async () => {
+		vi.useFakeTimers()
+		searchState = baseState({ artists: artists(20) })
+		render(<SearchPage />)
+		await act(async () => {})
+		fireEvent.click(unfold()!)
+		expect(shown()).toBe(20)
+
+		fireEvent.change(screen.getByLabelText('검색'), { target: { value: 'green' } })
+		act(() => {
+			vi.advanceTimersByTime(200)
+		})
+		await act(async () => {})
+		expect(shown()).toBe(4)
+		expect(unfold()).toHaveTextContent('아티스트 16명 더 보기')
+	})
+
+	it('names no page kind on the card', async () => {
+		searchState = baseState({ artists: artists(1) })
+		render(<SearchPage />)
+		await act(async () => {})
+		expect(screen.queryByText(/허브/)).toBeNull()
+	})
+})
+
 describe('/search result announcement', () => {
 	it('announces the result summary from a region that predates the results', async () => {
 		replacePageUrl('/search')

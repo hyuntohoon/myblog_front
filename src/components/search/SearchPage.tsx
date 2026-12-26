@@ -58,20 +58,14 @@ function ReviewCard({ r }: { r: ReviewHit }) {
 	)
 }
 
-function ArtistCard({ a }: { a: ArtistHit }) {
+function ArtistCard({ a, size }: { a: ArtistHit, size: number }) {
 	return (
 		// no catalog id → no hub page; render a dead card instead of /artist/null/
 		// (mirrors HeaderSearch's 'static' row for id-less artists)
 		<a href={a.id ? artistHref(a.id) : undefined} className="gs-acard">
-			<GCover name={a.name} src={a.cover} size={84} shape="circle" />
+			<GCover name={a.name} src={a.cover} size={size} shape="circle" />
 			<div className="gs-acard-body">
 				<div className="gs-acard-namerow"><h3 className="serif gs-acard-name">{a.name}</h3></div>
-				{a.id && (
-					<span className="mono gs-acard-go">
-아티스트 허브
-<span aria-hidden="true">→</span>
-					</span>
-				)}
 			</div>
 		</a>
 	)
@@ -254,6 +248,9 @@ function MoreRow({ kind, s }: { kind: SearchKind, s: UseMusicSearch }) {
 	)
 }
 
+/** Artists shown under 전체 before the reader asks for the rest. */
+const ARTIST_FOLD = 4
+
 export default function SearchPage() {
 	const s = useMusicSearch({ recallTypes: ['album', 'artist', 'track'] })
 	const { setQuery, runDbSearch } = s
@@ -266,6 +263,8 @@ export default function SearchPage() {
 	const [reviewsFailed, setReviewsFailed] = useState(false)
 	const [retryTick, setRetryTick] = useState(0)
 	const [filter, setFilter] = useState<Facet>('all')
+	const [artistsOpen, setArtistsOpen] = useState(false)
+	const artistGrid = useRef<HTMLDivElement>(null)
 	const debounceRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
 
 	/**
@@ -327,6 +326,7 @@ export default function SearchPage() {
 	// push the committed query into the search core + the review filter
 	useEffect(() => {
 		setFilter('all')
+		setArtistsOpen(false)
 		setQuery(q)
 		if (!q.trim()) {
 			setReviews([])
@@ -373,9 +373,20 @@ export default function SearchPage() {
 			runDbSearch()
 	}, [s.query, retryTick, runDbSearch])
 
+	// The button that unfolds the artists is gone once pressed, so keyboard focus
+	// moves on to the first artist it revealed instead of falling back to <body>.
+	useEffect(() => {
+		if (artistsOpen)
+			artistGrid.current?.querySelectorAll<HTMLElement>('.gs-acard')[ARTIST_FOLD]?.focus()
+	}, [artistsOpen])
+
 	const query = q.trim()
 	const total = reviews.length + s.artists.length + s.albums.length + s.tracks.length
 	const show = (k: Facet) => filter === 'all' || filter === k
+	// Under 전체 an album title used to sit below 20 artists. Paging waits behind
+	// the fold: its button takes this one's place once every loaded artist shows.
+	const foldedArtists = filter === 'all' && !artistsOpen ? Math.max(0, s.artists.length - ARTIST_FOLD) : 0
+	const shownArtists = foldedArtists > 0 ? s.artists.slice(0, ARTIST_FOLD) : s.artists
 	const empty = !query
 	// A failed search is not an empty one. Before this, `검색 실패` was computed
 	// by the hook and dropped on the floor here, so a 5xx or a dead network
@@ -486,8 +497,18 @@ export default function SearchPage() {
 					)}
 					{show('artist') && s.artists.length > 0 && (
 						<Section label="아티스트" count={s.artists.length}>
-							<div className="gs-agrid">{s.artists.map(a => <ArtistCard key={a.id ?? a.name} a={a} />)}</div>
-							<MoreRow kind="artist" s={s} />
+							<div ref={artistGrid} className={`gs-agrid${filter === 'all' ? ' is-compact' : ''}`}>
+								{shownArtists.map(a => <ArtistCard key={a.id ?? a.name} a={a} size={filter === 'all' ? 32 : 84} />)}
+							</div>
+							{foldedArtists > 0 ?
+								(
+									<div className="gs-more">
+										<button type="button" className="gs-more-btn mono" onClick={() => setArtistsOpen(true)}>
+											{`아티스트 ${foldedArtists}명 더 보기`}
+										</button>
+									</div>
+								) :
+								<MoreRow kind="artist" s={s} />}
 						</Section>
 					)}
 					{show('album') && s.albums.length > 0 && (
