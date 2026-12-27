@@ -81,13 +81,37 @@ describe('apiFetch', () => {
     expect(mockGoLogin).not.toHaveBeenCalled()
   })
 
-  it('on 401 with a failed refresh redirects to login and returns null', async () => {
+  it('on 401 with a failed refresh leaves a reader on a public page', async () => {
+    mockGetToken.mockReturnValue('stale')
+    mockRefresh.mockResolvedValue(null)
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(res(401)))
+
+    for (const path of ['/', '/reviews/', '/members/?u=someone', '/writers/']) {
+      window.history.replaceState(null, '', path)
+      expect(await apiFetch('/api/x')).toBeNull()
+    }
+    expect(mockGoLogin).not.toHaveBeenCalled()
+  })
+
+  it.each(['/settings/', '/write/?id=1', '/drafts', '/admin/automation/', '/members/?me'])('on 401 with a failed refresh redirects a read on %s', async (path) => {
+    window.history.replaceState(null, '', path)
+    mockGetToken.mockReturnValue('stale')
+    mockRefresh.mockResolvedValue(null)
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(res(401)))
+
+    await apiFetch('/api/x')
+    window.history.replaceState(null, '', '/')
+
+    expect(mockGoLogin).toHaveBeenCalledWith(true)
+  })
+
+  it('on 401 with a failed refresh redirects a write to login and returns null', async () => {
     mockGetToken.mockReturnValue('stale')
     mockRefresh.mockResolvedValue(null)
     const fetchMock = vi.fn().mockResolvedValue(res(401))
     vi.stubGlobal('fetch', fetchMock)
 
-    const r = await apiFetch('/api/x')
+    const r = await apiFetch('/api/x', { method: 'POST' })
 
     expect(r).toBeNull()
     expect(mockGoLogin).toHaveBeenCalledWith(true)
@@ -100,7 +124,7 @@ describe('apiFetch', () => {
     const fetchMock = vi.fn().mockResolvedValue(res(401))
     vi.stubGlobal('fetch', fetchMock)
 
-    const r = await apiFetch('/api/x')
+    const r = await apiFetch('/api/x', { method: 'POST' })
 
     expect(r).toBeNull()
     expect(mockGoLogin).toHaveBeenCalledWith(true)

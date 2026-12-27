@@ -89,4 +89,9 @@ export interface DraftPersist {
   // the next save re-creates the row and collides on the unique slug (409
   // "같은 제목의 글이 이미 있습니다"). Optional: older drafts have none.
   dbPostId?: string | null
+  // The row's status when it was loaded or saved: 임시저장 must not turn a
+  // published post back into a draft.
+  dbStatus?: string | null
+  // Typed here and not yet sent to the server. ?id= offers it back on the next open.
+  unsaved?: boolean
 }

@@ -65,7 +65,8 @@ function subFromIdToken(): string | null {
     const idToken = localStorage.getItem(ID_KEY)
     if (!idToken)
       return null
-    const payload = JSON.parse(atob(idToken.split('.')[1])) as { sub?: unknown }
+    // A JWT is base64url; atob only reads plain base64.
+    const payload = JSON.parse(atob(idToken.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))) as { sub?: unknown }
     return typeof payload.sub === 'string' && payload.sub ? payload.sub : null
   }
   catch {
