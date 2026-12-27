@@ -50,6 +50,15 @@ describe('auth identity', () => {
     expect(getAuthGeneration()).toBe(0)
   })
 
+  it('reads a base64url payload', async () => {
+    const payload = btoa(JSON.stringify({ sub: 'user-a', x: '~~~???>>>' }))
+    expect(payload).toMatch(/[+/]/)
+    localStorage.setItem('id_token', `h.${payload.replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')}.s`)
+    const { getAuthIdentity } = await freshIdentity()
+
+    expect(getAuthIdentity()).toBe('user-a')
+  })
+
   it('reports anon, not a crash, for a malformed id_token', async () => {
     localStorage.setItem('id_token', 'not-a-jwt')
     const { getAuthIdentity, ANONYMOUS_IDENTITY } = await freshIdentity()

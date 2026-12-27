@@ -302,8 +302,14 @@ async function refreshAccessTokenOnce(): Promise<string | null> {
 			headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
 			body,
 		})
-		if (!resp.ok)
+		if (!resp.ok) {
+			// `invalid_grant` is Cognito saying this session is over (expired or
+			// revoked). Any other refusal — throttling, a 5xx — says nothing about it.
+			const { error } = await resp.json().catch(() => ({})) as { error?: string }
+			if (resp.status === 400 && error === 'invalid_grant' && isAuthEpochCurrent(epoch))
+				forgetSession()
 			return null
+		}
 		const json = await resp.json() as { access_token?: string, id_token?: string }
 		if (!json.access_token)
 			return null
@@ -323,6 +329,14 @@ async function refreshAccessTokenOnce(): Promise<string | null> {
 	catch {
 		return null
 	}
+}
+
+/** Drop the stored tokens and tell this tab's subscribers; other tabs get `storage`. */
+function forgetSession(): void {
+	localStorage.removeItem(LS_ACCESS)
+	localStorage.removeItem(LS_ID)
+	localStorage.removeItem(LS_REFRESH)
+	syncAuthIdentity(true)
 }
 
 export function logout() {

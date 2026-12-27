@@ -68,10 +68,27 @@ export interface ApiFetchOptions extends RequestInit {
 // UI forever (REFACTOR Step 2 — apiFetch previously had no timeout at all).
 const DEFAULT_TIMEOUT_MS = 15000
 
+/** Pages with nothing to show a signed-out visitor. */
+const MEMBER_PAGE = /^\/(?:settings|write|drafts|admin)(?:\/|$)/
+
+/**
+ * Does a dead session have to interrupt this request with the login page?
+ *
+ * Every page mounts signed-in reads (the bucket tray, the Spotify token, "is this the
+ * owner?"), so redirecting on any of them threw a reader whose session had expired out
+ * of a public page they were reading. Something the user did still asks them to sign in.
+ */
+function mustSignIn(method = 'GET'): boolean {
+	if (!/^(?:GET|HEAD)$/i.test(method))
+		return true
+	const { pathname, search } = window.location
+	return MEMBER_PAGE.test(pathname) || (/^\/members\/?$/.test(pathname) && new URLSearchParams(search).has('me'))
+}
+
 /**
  * Authed fetch. On 401, tries the refresh_token flow once. If refresh succeeds,
- * retries the original request with the new access_token. If refresh fails,
- * redirects to login and returns null.
+ * retries the original request with the new access_token. If refresh fails, returns
+ * null, and redirects to login when {@link mustSignIn} says so.
  *
  * Every call is bounded by a timeout (default {@link DEFAULT_TIMEOUT_MS}); a
  * caller-supplied `signal` composes with it so a superseded request (e.g.
@@ -117,8 +134,10 @@ export async function apiFetch(path: string, options: ApiFetchOptions = {}): Pro
 				if (res.status !== 401)
 					return res
 			}
-			console.warn('Auth refresh failed — redirecting to login')
-			goLogin(true)
+			if (mustSignIn(init.method)) {
+				console.warn('Auth refresh failed — redirecting to login')
+				goLogin(true)
+			}
 			return null
 		}
 
