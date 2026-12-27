@@ -222,8 +222,10 @@
 	top: calc(100% + 6px);
 	right: 16px;
 	z-index: 6;
-	width: 232px;
+	width: 340px;
 	max-width: calc(100vw - 32px);
+	max-height: calc(100dvh - 140px);
+	overflow-y: auto;
 	box-sizing: border-box;
 	padding: 12px;
 	color: #fff;
