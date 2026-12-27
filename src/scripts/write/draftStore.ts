@@ -77,6 +77,27 @@ export function saveDraftSlot(albumId: string | null, draft: DraftPersist): void
 	catch { /* quota / SSR */ }
 }
 
+/** The slot holding text for this post that never reached the server, if any. */
+export function findUnsavedSlot(postId: string): Partial<DraftPersist> | null {
+	try {
+		for (let i = 0; i < localStorage.length; i++) {
+			const key = localStorage.key(i)
+			if (!key?.startsWith(`${PREFIX}:`) || key === ACTIVE_KEY)
+				continue
+			const slot = JSON.parse(localStorage.getItem(key) ?? '{}') as Partial<DraftPersist>
+			if (slot.unsaved && slot.dbPostId === postId)
+				return slot
+		}
+	}
+	catch { /* SSR / parse */ }
+	return null
+}
+
+/** Whether a storage event is about this subject's slot. */
+export function isSlotKey(key: string | null, albumId: string | null): boolean {
+	return key === slotKey(albumId)
+}
+
 /** Drop a subject's draft slot (on reset / after publish). */
 export function removeDraftSlot(albumId: string | null): void {
 	try {
