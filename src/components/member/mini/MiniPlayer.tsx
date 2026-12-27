@@ -15,7 +15,10 @@ import { isDesktopShell } from './desktopShell'
 import TitleBar from './TitleBar'
 import QueueView from './QueueView'
 import { useRoomyWindow } from './useRoomyWindow'
+import { LyricFontPicker } from '../lyrics/LyricFontPicker'
+import { useLyricFont } from '../lyrics/lyricFont'
 import { LyricsLine, readStoredStyle } from '../lyrics/LyricsLine'
+import { useDismissable } from '@lib/useDismissable'
 import { useCoverAccent } from './coverAccent'
 import { useShape } from './useShape'
 import { useQuiet } from './useQuiet'
@@ -43,16 +46,19 @@ function formatMs(ms: number | null): string {
   return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`
 }
 
-function MiniLyrics({ trackId, positionMs, cover, zoom, onSeek }: {
+function MiniLyrics({ trackId, positionMs, cover, zoom, onSeek, fontsOpen, onFonts }: {
   trackId: string
   zoom: number
   positionMs: number | null
   cover: string | null
   onSeek: ((ms: number) => void) | null
+  fontsOpen: boolean
+  onFonts: () => void
 }) {
   const { phase, segs, showKo, setShowKo, emptyText, reload } = useLyricsDocument(trackId)
   // The same style choice and line component as the web viewer.
   const [style] = useState(readStoredStyle)
+  const { face, loaded: fontLoaded } = useLyricFont('mini')
   const synced = segs.some(s => s.start_ms != null)
   const focus = synced && positionMs != null ?
     focusIndexForMs(segs, positionMs + leadMsForStyle(style)) :
@@ -73,11 +79,11 @@ function MiniLyrics({ trackId, positionMs, cover, zoom, onSeek }: {
   useEffect(() => {
     if (!browsing)
       lines.current[focus]?.scrollIntoView?.({ block: 'center', behavior: 'smooth' })
-  }, [focus, showKo, zoom, browsing])
+  }, [focus, showKo, zoom, browsing, face, fontLoaded])
   const hasKo = segs.some(s => s.text_ko)
 
   return (
-    <div className="mini-lyrics" data-lyv-style={style} data-synced={synced || undefined} data-lyv-browse={browsing ? '' : undefined}>
+    <div className="mini-lyrics" data-lyv-style={style} data-synced={synced || undefined} data-lyv-browse={browsing ? '' : undefined} style={{ '--lyric-face': face || undefined } as React.CSSProperties}>
       <div className={cover ? 'lyv-bg' : 'lyv-bg is-empty'} style={cover ? { backgroundImage: `url("${cover}")` } : undefined} aria-hidden="true" />
       <div className="lyv-bg-overlay" aria-hidden="true" />
       {phase.k === 'loading' && <div className="mini-lyrics-note">불러오는 중…</div>}
@@ -90,9 +96,12 @@ function MiniLyrics({ trackId, positionMs, cover, zoom, onSeek }: {
       {phase.k === 'ready' && segs.length === 0 && <div className="mini-lyrics-note">{emptyText}</div>}
       {phase.k === 'ready' && segs.length > 0 && (
         <>
-          {hasKo && (
-            <button type="button" className="mini-ko" aria-pressed={showKo} onClick={() => setShowKo(v => !v)}>번역</button>
-          )}
+          <div className="mini-tools">
+            {hasKo && (
+              <button type="button" className="mini-ko" aria-pressed={showKo} onClick={() => setShowKo(v => !v)}>번역</button>
+            )}
+            <button type="button" className="mini-ko" aria-expanded={fontsOpen} onClick={onFonts}>글꼴</button>
+          </div>
           <div
 	className="mini-scroll"
 	// Ctrl + wheel is the text size, not scrolling.
@@ -130,6 +139,8 @@ function Player() {
   const [view, setView] = useState<'pick' | 'queue' | null>(null)
   const [picked, setPicked] = useState<PickNotice | null>(null)
   const desktop = isDesktopShell()
+  const [fontsOpen, setFontsOpen] = useState(false)
+  const fontsRef = useRef<HTMLDivElement>(null)
 
   const external = state.external
   const trackId = external?.spotifyTrackId ?? playbackSession.currentSpotifyTrackId()
@@ -160,6 +171,9 @@ function Player() {
     }
     catch { /* storage unavailable: the choice lasts for this window only */ }
   }
+  // Here, not in MiniLyrics: that one remounts on every song.
+  const showFonts = fontsOpen && lyrics && known && view === null && shape === 'stage'
+  useDismissable(showFonts, () => setFontsOpen(false), fontsRef, { trapFocus: false, autoFocus: false })
   const canSeek = !disabled && state.capabilityTier === 'full' && Boolean(durationMs)
 
   const controls = (
@@ -196,6 +210,8 @@ function Player() {
 	cover={cover}
 	zoom={zoom}
 	onSeek={canSeek ? ms => void seekPlayback(ms, setNotice) : null}
+	fontsOpen={showFonts}
+	onFonts={() => setFontsOpen(v => !v)}
       />
     ) :
     <div className="mini-lyrics"><div className="mini-lyrics-note">이 곡은 가사를 볼 수 없어요</div></div>
@@ -302,6 +318,13 @@ function Player() {
         </div>
       )}
       </div>
+
+      {showFonts && (
+        <div className="mini-fonts" ref={fontsRef} role="dialog" aria-label="가사 글꼴">
+          <button type="button" className="mini-fonts-x" aria-label="글꼴 닫기" onClick={() => setFontsOpen(false)}>✕</button>
+          <LyricFontPicker />
+        </div>
+      )}
 
       <PlaybackOwnerBanner state={state} />
       {picked && (
