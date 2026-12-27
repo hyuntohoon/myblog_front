@@ -49,7 +49,13 @@ describe('the choice', () => {
 
 	it('reaches every open surface, is stored, and goes back to 기본', async () => {
 		const { Lines, LyricFontPicker } = await load()
-		render(<><Lines surface="viewer" /><Lines surface="sheet" /><LyricFontPicker /></>)
+		render(
+<>
+<Lines surface="viewer" />
+<Lines surface="sheet" />
+<LyricFontPicker />
+</>,
+)
 		fireEvent.click(screen.getByRole('button', { name: /^Inter/ }))
 		fireEvent.click(screen.getByRole('button', { name: /^고운바탕/ }))
 		expect(screen.getByTestId('viewer').textContent).toBe('"Inter","Gowun Batang",')
