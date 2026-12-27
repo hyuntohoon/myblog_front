@@ -52,6 +52,11 @@ export interface SessionNotice {
    * one, and surfaces branch on `reason` to decide whether to offer a retry.
    */
   reason?: PlayFailure['reason'] | 'no-active-device'
+  /**
+   * The row whose START failed, for 다시 시도. Absent on every other failure: after a
+   * failed pause, seek or skip, "retry" would restart a song nobody asked to restart.
+   */
+  retryItemId?: string
 }
 
 /**
@@ -201,7 +206,8 @@ type SessionCommand =
 	{ kind: 'next' } |
 	{ kind: 'previous' } |
 	{ kind: 'mode', cmd: PlaybackModeCommand } |
-	{ kind: 'transfer', deviceId: string } |
+	/** `keepPaused` is absent from a tab older than the field: the transfer then plays, as it did. */
+	{ kind: 'transfer', deviceId: string, keepPaused?: boolean } |
 	/**
 	 * "기기 다시 찾기". A mirror lists devices for its own picker perfectly well,
 	 * but the RECOVERY is the owner's to make: `noActiveDevice` is broadcast
@@ -809,9 +815,9 @@ function noticeForCommand(r: Exclude<PlayerCommandOutcome, { ok: true }>): Sessi
  * `confirmRemote: false` where the device was demonstrably playing a moment ago (a
  * natural advance, ⏮) — see `PlayOptions`. A fresh press keeps the default.
  */
-async function playFrom(index: number, opts?: PlayOptions): Promise<PlayOutcome | null> {
+async function playFrom(index: number, opts?: PlayOptions, offerRetry = true): Promise<PlayOutcome | null> {
   try {
-    return await playFromIndex(index, opts)
+    return await playFromIndex(index, opts, offerRetry)
   }
   catch (e) {
     // Every return path clears `pendingItemId`; a throw must not leave the bar
@@ -822,11 +828,13 @@ async function playFrom(index: number, opts?: PlayOptions): Promise<PlayOutcome 
   }
 }
 
-async function playFromIndex(index: number, opts: PlayOptions | undefined): Promise<PlayOutcome | null> {
+async function playFromIndex(index: number, opts: PlayOptions | undefined, offerRetry: boolean): Promise<PlayOutcome | null> {
   const rows = queueRows()
   const head = rows[index]
   if (!head)
     return null
+  const startFailed = (f: PlayFailure): SessionNotice =>
+    offerRetry ? { ...noticeForFailure(f), retryItemId: head.itemId } : noticeForFailure(f)
   patch({ busy: true, pendingItemId: head.itemId, pendingLabel: null })
   // IDENTITY-ALIGNED (ARCH-playback-authority-convergence Step 1). `resolveTail`
   // used to hand back a filtered `string[]`, so a head that could not resolve made
@@ -837,7 +845,7 @@ async function playFromIndex(index: number, opts: PlayOptions | undefined): Prom
   const tail = await resolveTail(tailRowsFrom(rows.slice(index)))
   if (tail.resolved.length === 0) {
     const unresolvable: PlayFailure = { ok: false, reason: 'unresolvable', message: '이 곡을 재생할 수 없어요.' }
-    authoritativePatch({ busy: false, pendingItemId: null, notice: noticeForFailure(unresolvable) })
+    authoritativePatch({ busy: false, pendingItemId: null, notice: startFailed(unresolvable) })
     return unresolvable
   }
   const started = tail.resolved[0]
@@ -849,7 +857,7 @@ async function playFromIndex(index: number, opts: PlayOptions | undefined): Prom
   if (!r.ok) {
     // T2: a play failure PRESERVES the queue. Nothing is removed, nothing is
     // reordered — the rows stay exactly as they were and only the notice changes.
-    authoritativePatch({ busy: false, pendingItemId: null, notice: noticeForFailure(r) })
+    authoritativePatch({ busy: false, pendingItemId: null, notice: startFailed(r) })
     return r
   }
   // AUTHORITATIVE: this is the local action's own confirmed result. `play()` just
@@ -1773,6 +1781,8 @@ async function runMode(cmd: PlaybackModeCommand): Promise<PlaybackModeOutcome> {
     authoritativePatch({ volumePercent: before.volumePercent })
   }
   else if (r.reason === 'no-capability') {
+    // Refused, so the device still has the old value.
+    authoritativePatch(rollbackFor(cmd, before))
     rememberSpotifyTransportProbe('no-capability')
     patch({ capabilityTier: 'fallback' })
   }
@@ -1818,7 +1828,12 @@ async function refreshDevices() {
   return r
 }
 
-async function transferTo(deviceId: string, opts?: { raiseInPageFirst?: boolean, keepPaused?: boolean }): Promise<TransferOutcome> {
+export type DeviceTransferResult =
+	TransferOutcome |
+	/** Handed to the owning tab, which moves the sound (or says it could not). */
+	{ ok: false, reason: 'forwarded' }
+
+async function transferTo(deviceId: string, opts?: { raiseInPageFirst?: boolean, keepPaused?: boolean }): Promise<DeviceTransferResult> {
   // GATED (ARCH-playback-authority-convergence Step 1), and the two halves are
   // gated DIFFERENTLY on purpose.
   //
@@ -1835,8 +1850,11 @@ async function transferTo(deviceId: string, opts?: { raiseInPageFirst?: boolean,
     if (!await playbackOwnership.ensureOwner())
       return { ok: false, reason: 'transient' }
   }
-  else if (!current.isOwner && !await gate({ kind: 'transfer', deviceId })) {
-    return { ok: false, reason: 'transient' }
+  else if (!current.isOwner) {
+    // `gate` also answers false when nobody owned playback and the claim failed.
+    const forwarded = current.ownerPresent
+    if (!await gate({ kind: 'transfer', deviceId, keepPaused: opts?.keepPaused }))
+      return { ok: false, reason: forwarded ? 'forwarded' : 'transient' }
   }
   const r = await transferPlayback(deviceId, opts)
   if (!r.ok)
@@ -2230,7 +2248,7 @@ export const SKIP_CONFIRM_MS = 1_500
  */
 async function skipTo(index: number): Promise<void> {
   const sentMs = performance.now()
-  const r = await playFrom(index, { confirmRemote: false })
+  const r = await playFrom(index, { confirmRemote: false }, false)
   if (r?.ok)
     void confirmSkipPosition(sentMs)
 }
@@ -2272,8 +2290,12 @@ async function runPrevious(): Promise<void> {
   if (!current.currentItemId && current.external)
     return externalAdvance('previous')
   const i = rowIndex(current.currentItemId)
-  if (i > 0 && (current.isOwner || await gate({ kind: 'previous' })))
+  if (i < 0 || !(current.isOwner || await gate({ kind: 'previous' })))
+    return
+  if (i > 0)
     await skipTo(i - 1)
+  else // Nothing before the first row: back to the start of its song.
+    await seekTo(0)
 }
 
 export const playbackSession = {
@@ -3280,11 +3302,44 @@ async function advance(cause: 'completed' | 'skip'): Promise<void> {
     await skipTo(nextIdx)
 }
 
+/** The latest forwarded `play-at`, so an earlier one still reading the tree gives way to it. */
+let playAtPress = 0
+
+/**
+ * A mirror asked for a row of its own tree, which this tab's cached copy may not have
+ * yet (it was queued over there). Read the tree ONCE and look again; a row still
+ * missing after that is gone, and `playAt` leaves it alone.
+ */
+async function playAtForMirror(itemId: string): Promise<void> {
+  const press = ++playAtPress
+  if (rowIndex(itemId) < 0) {
+    await bucketStore.ensureFresh(true)
+    if (press !== playAtPress || !current.isOwner)
+      return
+  }
+  await playbackSession.playAt(itemId)
+}
+
+const TRANSFER_FAILED = '기기를 바꾸지 못했어요. 잠시 후 다시 시도해 주세요'
+
+/** The picker that asked is in another tab and closed on "sent", so a failure is said here. */
+async function transferForMirror(deviceId: string, keepPaused: boolean | undefined): Promise<void> {
+  const r = await playbackSession.transferTo(deviceId, { keepPaused })
+  if (r.ok) {
+    if (current.notice?.message === TRANSFER_FAILED)
+      patch({ notice: null })
+  }
+  else if (r.reason !== 'forwarded') {
+    const message = r.reason === 'no-capability' ? '기기 전환은 Spotify Premium이 필요해요' : TRANSFER_FAILED
+    patch({ notice: { tone: 'error', message, reason: r.reason } })
+  }
+}
+
 async function executeCommand(command: SessionCommand): Promise<void> {
   if (!current.isOwner)
     return
   if (command.kind === 'play-at')
-    await playbackSession.playAt(command.itemId)
+    await playAtForMirror(command.itemId)
   else if (command.kind === 'toggle-play')
     await playbackSession.togglePlay()
   else if (command.kind === 'seek')
@@ -3296,7 +3351,7 @@ async function executeCommand(command: SessionCommand): Promise<void> {
   else if (command.kind === 'mode')
     await playbackSession.setMode(command.cmd)
   else if (command.kind === 'transfer')
-    await playbackSession.transferTo(command.deviceId)
+    await transferForMirror(command.deviceId, command.keepPaused)
   else if (command.kind === 'refresh-devices')
     await playbackSession.refreshDevices()
   else

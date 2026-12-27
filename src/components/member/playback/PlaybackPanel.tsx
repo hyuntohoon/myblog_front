@@ -12,7 +12,7 @@ import { nonCoalescingBlocked, playbackSession } from '@lib/playback/session'
 import { canControlPlayback } from '@lib/playback/ownership'
 import { PlaybackOwnerBanner } from './PlaybackOwnerBanner'
 import { bucketStore, useBucketStore } from '@lib/pocketBuckit/bucketStore'
-import { resolveDbAlbumId } from '@lib/spotifyCatalog'
+import { lookupCatalogAlbumId } from '@lib/spotifyCatalog'
 import { providerStore } from '@lib/playback/provider'
 import { observePlaybackLifecycle } from '@lib/playback/lifecycle'
 import { useDismissable } from '@lib/useDismissable'
@@ -138,7 +138,7 @@ function albumIdFor(row: BoardAlbum | null): string | null {
  * carries the Spotify album id (`adoptLive`, from the same one-shot read that
  * was already fetching it and dropping it), so it resolves through the SAME
  * `by-spotify` catalog lookup `NowPlaying`'s live artist/album links already use
- * — no new endpoint.
+ * — no new endpoint. A press that cannot open an album says why.
  */
 export function openPlaybackAlbum(row: BoardAlbum | null, external?: ExternalNowPlaying | null): void {
   const albumId = albumIdFor(row)
@@ -147,11 +147,23 @@ export function openPlaybackAlbum(row: BoardAlbum | null, external?: ExternalNow
     return
   }
   if (!row && external?.spotifyAlbumId) {
-    void resolveDbAlbumId(external.spotifyAlbumId).then((id) => {
-      if (id)
-        openAlbum({ albumId: id, artist: external.artist ?? undefined })
-    })
+    void lookupCatalogAlbumId(external.spotifyAlbumId).then(
+      (id) => {
+        if (id)
+          openAlbum({ albumId: id, artist: external.artist ?? undefined })
+        else
+          reportFailure('아직 buckit에 없는 앨범이에요')
+      },
+      () => reportFailure('앨범 정보를 불러오지 못했어요. 다시 시도해 주세요'),
+    )
+    return
   }
+  if (row || external)
+    reportFailure('이 곡은 앨범 정보를 볼 수 없어요')
+}
+
+function reportFailure(message: string): void {
+  playbackSession.reportNotice({ tone: 'error', message })
 }
 
 /**
@@ -254,7 +266,8 @@ export function PlaybackEntries({ current, state, onOpenLyrics, onOpenTrackInfo 
 }
 
 export function PlaybackNotices({ state, queue }: { state: PlaybackSessionState, queue: BoardAlbum[] }) {
-  const retryId = state.currentItemId ?? queue[0]?.itemId ?? null
+  // Only a song that failed to start can be started again, and only while it is still queued.
+  const retryId = queue.find(row => row.itemId === state.notice?.retryItemId)?.itemId
   return (
     <>
       {state.degraded && state.notice?.tone === 'degraded' && (
@@ -274,8 +287,8 @@ export function PlaybackNotices({ state, queue }: { state: PlaybackSessionState,
             (
               <button type="button" onClick={() => void playbackSession.refreshDevices()}>기기 다시 검색</button>
             ) :
-            (
-              <button type="button" disabled={!retryId || nonCoalescingBlocked(state)} onClick={() => retryId && void playbackSession.playAt(retryId)}>다시 시도</button>
+            retryId && (
+              <button type="button" disabled={nonCoalescingBlocked(state)} onClick={() => void playbackSession.playAt(retryId)}>다시 시도</button>
             )}
         </div>
       )}
@@ -289,13 +302,20 @@ async function removeQueueItem(itemId: string): Promise<void> {
     return
   try {
     await deleteBucketItem(bucket.id, itemId)
+  }
+  catch {
+    // The server did not confirm the membership change; leave the shared tree intact.
+    reportFailure('대기열에서 빼지 못했어요. 다시 시도해 주세요')
+    return
+  }
+  try {
     await playbackSession.onRemoved(itemId)
     // Non-current removals are outside the session transition; apply the confirmed
     // membership delete here. Current removal already did this, so the pass is idempotent.
     bucketStore.setTree(withoutQueueItems(bucketStore.getTree(), bucket.id, [itemId]))
   }
   catch {
-    // The server did not confirm the membership change; leave the shared tree intact.
+    // The row is gone; only moving on to the next song threw.
   }
 }
 

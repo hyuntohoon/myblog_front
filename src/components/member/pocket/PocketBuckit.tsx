@@ -51,6 +51,16 @@ function PocketBuckitInner() {
     window.addEventListener(ENT_OPEN_LIVE_LYRICS, onOpen)
     return () => window.removeEventListener(ENT_OPEN_LIVE_LYRICS, onOpen)
   }, [])
+  // This island outlives the page, so both close across ClientRouter swaps, like
+  // AlbumOverlay. Not through the sheet's `onClose`: that would reopen the viewer.
+  useEffect(() => {
+    const onNav = () => {
+      setLiveLyrics(null)
+      setFullLyrics(null)
+    }
+    document.addEventListener('astro:before-swap', onNav)
+    return () => document.removeEventListener('astro:before-swap', onNav)
+  }, [])
   // Cross-island toggle bridge: the member My Buckit board (a separate React
   // root) dispatches `pb:toggle` from its toolbar button; flip the in-memory tray
   // `open` here, where usePocket() is inside the provider. setOpen is pure state —

@@ -107,6 +107,19 @@ describe('playbackLikeControl', () => {
 })
 
 describe('playbackDevicePicker', () => {
+  it('treats a switch handed to another tab as done, not failed', async () => {
+    const devices: PlaybackDevice[] = [{ id: 'speaker', name: 'Speaker', type: 'Speaker', isActive: false, isInPage: false }]
+    const onSwitched = vi.fn()
+    render(
+      <PlaybackDevicePicker name="Phone" devices={devices} activeDeviceId={null} onRefresh={vi.fn().mockResolvedValue({ ok: true, devices })} onTransfer={vi.fn().mockResolvedValue({ ok: false, reason: 'forwarded' })} onSwitched={onSwitched} />,
+    )
+    fireEvent.click(screen.getByRole('button', { name: '재생 기기 바꾸기' }))
+    fireEvent.click(await screen.findByRole('option', { name: /Speaker/ }))
+
+    await waitFor(() => expect(onSwitched).toHaveBeenCalled())
+    expect(screen.queryByRole('listbox')).toBeNull()
+  })
+
   const devices: PlaybackDevice[] = [
     { id: 'phone', name: 'Phone', type: 'Smartphone', isActive: true, isInPage: false },
     { id: 'speaker', name: 'Speaker', type: 'Speaker', isActive: false, isInPage: false },

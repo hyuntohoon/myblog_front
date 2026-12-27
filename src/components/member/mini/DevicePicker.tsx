@@ -47,7 +47,8 @@ export default function DevicePicker({ name, devices, activeId, playing }: Props
     setError('')
     // Paused stays paused: choosing where must not start the music.
     const result = await playbackSession.transferTo(id, { keepPaused: !playing })
-    if (!result.ok) {
+    // 'forwarded': the tab that owns playback has it, and says so if it fails.
+    if (!result.ok && result.reason !== 'forwarded') {
       setError('기기를 바꾸지 못했어요')
       return
     }
