@@ -16,7 +16,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { PLAYBACK_KIND, PLAYBACK_TYPE, SLIB_KIND } from './buckets'
 import { canAcceptAlbumDrag, canAcceptBucketDrag, memberAcceptsLabel, routeAlbumDrop } from './boardDnd'
 import { fromDndItem, toDndItem } from './entityDrag'
-import { boardDragAccepts, externalAlbumCopy } from './pocketBuckit/boardDnd'
+import { boardDragAccepts, externalAlbumCopy, externalTrackCopy } from './pocketBuckit/boardDnd'
 import { PB_BOARD_DND_END_EVENT, PB_BOARD_DND_START_EVENT } from './pocketBuckit/events'
 
 function bucket(over: Partial<BoardBucket> = {}): BoardBucket {
@@ -43,6 +43,7 @@ function mockOps(tree: BoardBucket[] = []): DropOps {
     moveBucketInto: vi.fn(),
     expandSource: vi.fn(),
     queueTrack: vi.fn(),
+    addTrack: vi.fn(),
     expandAlbumTracks: vi.fn(),
   }
 }
@@ -256,6 +257,14 @@ describe('pocket external album copy bridge', () => {
       origin: { kind: 'external', copies: true },
     })).toBeNull()
   })
+
+  it('reads a song copy with its parent album, and nothing else', () => {
+    const track = { entity: 'track' as const, trackId: 'track-1', albumId: 'album-1' }
+    expect(externalTrackCopy({ ref: track, origin: { kind: 'external', copies: true } }))
+      .toEqual({ trackId: 'track-1', albumId: 'album-1', title: '곡' })
+    expect(externalTrackCopy({ ref: track, origin: { kind: 'internal', itemId: 'i', fromBucketId: 'b' } })).toBeNull()
+    expect(externalTrackCopy({ ref: { entity: 'album', albumId: 'album-1' }, origin: { kind: 'external', copies: true } })).toBeNull()
+  })
 })
 
 // ARCH-entity-interaction-v2 E3 Step 5 — the reject-cell reason label. Pins that the
@@ -396,6 +405,12 @@ describe('routeAlbumDrop — general target', () => {
     const ops = mockOps([target])
     routeAlbumDrop(target, { kind: 'member', copy: true, albumId: 'al' }, ops)
     expect(ops.copyAlbum).toHaveBeenCalledWith('al', 'g')
+  })
+  it('keeps a dragged song as the song, not as its album', () => {
+    const ops = mockOps([target])
+    routeAlbumDrop(target, { kind: 'member', copy: true, trackId: 'tr', albumId: 'al' }, ops)
+    expect(ops.addTrack).toHaveBeenCalledWith('g', 'tr')
+    expect(ops.copyAlbum).not.toHaveBeenCalled()
   })
   it('copies when the drag comes from the library bucket (fromLib)', () => {
     const ops = mockOps([target])

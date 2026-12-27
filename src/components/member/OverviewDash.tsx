@@ -26,11 +26,13 @@ import { listListenedAlbums, listRecentlyListened, listRecentTracks, refreshRece
 import { BucketShortcut, SectionTitle, Seg, Stars } from './ui'
 
 /** Relative "when" label from an ISO timestamp (오늘 / 어제 / N일 전 / 날짜). */
-function fmtWhen(iso: string): string {
+export function fmtWhen(iso: string): string {
   const then = new Date(iso)
   if (Number.isNaN(then.getTime()))
     return ''
-  const days = Math.floor((Date.now() - then.getTime()) / 86_400_000)
+  // Calendar days, not 24-hour blocks: 23:00 last night is 어제 at 08:00.
+  const now = new Date()
+  const days = Math.round((Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) - Date.UTC(then.getFullYear(), then.getMonth(), then.getDate())) / 86_400_000)
   if (days <= 0)
     return '오늘'
   if (days === 1)

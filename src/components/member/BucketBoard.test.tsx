@@ -3,9 +3,14 @@ import type { ComponentProps } from 'react'
 import { useLayoutEffect } from 'react'
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { getAuthIdentity } from '@lib/authIdentity'
 import * as api from '@lib/buckets'
+import { ENT_ALBUM_STATE_CHANGED } from '@lib/entityEvents'
 import { bucketStore } from '@lib/pocketBuckit/bucketStore'
 import { PB_BOARD_DND_END_EVENT, PB_BOARD_DND_START_EVENT, PB_DND_END_EVENT, PB_DND_START_EVENT } from '@lib/pocketBuckit/events'
+import * as plannedApi from '../album/plannedRatings.api'
+import * as reratingsApi from '../album/reratings.api'
+import * as reviewsApi from '../album/reviews.api'
 import * as spotifyApi from './spotify.api'
 import { BucketAlbumCardAdapter, BucketBoard } from './BucketBoard'
 
@@ -16,9 +21,11 @@ vi.mock('@lib/buckets', async importOriginal => ({
 	addBucketItem: vi.fn(),
 	createBucket: vi.fn(),
 	deleteBucket: vi.fn(),
+	deleteBucketItem: vi.fn(),
 	moveBucket: vi.fn(),
 	reorderItems: vi.fn(),
 	setBucketColor: vi.fn(),
+	updateBucketItemMemo: vi.fn(),
 }))
 
 // The add modals' search: one album and one artist hit, no network.
@@ -37,8 +44,20 @@ vi.mock('@lib/useMusicSearch', () => ({
 }))
 
 vi.mock('../album/reviews.api', () => ({
+	fetchMemberProfile: vi.fn(),
 	fetchMyAlbumStates: vi.fn().mockResolvedValue([]),
 	putMyAlbumState: vi.fn(),
+}))
+
+vi.mock('../album/plannedRatings.api', () => ({
+	fetchMyPlannedRatings: vi.fn().mockResolvedValue([]),
+	markPlannedRating: vi.fn(),
+	unmarkPlannedRating: vi.fn(),
+}))
+
+vi.mock('../album/reratings.api', () => ({
+	fetchMyReratings: vi.fn().mockResolvedValue([]),
+	startRerating: vi.fn(),
 }))
 
 vi.mock('./spotify.api', () => ({
@@ -161,6 +180,10 @@ beforeEach(() => {
 	vi.mocked(api.moveBucket).mockResolvedValue([])
 	vi.mocked(api.reorderItems).mockResolvedValue()
 	vi.mocked(api.setBucketColor).mockResolvedValue()
+	vi.mocked(api.updateBucketItemMemo).mockResolvedValue()
+	vi.mocked(reviewsApi.fetchMyAlbumStates).mockResolvedValue([])
+	vi.mocked(plannedApi.fetchMyPlannedRatings).mockResolvedValue([])
+	vi.mocked(reratingsApi.fetchMyReratings).mockResolvedValue([])
 	vi.mocked(spotifyApi.listRecentlyListened).mockResolvedValue({
 		items: [{
 			album_id: ALBUM_ID,
@@ -543,6 +566,8 @@ describe('bucketBoard inline disclosure ownership', () => {
 		const artist = bucket('artist', 'Artist target')
 		artist.type = 'artist'
 		bucketStore.setTree([general, artist])
+		const adding = deferred<AddItemOutcome>()
+		vi.mocked(api.addBucketItem).mockReturnValue(adding.promise)
 		const { container } = render(<BucketBoard isOwner onOpen={vi.fn()} reviews={[]} />)
 		await screen.findByTitle(TILE_TITLE)
 		vi.useFakeTimers()
@@ -559,6 +584,12 @@ describe('bucketBoard inline disclosure ownership', () => {
 		await act(async () => {
 			fireEvent.drop(generalToggle)
 			await Promise.resolve()
+		})
+		// Nothing is 담았어요 until the server has it.
+		expect(screen.queryByText('General target에 담았어요')).toBeNull()
+		await act(async () => {
+			adding.resolve({ item: album('real-item-1'), conflict: false })
+			await adding.promise
 		})
 		expect(generalGroup).toHaveAttribute('data-state', 'received')
 		expect(generalToggle).toHaveAttribute('aria-expanded', 'false')
@@ -835,5 +866,172 @@ describe('auto-research controls', () => {
 		expect(screen.queryByTitle('자동 조사')).not.toBeInTheDocument()
 		expect(screen.queryByLabelText('자동 조사 선택')).not.toBeInTheDocument()
 		expect(container.querySelector('.rsh-cover-badge')).toBeNull()
+	})
+})
+
+// ── drops, trash and rating tiles against the server's answer ───────────────
+
+function dragAlbum(albumId = ALBUM_ID) {
+	act(() => {
+		window.dispatchEvent(new CustomEvent(PB_DND_START_EVENT, {
+			detail: { ref: { entity: 'album', albumId }, origin: { kind: 'external', copies: true } },
+		}))
+	})
+}
+
+/** The 평가한/평가할/다시 들어볼 tile, by its title. */
+function ratingTile(title: string): HTMLElement {
+	return screen.getByText(title).closest<HTMLElement>('.crate-spotify')!
+}
+
+describe('bucketBoard failed copy', () => {
+	it('says a dropped album was not added instead of 담았어요', async () => {
+		vi.mocked(api.addBucketItem).mockRejectedValue(new Error('HTTP 500'))
+		bucketStore.setTree([bucket('bucket-a', 'A')])
+		render(<BucketBoard isOwner onOpen={vi.fn()} reviews={[]} />)
+		await screen.findByTitle(TILE_TITLE)
+
+		dragAlbum()
+		fireEvent.drop(screen.getByRole('button', { name: 'A 버킷 열기' }))
+
+		expect(await screen.findByText('담지 못했어요')).toBeInTheDocument()
+		expect(screen.queryByText('A에 담았어요')).toBeNull()
+	})
+})
+
+describe('bucketBoard trash', () => {
+	const MEMO = { note: '2번 트랙이 좋다', prepTonight: true, researchSelected: true, postId: 'post-1' }
+
+	/** One album with a memo, trashed from bucket A, with the drawer open. */
+	async function trashAlbumWithMemo() {
+		const a = bucket('bucket-a', 'A')
+		a.albums = [{ ...album('item-1'), ...MEMO }]
+		bucketStore.setTree([a])
+		render(<BucketBoard isOwner onOpen={vi.fn()} reviews={[]} />)
+		openBucket('A')
+		fireEvent.click(within(bucketRegion('A')).getByRole('button', { name: '앨범 메뉴' }))
+		fireEvent.click(within(screen.getByRole('dialog', { name: ALBUM_TITLE })).getByRole('button', { name: '휴지통으로' }))
+		await waitFor(() => expect(api.deleteBucketItem).toHaveBeenCalledWith('bucket-a', 'item-1'))
+		fireEvent.click(screen.getByRole('button', { name: /휴지통 · 1/ }))
+	}
+
+	beforeEach(() => {
+		vi.mocked(api.deleteBucketItem).mockResolvedValue()
+	})
+
+	it('restores the memo and flags onto the new row', async () => {
+		vi.mocked(api.addBucketItem).mockResolvedValue({ item: album('item-2'), conflict: false })
+		await trashAlbumWithMemo()
+		fireEvent.click(screen.getByRole('button', { name: '복원' }))
+
+		await waitFor(() => expect(storedBucket('bucket-a').albums).toHaveLength(1))
+		expect(api.updateBucketItemMemo).toHaveBeenCalledWith('bucket-a', 'item-2', {
+			note: MEMO.note,
+			prep_tonight: true,
+			research_selected: true,
+			post_id: 'post-1',
+		})
+		expect(storedBucket('bucket-a').albums[0]).toMatchObject({ itemId: 'item-2', ...MEMO })
+		expect(screen.getByText('비어 있어요')).toBeInTheDocument()
+	})
+
+	it('says so when the memo was not saved, and a second 복원 saves it', async () => {
+		vi.mocked(api.addBucketItem).mockResolvedValueOnce({ item: album('item-2'), conflict: false })
+		vi.mocked(api.updateBucketItemMemo).mockRejectedValueOnce(new Error('HTTP 500'))
+		await trashAlbumWithMemo()
+		fireEvent.click(screen.getByRole('button', { name: '복원' }))
+		expect(await screen.findByText('메모를 되돌리지 못했어요. 다시 시도해 주세요.')).toBeInTheDocument()
+
+		// The album is already back: the server answers 409 and only the memo is written.
+		fireEvent.click(screen.getByRole('button', { name: '복원' }))
+		await screen.findByText('비어 있어요')
+		expect(api.updateBucketItemMemo).toHaveBeenLastCalledWith('bucket-a', 'item-2', expect.objectContaining({ note: MEMO.note }))
+		expect(storedBucket('bucket-a').albums).toHaveLength(1)
+		expect(storedBucket('bucket-a').albums[0].note).toBe(MEMO.note)
+	})
+
+	it('never overwrites the memo of an album added back by hand', async () => {
+		await trashAlbumWithMemo()
+		act(() => bucketStore.setTree([{ ...storedBucket('bucket-a'), albums: [{ ...album('item-3'), note: '새 메모' }] }]))
+		fireEvent.click(screen.getByRole('button', { name: '복원' }))
+
+		expect(await screen.findByText('이미 그 버킷에 있어요')).toBeInTheDocument()
+		expect(api.updateBucketItemMemo).not.toHaveBeenCalled()
+		expect(screen.getByRole('button', { name: '복원' })).toBeInTheDocument()
+	})
+
+	it('gives each account its own trash and moves the shared one to who is signed in', async () => {
+		const entry = { tid: 't1', album: album('t1'), fromBucketId: 'bucket-a', fromName: 'A' }
+		localStorage.setItem('lf_crate_trash', JSON.stringify([entry]))
+		localStorage.setItem('lf_crate_trash:someone-else', JSON.stringify([entry, entry]))
+		render(<BucketBoard isOwner onOpen={vi.fn()} reviews={[]} />)
+
+		expect(await screen.findByRole('button', { name: /휴지통 · 1/ })).toBeInTheDocument()
+		expect(localStorage.getItem('lf_crate_trash')).toBeNull()
+		expect(JSON.parse(localStorage.getItem(`lf_crate_trash:${getAuthIdentity()}`)!)).toEqual([entry])
+		expect(JSON.parse(localStorage.getItem('lf_crate_trash:someone-else')!)).toHaveLength(2)
+	})
+})
+
+describe('bucketBoard rating tiles', () => {
+	const state = { album_id: 'star-only', rating: 4.5, comment: null, review_candidate: false, created_at: '2026-08-06T00:00:00Z', updated_at: '2026-08-06T00:00:00Z' }
+
+	it('keeps the owner\'s star-only ratings on 평가한 앨범 after a reload', async () => {
+		vi.mocked(reviewsApi.fetchMyAlbumStates).mockResolvedValue([state])
+		vi.mocked(reviewsApi.fetchMemberProfile).mockResolvedValue({
+			reviews: [{ id: 'r1', album_id: 'star-only', album_title: 'Blue Train', artist_name: 'John Coltrane', rating: 4.5, created_at: '', updated_at: '' }],
+		} as unknown as reviewsApi.MemberProfile)
+		render(<BucketBoard isOwner onOpen={vi.fn()} reviews={[]} />)
+
+		const tile = await within(ratingTile('평가한 앨범')).findByTitle('Blue Train — John Coltrane')
+		expect(tile).toHaveTextContent('4.5')
+	})
+
+	it('drops the star from the screen when a drop starts a re-listen', async () => {
+		vi.mocked(reviewsApi.fetchMyAlbumStates).mockResolvedValue([{ ...state, album_id: ALBUM_ID }])
+		vi.mocked(reviewsApi.fetchMemberProfile).mockResolvedValue(null)
+		vi.mocked(reratingsApi.startRerating).mockResolvedValue('ok')
+		const changed = vi.fn()
+		window.addEventListener(ENT_ALBUM_STATE_CHANGED, changed)
+		render(<BucketBoard isOwner onOpen={vi.fn()} reviews={[]} />)
+		await within(ratingTile('평가한 앨범')).findByTitle(TILE_TITLE)
+
+		dragAlbum()
+		fireEvent.drop(ratingTile('다시 들어볼 앨범'))
+
+		await waitFor(() => expect(within(ratingTile('평가한 앨범')).queryByTitle(TILE_TITLE)).toBeNull())
+		expect((changed.mock.calls[0][0] as CustomEvent).detail).toEqual({ albumId: ALBUM_ID, rating: null })
+		window.removeEventListener(ENT_ALBUM_STATE_CHANGED, changed)
+	})
+
+	it('opens a rated drop on the album\'s own bucket row, or on no row at all', async () => {
+		const onOpen = vi.fn()
+		const a = bucket('bucket-a', 'A')
+		a.albums = [{ ...album('item-1'), note: '메모' }]
+		bucketStore.setTree([a])
+		render(<BucketBoard isOwner onOpen={onOpen} reviews={[]} />)
+		await screen.findByTitle(TILE_TITLE)
+
+		dragAlbum()
+		fireEvent.drop(ratingTile('평가한 앨범'))
+		expect(onOpen).toHaveBeenLastCalledWith(expect.objectContaining({ bucketId: 'bucket-a', itemId: 'item-1', note: '메모' }))
+
+		dragAlbum('in-no-bucket')
+		fireEvent.drop(ratingTile('평가한 앨범'))
+		expect(onOpen).toHaveBeenLastCalledWith(expect.objectContaining({ bucketId: '__rating_done__', note: null }))
+	})
+
+	it('takes an album off 평가할 앨범, and says so when it could not', async () => {
+		vi.mocked(plannedApi.fetchMyPlannedRatings).mockResolvedValue([
+			{ album_id: 'planned-1', album_title: 'Giant Steps', artist_name: 'John Coltrane', created_at: '' } as unknown as plannedApi.PlannedRating,
+		])
+		vi.mocked(plannedApi.unmarkPlannedRating).mockResolvedValueOnce(false).mockResolvedValueOnce(true)
+		render(<BucketBoard isOwner onOpen={vi.fn()} reviews={[]} />)
+
+		fireEvent.click(await screen.findByRole('button', { name: 'Giant Steps 빼기' }))
+		expect(await screen.findByText('빼지 못했어요. 다시 시도해 주세요.')).toBeInTheDocument()
+		fireEvent.click(screen.getByRole('button', { name: 'Giant Steps 빼기' }))
+		await waitFor(() => expect(screen.queryByRole('button', { name: 'Giant Steps 빼기' })).toBeNull())
+		expect(plannedApi.unmarkPlannedRating).toHaveBeenCalledWith('planned-1')
 	})
 })

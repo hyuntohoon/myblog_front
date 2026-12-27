@@ -398,6 +398,8 @@ export async function setItemResearchSelected(bucketId: string, itemId: string, 
 	await asJson<ApiItem>(res)
 }
 
+export type BucketItemPatch = components['schemas']['Backend_UpdateBucketItemRequest']
+
 /**
  * PATCH /api/buckets/{bucketId}/items/{itemId} — persist the freeform memo (`note`)
  * and/or the "오늘 밤 키우기" gate (`prep_tonight`). FEAT-editor-buckit Step 3: backed
@@ -408,7 +410,7 @@ export async function setItemResearchSelected(bucketId: string, itemId: string, 
 export async function updateBucketItemMemo(
 	bucketId: string,
 	itemId: string,
-	patch: { note?: string | null, prep_tonight?: boolean },
+	patch: BucketItemPatch,
 ): Promise<void> {
 	const res = await apiFetch(`${BASE}/api/buckets/${bucketId}/items/${itemId}`, {
 		method: 'PATCH',

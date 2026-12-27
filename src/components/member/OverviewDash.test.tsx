@@ -1,10 +1,10 @@
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import type { BoardBucket } from '@lib/buckets'
 import type { MemberReview } from '@lib/member'
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { SLIB_KIND } from '@lib/buckets'
 import { bucketStore } from '@lib/pocketBuckit/bucketStore'
-import { BucketWidget, MiniReview, RecentAlbumsModal, RecentTracksModal } from './OverviewDash'
+import { BucketWidget, fmtWhen, MiniReview, RecentAlbumsModal, RecentTracksModal } from './OverviewDash'
 
 vi.mock('@lib/auth', () => ({ isLoggedIn: () => true, goLogin: vi.fn() }))
 
@@ -105,5 +105,19 @@ describe('miniReview', () => {
 
     fireEvent.click(screen.getByRole('button', { name: /On Listening/ }))
     expect(onOpen).toHaveBeenCalledWith(expect.objectContaining({ album: 'On Listening', albumId: undefined }))
+  })
+})
+
+describe('fmtWhen', () => {
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  it('counts calendar days, not 24-hour blocks', () => {
+    vi.useFakeTimers()
+    vi.setSystemTime(new Date(2026, 7, 10, 8, 0))
+    expect(fmtWhen(new Date(2026, 7, 10, 0, 5).toISOString())).toBe('오늘')
+    expect(fmtWhen(new Date(2026, 7, 9, 23, 0).toISOString())).toBe('어제')
+    expect(fmtWhen(new Date(2026, 7, 8, 23, 0).toISOString())).toBe('2일 전')
   })
 })
