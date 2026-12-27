@@ -58,6 +58,18 @@ function flatten(buckets: BoardBucket[], depth: number, out: FlatBucket[]) {
   }
 }
 
+/**
+ * Does the server take this target into a bucket of this type? An artist bucket holds
+ * artists only; the Playback Bucket takes an album (expanded) or a track sent as a queue entry.
+ */
+function accepts(bucketType: string, item: AddTarget, asQueue: boolean): boolean {
+  if (bucketType === 'artist')
+    return false
+  if (bucketType === PLAYBACK_TYPE)
+    return item.itemType === 'album' || item.itemType === undefined || (item.itemType === 'track' && asQueue)
+  return true
+}
+
 interface ToastState { label: string, undo: (() => void) | null }
 
 const SCRIM: CSSProperties = { position: 'fixed', inset: 0, zIndex: 96, background: 'rgba(20,20,20,.32)', display: 'flex', alignItems: 'flex-end', justifyContent: 'center' }
@@ -70,7 +82,10 @@ export function AddToBucketMenu({ item, label = '버킷에 담기', autoOpen = f
   label?: string
   /** open the picker immediately on mount — used by the post-login home resume. */
   autoOpen?: boolean
-  /** fired after the add resolves OR the sheet is cancelled (resume self-dismiss). */
+  /**
+   * Fired when this menu has nothing left to show: the sheet is cancelled, or the result
+   * toast is gone. Hosts unmount the menu on it, and the toast lives inside the menu.
+   */
   onResolved?: () => void
   /** custom trigger; defaults to a small bordered "버킷에 담기" button. */
   render?: (p: { open: () => void, busy: boolean }) => ReactNode
@@ -102,16 +117,34 @@ export function AddToBucketMenu({ item, label = '버킷에 담기', autoOpen = f
   const snapshotRef = useRef<SnapshotCapture | null>(null)
   snapshotRef.current = item.itemType === 'snapshot' ? item.snapshot : null
 
+  const onResolvedRef = useRef(onResolved)
+  onResolvedRef.current = onResolved
+  const closeToast = useCallback(() => {
+    if (toastTimer.current)
+      clearTimeout(toastTimer.current)
+    toastTimer.current = null
+    setToast(null)
+    onResolvedRef.current?.()
+  }, [])
+  const mounted = useRef(true)
   const showToast = useCallback((t: ToastState) => {
+    // An add can settle after its host unmounted the menu; its toast must not go on to
+    // resolve whatever that host shows next.
+    if (!mounted.current)
+      return
     if (toastTimer.current)
       clearTimeout(toastTimer.current)
     setToast(t)
-    toastTimer.current = setTimeout(() => setToast(null), 6000)
-  }, [])
+    toastTimer.current = setTimeout(closeToast, 6000)
+  }, [closeToast])
 
-  useEffect(() => () => {
-    if (toastTimer.current)
-      clearTimeout(toastTimer.current)
+  useEffect(() => {
+    mounted.current = true
+    return () => {
+      mounted.current = false
+      if (toastTimer.current)
+        clearTimeout(toastTimer.current)
+    }
   }, [])
 
   const open = useCallback(() => {
@@ -225,13 +258,13 @@ export function AddToBucketMenu({ item, label = '버킷에 담기', autoOpen = f
     }
     finally {
       busy.current = false
-      onResolved?.()
     }
-  }, [trackId, albumId, reviewTargetId, asQueue, title, showToast, onResolved])
+  }, [trackId, albumId, reviewTargetId, asQueue, title, showToast])
 
   const entries: FlatBucket[] = []
   if (tree)
     flatten(tree, 0, entries)
+  const targets = entries.filter(e => accepts(e.type, item, asQueue))
 
   return (
     <>
@@ -286,9 +319,9 @@ export function AddToBucketMenu({ item, label = '버킷에 담기', autoOpen = f
                 ))}
               </div>
             )}
-            {entries.length === 0 ?
+            {targets.length === 0 ?
               <div style={{ padding: '18px 12px', fontSize: 13, color: 'var(--color-faded)' }}>버킷이 없어요. 내 페이지에서 먼저 만들어 주세요.</div> :
-              entries.map(e => (
+              targets.map(e => (
                 <button
 	key={e.id}
 	type="button"
@@ -317,14 +350,14 @@ export function AddToBucketMenu({ item, label = '버킷에 담기', autoOpen = f
       </LoginIntentSheet>
 
       {toast && createPortal(
-        <div style={TOAST} role="status">
+        <div style={TOAST} role="status" onClick={e => e.stopPropagation()}>
           <span>{toast.label}</span>
           {toast.undo && (
             <button
 	type="button"
 	onClick={() => {
                 toast.undo?.()
-                setToast(null)
+                closeToast()
               }}
 	style={{ border: 'none', background: 'none', color: 'var(--color-bg)', textDecoration: 'underline', cursor: 'pointer', fontSize: 13, padding: 0 }}
             >

@@ -40,6 +40,7 @@ export interface DropOps {
   expandSource: (bucketId: string, source: { albumId: string } | { trackId: string }) => void
   /** FEAT-playback-bucket-player: append ONE track to the Playback Bucket (a copy). */
   queueTrack: (bucketId: string, trackId: string) => void
+  addTrack: (bucketId: string, trackId: string) => void
   /** FEAT-playback-bucket-player: append an album's tracks, in album order. */
   expandAlbumTracks: (bucketId: string, albumId: string) => void
 }
@@ -165,7 +166,12 @@ export function routeAlbumDrop(target: BoardBucket, it: DndItem, ops: DropOps): 
   // COPY when dropping into the library bucket, or the source is a copy/library item;
   // otherwise a normal move/add. Bucket-into-bucket guarded against self / cycle.
   const copyIn = isLib || it.copy || it.fromLib
-  if (it.kind === 'member' && copyIn && it.albumId) {
+  // A song carries its parent album's id; it is still the song that was dropped.
+  if (it.kind === 'member' && copyIn && it.trackId && !isLib) {
+    ops.addTrack(target.id, it.trackId)
+    return true
+  }
+  else if (it.kind === 'member' && copyIn && it.albumId) {
     ops.copyAlbum(it.albumId, target.id)
     return true
   }

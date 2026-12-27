@@ -15,10 +15,12 @@ import type { PocketLeaf } from '@lib/pocketBuckit/leaf'
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { isLoggedIn } from '@lib/auth'
 import { getAuthIdentity, subscribeAuthIdentity } from '@lib/authIdentity'
-import { addBucketItem, deleteBucket as apiDeleteBucket, deleteBucketItem, expandAlbumTracks, expandSourceArtists, findBucket, isManualAddTarget, moveBucket } from '@lib/buckets'
+import { addBucketItem, addBucketPlayback, addBucketTrack, deleteBucket as apiDeleteBucket, deleteBucketItem, expandAlbumTracks, expandSourceArtists, findBucket, isManualAddTarget, moveBucket, PLAYBACK_TYPE } from '@lib/buckets'
+import { playbackSession } from '@lib/playback/session'
 import { bucketStore, useBucketStore } from '@lib/pocketBuckit/bucketStore'
 import { POCKET_DESIGN } from '@lib/pocketBuckit/design'
-import { completeExternalAlbumDrop } from '@lib/pocketBuckit/externalAlbumDrop'
+import { completeExternalAlbumDrop, completeExternalTrackDrop } from '@lib/pocketBuckit/externalAlbumDrop'
+import { restoreAlbumItem } from '@lib/pocketBuckit/itemDetails'
 import { bucketsToLeaves } from '@lib/pocketBuckit/leaf'
 
 // Stable empty tree so a null cache doesn't churn the leaves/flatBuckets memos.
@@ -82,6 +84,8 @@ interface PocketContextValue {
    * drop back to BucketBoard would make a highlighted target silently no-op.
    */
   dropExternalAlbum: (bucketId: string, albumId: string, title: string) => Promise<void>
+  /** The same for a song dragged from a tracklist. */
+  dropExternalTrack: (bucketId: string, track: { trackId: string, albumId: string | null, title: string }) => Promise<void>
   removeItem: (bucketId: string, itemId: string, albumId: string | null, title: string) => Promise<void>
   /**
    * Reorder a TOP-LEVEL bucket in the tray, persisted via PUT /api/buckets/{id}/move
@@ -371,20 +375,51 @@ export function PocketBuckitProvider({ children }: { children: ReactNode }) {
     }
   }, [showUndo])
 
+  const dropExternalTrack = useCallback(async (bucketId: string, track: { trackId: string, albumId: string | null, title: string }) => {
+    const target = findBucket(bucketStore.getTree(), bucketId)
+    if (!target || !isManualAddTarget(target))
+      return
+    try {
+      const label = await completeExternalTrackDrop(target, track, {
+        addTrack: addBucketTrack,
+        expandArtists: expandSourceArtists,
+        queueTrack: addBucketPlayback,
+      })
+      if (label)
+        showUndo({ label })
+      const refreshed = bucketStore.ensureFresh(true)
+      if (target.type === PLAYBACK_TYPE)
+        void refreshed.then(() => playbackSession.onDropped())
+    }
+    catch {
+      showUndo({ label: '담지 못했어요' })
+    }
+  }, [showUndo])
+
   const removeItem = useCallback(async (bucketId: string, itemId: string, albumId: string | null, title: string) => {
+    // Read before the delete: the row takes the memo and flags with it.
+    const row = findBucket(bucketStore.getTree(), bucketId)?.albums.find(a => a.itemId === itemId)
     await deleteBucketItem(bucketId, itemId)
     void bucketStore.ensureFresh(true)
     // Undo re-adds by album_id, which only exists for album members. A non-album row
     // can't be re-added through the album path, so its removal stands — offer no undo
     // (no `run`, no 되돌리기 button) rather than a button that silently no-ops.
+    const restore = async (id: string) => {
+      const retry = () => restore(id)
+      try {
+        const { details } = await restoreAlbumItem(bucketId, { ...row, albumId: id })
+        void bucketStore.ensureFresh(true)
+        if (details === 'failed')
+          showUndo({ label: '메모를 되돌리지 못했어요. 다시 시도해 주세요.', run: retry })
+        else if (details === 'kept')
+          showUndo({ label: '이미 담겨 있어요' })
+      }
+      catch {
+        showUndo({ label: '되돌리지 못했어요. 다시 시도해 주세요.', run: retry })
+      }
+    }
     showUndo(albumId ?
-      {
-        label: `${title} 뺐어요`,
-        run: async () => {
-          await addBucketItem(bucketId, albumId)
-          void bucketStore.ensureFresh(true)
-        },
-      } :
+      { label: `${title} 뺐어요`, run: () => restore(albumId) } :
       { label: `${title} 뺐어요` })
   }, [showUndo])
 
@@ -439,10 +474,11 @@ export function PocketBuckitProvider({ children }: { children: ReactNode }) {
     catch {
       endMutation()
       void bucketStore.ensureFresh(true)
+      showUndo({ label: '버킷을 삭제하지 못했어요' })
       return
     }
     endMutation()
-  }, [closeDrawer])
+  }, [closeDrawer, showUndo])
 
   const runUndo = useCallback(() => {
     const u = undo
@@ -471,6 +507,7 @@ export function PocketBuckitProvider({ children }: { children: ReactNode }) {
     setEditMode,
     bucketById,
     dropExternalAlbum,
+    dropExternalTrack,
     removeItem,
     reorderBucket,
     deleteBucket,
@@ -494,6 +531,7 @@ isDrawerOpen,
     editMode,
 bucketById,
 dropExternalAlbum,
+dropExternalTrack,
 removeItem,
 reorderBucket,
 deleteBucket,

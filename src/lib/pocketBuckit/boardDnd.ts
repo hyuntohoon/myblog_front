@@ -56,6 +56,16 @@ export function externalAlbumCopy(payload: DragPayload | null): { albumId: strin
 }
 
 /**
+ * The song twin of {@link externalAlbumCopy}: a tracklist row dragged from any page.
+ * `albumId` is the song's parent album when the source knows it.
+ */
+export function externalTrackCopy(payload: DragPayload | null): { trackId: string, albumId: string | null, title: string } | null {
+  if (payload?.origin.kind !== 'external' || !payload.origin.copies || payload.ref?.entity !== 'track')
+    return null
+  return { trackId: payload.ref.trackId, albumId: payload.ref.albumId, title: payload.ref.title ?? '곡' }
+}
+
+/**
  * Does this Pocket bucket accept the current board drag? **The twin of the board's
  * `canAcceptAlbumDrag`** — the sync-owned Spotify-library bucket takes albums only; General
  * accepts all; an Artist bucket needs an artist member or an album/track SOURCE (which

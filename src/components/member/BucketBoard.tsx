@@ -26,6 +26,7 @@ import type { PbBoardDropDetail, PbOpenStateDetail } from '@lib/pocketBuckit/eve
 import type { Dispatch, SetStateAction } from 'react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
+import { ANONYMOUS_IDENTITY, getAuthIdentity, subscribeAuthIdentity } from '@lib/authIdentity'
 import * as api from '@lib/buckets'
 import { findBucket, isManualAddTarget, PLAYBACK_KIND, SLIB_KIND, subtreeHas, visit } from '@lib/buckets'
 import { canAcceptAlbumDrag, canAcceptBucketDrag, memberAcceptsLabel, routeAlbumDrop } from '@lib/boardDnd'
@@ -33,8 +34,10 @@ import type { DragPayload } from '@lib/entityDrag'
 import { bucketDrag, memberRef, toDndItem } from '@lib/entityDrag'
 import { crMeta, isSystemBucket, systemBucketInSubtree, systemBucketLabel } from '@lib/bucketLifecycle'
 import { artistHref } from '@lib/entityLinks'
+import { OWNER_HANDLE } from '@lib/member'
 import { bucketStore, useBucketStore } from '@lib/pocketBuckit/bucketStore'
 import { PB_BOARD_DND_END_EVENT, PB_BOARD_DND_START_EVENT, PB_BOARD_DROP_EVENT, PB_CLOSED_EVENT, PB_DND_END_EVENT, PB_DND_START_EVENT, PB_OPEN_STATE_EVENT, PB_TOGGLE_EVENT } from '@lib/pocketBuckit/events'
+import { restoreAlbumItem } from '@lib/pocketBuckit/itemDetails'
 import { prefetchAlbumDetail } from '@lib/albumDetail'
 import { playbackSession } from '@lib/playback/session'
 import type { ResearchStatus } from '@lib/research'
@@ -49,9 +52,10 @@ import { ENT_ALBUM_STATE_CHANGED, notifyAlbumStateChanged } from '@lib/entityEve
 import type { AlbumStateChangedDetail } from '@lib/entityEvents'
 import type { PlannedRating } from '../album/plannedRatings.api'
 import type { MyRerating } from '../album/reratings.api'
-import { fetchMyPlannedRatings, markPlannedRating } from '../album/plannedRatings.api'
+import { fetchMyPlannedRatings, markPlannedRating, unmarkPlannedRating } from '../album/plannedRatings.api'
 import { fetchMyReratings, startRerating } from '../album/reratings.api'
-import { fetchMyAlbumStates, putMyAlbumState } from '../album/reviews.api'
+import type { MemberRating } from '../album/reviews.api'
+import { fetchMemberProfile, fetchMyAlbumStates, putMyAlbumState } from '../album/reviews.api'
 import { listRecentlyListened } from './spotify.api'
 import type { SpotifyLibraryAlbumState } from './spotify.api'
 import { useSpotifyLibrary } from './useSpotifyLibrary'
@@ -84,8 +88,11 @@ const RATING_PLANNED_ID = '__rating_planned__'
 // here — the tile is a VIEW of that table, and the server deletes the row in the
 // same write that saves the new star.
 const RATING_RERATE_ID = '__rating_rerate__'
-// Recoverable album trash, mirrored to localStorage so it survives reloads.
-const TRASH_KEY = 'lf_crate_trash'
+// Recoverable album trash, mirrored to localStorage so it survives reloads. One key per
+// account: the entries hold that account's albums, bucket ids and memos.
+const TRASH_KEY_PREFIX = 'lf_crate_trash:'
+// The key every account on the device used to share.
+const LEGACY_TRASH_KEY = 'lf_crate_trash'
 // Last-seen 최근 들은 앨범 strip, cached so it paints instantly on the next mount
 // (tab switch / navigation) while the worker-fed list revalidates in the
 // background — kills the empty-then-pop flash. See the recent-strip effect.
@@ -710,7 +717,7 @@ export function BucketAlbumCardAdapter({ album, bucketId, rated, score, onOpen, 
 // surface is intentionally self-contained — it reads the same module-level
 // `dnd`/`toDndItem` every other drag source already writes to, and nothing
 // else in the shared drag/drop dispatch code changes.
-function RatingSmartTile({ id, title, hint, albums, ratings, onOpen, onDropAlbum, draggingId, setDraggingId, setDragKind }: {
+function RatingSmartTile({ id, title, hint, albums, ratings, onOpen, onDropAlbum, onRemove, draggingId, setDraggingId, setDragKind }: {
   id: string
   title: string
   hint: string
@@ -719,6 +726,8 @@ function RatingSmartTile({ id, title, hint, albums, ratings, onOpen, onDropAlbum
   ratings: Map<string, number> | null
   onOpen: (t: DetailTarget) => void
   onDropAlbum: (albumId: string) => void
+  /** Takes one album off the tile. Absent → the tile has no remove control. */
+  onRemove?: (albumId: string) => void
   draggingId: string | null
   setDraggingId: (id: string | null) => void
   setDragKind: (k: DragKind) => void
@@ -763,7 +772,7 @@ function RatingSmartTile({ id, title, hint, albums, ratings, onOpen, onDropAlbum
       {albums.length > 0 && (
         <div style={{ display: 'flex', gap: 14, padding: 14, overflowX: 'auto', alignItems: 'flex-start' }}>
           {albums.map(a => (
-            <div key={a.itemId} style={{ flex: '0 0 116px', width: 116 }}>
+            <div key={a.itemId} style={{ position: 'relative', flex: '0 0 116px', width: 116 }}>
               <AlbumChip
 	album={a}
 	bucketId={id}
@@ -775,6 +784,18 @@ function RatingSmartTile({ id, title, hint, albums, ratings, onOpen, onDropAlbum
 	setDraggingId={setDraggingId}
 	setDragKind={setDragKind}
               />
+              {onRemove && (
+                <button
+	type="button"
+	className="iconbtn danger"
+	title="빼기"
+	aria-label={`${a.title} 빼기`}
+	onClick={() => onRemove(a.albumId!)}
+	style={{ position: 'absolute', top: 6, right: 6, zIndex: 3, background: 'var(--color-bg)' }}
+                >
+                  ✕
+                </button>
+              )}
             </div>
           ))}
         </div>
@@ -933,14 +954,15 @@ function AlbumChip(props: AlbumChipProps) {
 
 interface Ops {
   tree: BoardBucket[]
-  copyAlbum: (albumId: string, toBucketId: string) => void
+  // The drop ops answer whether the server took the drop: a board target says 담았어요 on it.
+  copyAlbum: (albumId: string, toBucketId: string) => Promise<boolean>
   // `bakeOrder` (FEAT-bucket-organize per-bucket view): when set, the destination's
   // stored order is first re-sorted to this item-id list (the bucket's current
   // display order) before the move, so a reorder done from a sorted/grouped view
   // lands where it looks. The caller then resets that bucket's view to manual.
-  insertAlbum: (itemId: string, fromBucketId: string, toBucketId: string, beforeItemId: string | null, bakeOrder?: string[]) => void
+  insertAlbum: (itemId: string, fromBucketId: string, toBucketId: string, beforeItemId: string | null, bakeOrder?: string[]) => Promise<boolean>
   // Nest a bucket as the last child of `targetId` (drop ON a card body).
-  moveBucketInto: (bucketId: string, targetId: string | null) => void
+  moveBucketInto: (bucketId: string, targetId: string | null) => Promise<boolean>
   // Reposition a bucket among `parentId`'s children, before `beforeId` (null =
   // append). parentId null = top level. Drives reorder + un-nest (gap drops).
   moveBucketTo: (bucketId: string, parentId: string | null, beforeId: string | null) => void
@@ -953,12 +975,14 @@ interface Ops {
   requestAdd: (bucketId: string, bucketName: string, bucketType: string) => void
   // FEAT-my-buckit-artist: expand a featuring track / compilation album source into
   // its credited artists on an Artist bucket (the source row is never stored).
-  expandSource: (bucketId: string, source: { albumId: string } | { trackId: string }) => void
+  expandSource: (bucketId: string, source: { albumId: string } | { trackId: string }) => Promise<boolean>
   // FEAT-playback-bucket-player Step 5 — the two Playback Bucket drop paths. Both
   // APPEND (the queue allows duplicates by design); neither plays anything, which is
   // the whole point of doing the queue a step before the player.
-  queueTrack: (bucketId: string, trackId: string) => void
-  expandAlbumTracks: (bucketId: string, albumId: string) => void
+  queueTrack: (bucketId: string, trackId: string) => Promise<boolean>
+  // A song dropped on a general bucket is kept as that song, not as its album.
+  addTrack: (bucketId: string, trackId: string) => Promise<boolean>
+  expandAlbumTracks: (bucketId: string, albumId: string) => Promise<boolean>
   // FEAT-album-research-notes — absent for a non-owner, like toggleMark below: research
   // runs on the owner's subscription and only the owner can read a note, so a member
   // gets neither the setting nor the cover dot that opens one.
@@ -1104,10 +1128,23 @@ function useBucketDropTarget(bucket: BoardBucket, ops: Ops, shared: BucketDropSh
     setDropReject(null)
     // Route via the shared helper so every board surface and PB_BOARD_DROP apply
     // identical library/Artist/General/bucket-nesting semantics.
-    const routed = routeAlbumDrop(bucket, it, ops)
+    let saved: Promise<boolean> = Promise.resolve(false)
+    routeAlbumDrop(bucket, it, {
+      tree: ops.tree,
+      copyAlbum: (...args) => void (saved = ops.copyAlbum(...args)),
+      insertAlbum: (...args) => void (saved = ops.insertAlbum(...args)),
+      moveBucketInto: (...args) => void (saved = ops.moveBucketInto(...args)),
+      expandSource: (...args) => void (saved = ops.expandSource(...args)),
+      queueTrack: (...args) => void (saved = ops.queueTrack(...args)),
+      addTrack: (...args) => void (saved = ops.addTrack(...args)),
+      expandAlbumTracks: (...args) => void (saved = ops.expandAlbumTracks(...args)),
+    })
     // A same-bucket member drop is the unchanged no-op path; every other accepted
-    // route receives a distinct one-shot acknowledgement without opening the node.
-    if (routed) {
+    // route receives a distinct one-shot acknowledgement without opening the node —
+    // once the server has it, since it reads 담았어요.
+    void saved.then((ok) => {
+      if (!ok)
+        return
       setReceived(true)
       if (receivedTimer.current)
         clearTimeout(receivedTimer.current)
@@ -1116,7 +1153,7 @@ function useBucketDropTarget(bucket: BoardBucket, ops: Ops, shared: BucketDropSh
         setReceived(false)
         receivedTimer.current = null
       }, reduced ? 600 : 780)
-    }
+    })
     dnd = null
   }
   return { onDragOver, onDragLeave, onDrop, hot, rejectReason, received }
@@ -1865,6 +1902,21 @@ function BucketInlineList({ items, parentId, depth, expandedIds, toggleExpanded,
 // ── trash drawer (recoverable albums) ────────────────────────────────────────
 interface TrashEntry { tid: string, album: BoardAlbum, fromBucketId: string, fromName: string }
 
+function readTrash(identity: string): TrashEntry[] {
+  const own = readSeed<TrashEntry[]>(TRASH_KEY_PREFIX + identity) ?? []
+  const legacy = identity === ANONYMOUS_IDENTITY ? null : readSeed<TrashEntry[]>(LEGACY_TRASH_KEY)
+  if (legacy == null)
+    return own
+  // One-time move to whoever is signed in.
+  const merged = [...own, ...legacy]
+  try {
+    localStorage.setItem(TRASH_KEY_PREFIX + identity, JSON.stringify(merged))
+    localStorage.removeItem(LEGACY_TRASH_KEY)
+  }
+  catch { /* storage full → the old key stays for the next try */ }
+  return merged
+}
+
 export function TrashDrawer({ trash, onRestore, onPurge, onEmpty, onClose }: { trash: TrashEntry[], onRestore: (tid: string) => void, onPurge: (tid: string) => void, onEmpty: () => void, onClose: () => void }) {
   const drawerRef = useRef<HTMLElement>(null)
   useDismissable(true, onClose, drawerRef, { lockScroll: true })
@@ -2086,15 +2138,15 @@ export function BucketBoard({ isOwner, onOpen, reviews, active = true }: { isOwn
       document.removeEventListener('dragend', reset)
     }
   }, [settleBucketDrag])
-  const [trash, setTrash] = useState<TrashEntry[]>(() => {
-    try {
-      const s = localStorage.getItem(TRASH_KEY)
-      if (s)
-        return JSON.parse(s) as TrashEntry[]
-    }
-    catch { /* ignore */ }
-    return []
-  })
+  // The entries and their account travel together, so a save can never put one account's
+  // trash under another's key.
+  const [trashState, setTrashState] = useState(() => ({ identity: getAuthIdentity(), entries: readTrash(getAuthIdentity()) }))
+  const trash = trashState.entries
+  const setTrash = useCallback((update: (prev: TrashEntry[]) => TrashEntry[]) => {
+    setTrashState(s => ({ ...s, entries: update(s.entries) }))
+  }, [])
+  useEffect(() => subscribeAuthIdentity(identity => setTrashState({ identity, entries: readTrash(identity) })), [])
+  const restoringTrash = useRef<Set<string>>(new Set())
   const [trashOpen, setTrashOpen] = useState(false)
   // FEAT-my-buckit — a transient 'NEW' dot on items that just entered a bucket via
   // a genuine drag (copy-in or cross-bucket move-in; NOT a same-bucket reorder).
@@ -2222,6 +2274,8 @@ export function BucketBoard({ isOwner, onOpen, reviews, active = true }: { isOwn
   // means "cleared" (removes the base map's entry too); see ENT_ALBUM_STATE_CHANGED
   // listener below.
   const [ratingOverrides, setRatingOverrides] = useState<Map<string, number | null>>(new Map())
+  // The owner's public rating feed — display data only, for the 평가한 앨범 tile.
+  const [ownRatings, setOwnRatings] = useState<MemberRating[]>([])
 
   // album_id → the member's own star rating (0–5). Feeds the rated-bucket chips
   // without any extra fetch (reviews are already server-built into props), then
@@ -2248,8 +2302,7 @@ export function BucketBoard({ isOwner, onOpen, reviews, active = true }: { isOwn
   // album that isn't in any bucket in `tree` (findAlbumByAlbumId misses it).
   // `reviews` carries title/cover for every rating on a non-owner profile (it
   // IS the public rating feed, mapped 1:1) and for the owner's posted ratings;
-  // an owner rating with no post and no bucket is the one case this can't
-  // resolve — the 평가완료 tile falls back to a bare placeholder title for it.
+  // `ownRatings` covers the owner's ratings with no post and no bucket.
   const reviewsAlbumLookup = useMemo(() => {
     const m = new Map<string, { title: string, artist: string, cover: string | null }>()
     for (const r of reviews) {
@@ -2258,8 +2311,12 @@ export function BucketBoard({ isOwner, onOpen, reviews, active = true }: { isOwn
           m.set(id, { title: r.album, artist: r.artist, cover: r.cover ?? null })
       }
     }
+    for (const r of ownRatings) {
+      if (!m.has(r.album_id))
+        m.set(r.album_id, { title: r.album_title, artist: r.artist_name ?? '—', cover: r.album_cover_url ?? null })
+    }
     return m
-  }, [reviews])
+  }, [reviews, ownRatings])
 
   // 평가완료 tile — every rated album (`ratings`, already the correct live set:
   // reviews-derived base + fetchMyAlbumStates overrides, see above), display
@@ -2331,6 +2388,10 @@ export function BucketBoard({ isOwner, onOpen, reviews, active = true }: { isOwn
     const fromTree = tree ? findAlbumByAlbumId(tree, albumId) : null
     const fromRecent = recent?.find(a => a.albumId === albumId) ?? null
     const fromReviews = reviewsAlbumLookup.get(albumId)
+    // The album's own bucket row, so the window can show and save its memo. Without one
+    // (or while a copy is still being added) the window hides the memo.
+    const row = tree ? findAlbumByAlbumId(tree.filter(isManualAddTarget), albumId) : null
+    const rowBucket = tree && row && !row.itemId.startsWith('temp:') ? findBucketByItemId(tree, row.itemId) : null
     onOpen({
       album: fromTree?.title ?? fromRecent?.title ?? fromReviews?.title ?? '앨범',
       artist: fromTree?.artist ?? fromRecent?.artist ?? fromReviews?.artist,
@@ -2339,10 +2400,10 @@ export function BucketBoard({ isOwner, onOpen, reviews, active = true }: { isOwn
       cover: fromTree?.cover ?? fromRecent?.cover ?? fromReviews?.cover ?? null,
       year: fromTree?.year ?? fromRecent?.year ?? null,
       writable: true,
-      bucketId: RATING_DONE_ID,
-      itemId: `rated:${albumId}`,
-      note: null,
-      prepTonight: false,
+      bucketId: rowBucket?.id ?? RATING_DONE_ID,
+      itemId: rowBucket && row ? row.itemId : `rated:${albumId}`,
+      note: (rowBucket && row?.note) ?? null,
+      prepTonight: (rowBucket && row?.prepTonight) ?? false,
     })
   }
 
@@ -2359,6 +2420,8 @@ export function BucketBoard({ isOwner, onOpen, reviews, active = true }: { isOwn
       return
     const result = await startRerating(albumId)
     if (result === 'ok') {
+      // Every surface showing the star has to drop it, this board included.
+      notifyAlbumStateChanged({ albumId, rating: null })
       setReratings(await fetchMyReratings())
       setFlash('별점을 지웠어요. 다시 듣고 평가해 주세요.')
       return
@@ -2372,6 +2435,13 @@ export function BucketBoard({ isOwner, onOpen, reviews, active = true }: { isOwn
     const ok = await markPlannedRating(albumId)
     if (ok)
       setPlannedRatings(await fetchMyPlannedRatings())
+  }
+
+  const unmarkRatedPlanned = async (albumId: string) => {
+    if (await unmarkPlannedRating(albumId))
+      setPlannedRatings(prev => prev.filter(p => p.album_id !== albumId))
+    else
+      setFlash('빼지 못했어요. 다시 시도해 주세요.')
   }
 
   // Split the special spotify_library bucket out of the normal crate tree: it
@@ -2475,21 +2545,25 @@ ids.push(a.albumId)
 
   useEffect(() => {
     try {
-      localStorage.setItem(TRASH_KEY, JSON.stringify(trash))
+      localStorage.setItem(TRASH_KEY_PREFIX + trashState.identity, JSON.stringify(trashState.entries))
     }
     catch { /* ignore */ }
-  }, [trash])
+  }, [trashState])
 
   async function refresh() {
     await bucketStore.ensureFresh(true)
   }
 
-  function finishStructuralMutation(endMutation: () => void, request: Promise<unknown>): void {
-    void request.then(
-      () => endMutation(),
+  function finishStructuralMutation(endMutation: () => void, request: Promise<unknown>): Promise<boolean> {
+    return request.then(
+      () => {
+        endMutation()
+        return true
+      },
       () => {
         endMutation()
         void refresh()
+        return false
       },
     )
   }
@@ -2511,8 +2585,16 @@ ids.push(a.albumId)
   useEffect(() => {
     let alive = true
     fetchMyAlbumStates().then((states) => {
-      if (alive)
-        setMarkedAlbumIds(new Set(states.filter(st => st.review_candidate).map(st => st.album_id)))
+      if (!alive)
+        return
+      setMarkedAlbumIds(new Set(states.filter(st => st.review_candidate).map(st => st.album_id)))
+      // `reviews` holds only the owner's published 평론, so their star-only ratings come
+      // from here. An override already set is a newer write than this read.
+      const rated = states.filter(st => st.rating != null)
+      setRatingOverrides(prev => new Map([...rated.map(st => [st.album_id, st.rating!] as const), ...prev]))
+      // …and the states carry no title or cover; the public feed does.
+      if (isOwner && rated.length > 0)
+        fetchMemberProfile(OWNER_HANDLE).then(p => alive && setOwnRatings(p?.reviews ?? [])).catch(() => {})
     })
     const onChanged = (e: Event) => {
       const d = (e as CustomEvent<AlbumStateChangedDetail>).detail
@@ -2608,7 +2690,7 @@ ids.push(a.albumId)
     copyAlbum(albumId, toBucketId) {
       endDrag()
       if (tree == null)
-        return
+        return Promise.resolve(false)
       const tempId = `temp:${Date.now()}:${albumId}`
       const src = recent?.find(a => a.albumId === albumId) ?? findAlbumByAlbumId(tree, albumId)
       setTree((prev) => {
@@ -2635,7 +2717,7 @@ ids.push(a.albumId)
         }
         return t
       })
-      api.addBucketItem(toBucketId, albumId)
+      return api.addBucketItem(toBucketId, albumId)
         .then(({ item, conflict }) => {
           // BUG-20: the tile was already trashed (and spliced from `tree`) while
           // this add was in flight — don't re-insert it, and if the server did
@@ -2644,7 +2726,7 @@ ids.push(a.albumId)
           if (trashedTempIdsRef.current.delete(tempId)) {
             if (!conflict && item)
               api.deleteBucketItem(toBucketId, item.itemId).catch(() => void refresh())
-            return
+            return false
           }
           setTree((prev) => {
             if (prev == null)
@@ -2669,20 +2751,27 @@ ids.push(a.albumId)
           })
           if (!conflict && item)
             markNew(item.itemId) // tag the FINAL server id; hoisted out of the updater (keep setState updaters pure)
+          if (conflict)
+            setFlash('이미 그 버킷에 있어요')
+          return !conflict
         })
-        .catch(() => void refresh())
+        .catch(() => {
+          setFlash('담지 못했어요')
+          void refresh()
+          return false
+        })
     },
     // Move/reorder an album, inserting before `beforeItemId` (null = append).
     // Persists via PUT /reorder with the affected bucket(s)' new item order.
     insertAlbum(itemId, fromBucketId, toBucketId, beforeItemId, bakeOrder) {
       endDrag()
       if (tree == null)
-        return
+        return Promise.resolve(false)
       const t = clone(tree)
       const src = findBucket(t, fromBucketId)
       const dst = findBucket(t, toBucketId)
       if (!src || !dst)
-        return
+        return Promise.resolve(false)
       // Bake the destination's stored order to its current display order first, so a
       // reorder performed from a sorted/grouped view lands where it looks (the caller
       // then resets that bucket's view to manual). The bake list is the full set, so
@@ -2693,7 +2782,7 @@ ids.push(a.albumId)
       }
       const idx = src.albums.findIndex(a => a.itemId === itemId)
       if (idx < 0)
-        return
+        return Promise.resolve(false)
       const [moved] = src.albums.splice(idx, 1)
       const bi = beforeItemId ? dst.albums.findIndex(a => a.itemId === beforeItemId) : -1
       if (bi < 0)
@@ -2716,29 +2805,30 @@ ids.push(a.albumId)
       // sits in either affected bucket; it settles into the canonical order on the
       // next reorder in this bucket once the temp id promotes to its real one.
       if (payload.some(b => b.item_ids.some(id => id.startsWith('temp:'))))
-        return
-      api.reorderItems(payload).catch((e) => {
+        return Promise.resolve(false)
+      return api.reorderItems(payload).then(() => true).catch((e) => {
         setFlash(e instanceof api.DuplicateItemError ? '이미 그 버킷에 있어요' : '옮기지 못했어요')
         void refresh()
+        return false
       })
     },
     moveBucketInto(bucketId, targetId) {
       endDrag()
       if (tree == null)
-        return
+        return Promise.resolve(false)
       const src = findBucket(tree, bucketId)
       if (targetId && src && subtreeHas(src, targetId))
-        return
+        return Promise.resolve(false)
       const optimistic = projectedBucketMove(tree, bucketId, targetId, null)
       if (!optimistic)
-        return
+        return Promise.resolve(false)
       const endMutation = bucketStore.beginStructuralMutation()
       setTree(optimistic.tree)
       // Don't reconcile with the server snapshot: the optimistic splice already
       // reflects the move, and a whole-tree overwrite would clobber any concurrent
       // optimistic edit (rename/color/add) made during the round-trip (BB-1). Each
       // such edit persists via its own PUT; on error the .catch refreshes/rolls back.
-      finishStructuralMutation(
+      return finishStructuralMutation(
         endMutation,
         bucketStore.enqueueStructuralMutation(
           async ({ tree: replayTree, commitTree }) => {
@@ -2863,7 +2953,7 @@ ids.push(a.albumId)
       setAddingTo({ id: bucketId, name: bucketName, type: bucketType })
     },
     expandSource(bucketId, source) {
-      api.expandSourceArtists(bucketId, source)
+      return api.expandSourceArtists(bucketId, source)
         .then((out) => {
           const added = out.added.length
           const skipped = out.skipped.length
@@ -2876,8 +2966,12 @@ ids.push(a.albumId)
           // New membership rows aren't echoed individually — reload to render them.
           if (added > 0)
             void refresh()
+          return added > 0
         })
-        .catch(() => setFlash('아티스트를 담지 못했어요'))
+        .catch(() => {
+          setFlash('아티스트를 담지 못했어요')
+          return false
+        })
     },
     // FEAT-playback-bucket-player Step 5 — queue ONE track. A copy, not a move: the
     // source row stays in whatever bucket it came from. No 409 path exists (the queue
@@ -2885,7 +2979,7 @@ ids.push(a.albumId)
     // — the flash says 추가, never 이미 담겨 있어요. The response echoes the new row,
     // so it lands optimistically with no refetch.
     queueTrack(bucketId, trackId) {
-      api.addBucketPlayback(bucketId, trackId)
+      return api.addBucketPlayback(bucketId, trackId)
         .then(({ item }) => {
           if (item) {
             setTree((prev) => {
@@ -2900,24 +2994,46 @@ ids.push(a.albumId)
           // The membership is visible in the shared tree before playback starts.
           // A held session counts as current, so onDropped appends without interrupting.
           void playbackSession.onDropped()
+          return true
         })
-        .catch(() => setFlash('대기열에 담지 못했어요'))
+        .catch(() => {
+          setFlash('대기열에 담지 못했어요')
+          return false
+        })
+    },
+    addTrack(bucketId, trackId) {
+      return api.addBucketTrack(bucketId, trackId)
+        .then(({ item, conflict }) => {
+          if (item)
+            appendAdded(bucketId, item)
+          if (conflict)
+            setFlash('이미 그 버킷에 있어요')
+          return !conflict
+        })
+        .catch(() => {
+          setFlash('담지 못했어요')
+          return false
+        })
     },
     // Album → its tracks, appended in album order. Unlike queueTrack the N new rows
     // are not echoed individually (the response is an expansion summary), so this one
     // reloads to render the new tail.
     expandAlbumTracks(bucketId, albumId) {
-      api.expandAlbumTracks(bucketId, albumId)
+      return api.expandAlbumTracks(bucketId, albumId)
         .then((added) => {
           if (added.length === 0) {
             // A real state, not an error: the album exists but no tracks are synced yet.
             setFlash('이 앨범은 아직 곡 정보가 없어요')
-            return
+            return false
           }
           setFlash(`${added.length}곡을 대기열에 담았어요`)
           void refresh().then(() => playbackSession.onDropped())
+          return true
         })
-        .catch(() => setFlash('대기열에 담지 못했어요'))
+        .catch(() => {
+          setFlash('대기열에 담지 못했어요')
+          return false
+        })
     },
     // FEAT-album-research-notes — set the bucket's auto-research scope.
     // Optimistic; the backend auto-enqueues note-less (checked) items on the
@@ -2987,11 +3103,12 @@ ids.push(a.albumId)
     api.deleteBucketItem(fromBucketId, itemId).catch(() => void refresh())
   }
 
-  // Restore: re-add to the original bucket (or the first root if it's gone). A
-  // 409 means it's already back — either way the trash entry is cleared.
+  // Restore: re-add to the original bucket (or the first root if it's gone), memo and
+  // flags included. A 409 means it's already back, so the entry is cleared — unless that
+  // would throw away a memo the bucket's row does not have.
   function restoreTrash(tid: string) {
     const entry = trash.find(x => x.tid === tid)
-    if (!entry || tree == null)
+    if (!entry || tree == null || restoringTrash.current.has(tid))
       return
     const target = findBucket(tree, entry.fromBucketId) ? entry.fromBucketId : tree[0]?.id
     if (!target) {
@@ -3003,20 +3120,23 @@ ids.push(a.albumId)
       setTrash(prev => prev.filter(x => x.tid !== tid))
       return
     }
-    api.addBucketItem(target, restoreId)
-      .then(({ item }) => {
-        if (item) {
-          setTree((prev) => {
-            if (prev == null)
-              return prev
-            const t = clone(prev)
-            findBucket(t, target)?.albums.push(item)
-            return t
-          })
-        }
-        setTrash(prev => prev.filter(x => x.tid !== tid))
+    restoringTrash.current.add(tid)
+    restoreAlbumItem(target, { ...entry.album, albumId: restoreId })
+      .then(({ item, details }) => {
+        if (item)
+          appendAdded(target, item)
+        else
+          void refresh()
+        if (details === 'saved')
+          setTrash(prev => prev.filter(x => x.tid !== tid))
+        else
+          setFlash(details === 'kept' ? '이미 그 버킷에 있어요' : '메모를 되돌리지 못했어요. 다시 시도해 주세요.')
       })
-      .catch(() => void refresh())
+      .catch(() => {
+        setFlash('되돌리지 못했어요. 다시 시도해 주세요.')
+        void refresh()
+      })
+      .finally(() => restoringTrash.current.delete(tid))
   }
 
   function confirmBucketDelete() {
@@ -3223,6 +3343,7 @@ ids.push(a.albumId)
 	ratings={null}
 	onOpen={onOpen}
 	onDropAlbum={markRatedPlanned}
+	onRemove={unmarkRatedPlanned}
 	draggingId={draggingId}
 	setDraggingId={setDraggingId}
 	setDragKind={setDragKind}
@@ -3347,7 +3468,7 @@ ids.push(a.albumId)
 	trash={trash}
 	onRestore={restoreTrash}
 	onPurge={tid => setTrash(prev => prev.filter(x => x.tid !== tid))}
-	onEmpty={() => setTrash([])}
+	onEmpty={() => setTrash(() => [])}
 	onClose={() => setTrashOpen(false)}
         />
       )}

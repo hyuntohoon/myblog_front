@@ -33,6 +33,7 @@ import { notifyAlbumStateChanged } from '@lib/entityEvents'
 import { reviewHref } from '@lib/entityLinks'
 import { playbackSession } from '@lib/playback/session'
 import { PB_DND_END_EVENT, PB_DND_START_EVENT } from '@lib/pocketBuckit/events'
+import { isRealBucketRow, patchStoredItem } from '@lib/pocketBuckit/itemDetails'
 import { rememberSpotifyTransportProbe } from '@lib/spotifyCapability'
 import { clampSurfacePosition, readStoredRect, resizeSurfaceRect, SURFACE_RESIZE_EDGES, useMovableSurface, useResizableSurface, writeStoredRect } from '@lib/surfaceGeometry'
 import { useDismissable } from '@lib/useDismissable'
@@ -300,6 +301,10 @@ function useBucketMemo(album: DetailTarget, onMemoSaved?: (itemId: string, memo:
   const [save, setSave] = useState<SavePhase>((album.note ?? '').trim() || album.prepTonight ? 'saved' : 'idle')
   const textRef = useRef(album.note ?? '')
   const growRef = useRef(album.prepTonight ?? false)
+  // Which fields the user has edited in this window. Compared with the seed instead,
+  // an edit taken back after it was saved looks unchanged and is never sent.
+  const textTouched = useRef(false)
+  const growTouched = useRef(false)
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const pending = useRef(false)
   const seq = useRef(0)
@@ -316,24 +321,24 @@ function useBucketMemo(album: DetailTarget, onMemoSaved?: (itemId: string, memo:
     if (!pending.current || !bucketId || !itemId)
       return
     pending.current = false
-    // Only PATCH the fields that actually changed from the seed. Sending the full
+    // Only PATCH the fields the user edited. Sending the full
     // pair every time lets a stale seed clobber a field the user never touched —
     // e.g. editing the note after reopening on a stale prepTonight=false would
     // reset a saved prep_tonight=true. The backend treats omitted fields as
     // no-change (UpdateBucketItemRequest, exclude_unset).
     const patch: { note?: string | null, prep_tonight?: boolean } = {}
-    if (textRef.current !== (album.note ?? ''))
+    if (textTouched.current)
       patch.note = textRef.current
-    if (growRef.current !== (album.prepTonight ?? false))
+    if (growTouched.current)
       patch.prep_tonight = growRef.current
-    if (Object.keys(patch).length === 0) {
-      if (live)
-        setSave('saved')
-      return
-    }
     // Keep the board's in-memory item fresh so reopening the modal seeds the
     // saved values, not the stale snapshot the modal was opened from.
     onMemoSaved?.(itemId, { note: textRef.current, prepTonight: growRef.current })
+    // The tree too: removing the album takes its memo from there for the undo.
+    patchStoredItem(itemId, {
+      ...(textTouched.current && { note: textRef.current }),
+      ...(growTouched.current && { prepTonight: growRef.current }),
+    })
     const mySeq = ++seq.current
     const sent = updateBucketItemMemo(bucketId, itemId, patch)
     if (!live) {
@@ -361,12 +366,14 @@ function useBucketMemo(album: DetailTarget, onMemoSaved?: (itemId: string, memo:
 
   const onText = useCallback((v: string) => {
     textRef.current = v
+    textTouched.current = true
     setText(v)
     schedule()
   }, [schedule])
 
   const onToggle = useCallback(() => {
     growRef.current = !growRef.current
+    growTouched.current = true
     setGrow(growRef.current)
     schedule()
   }, [schedule])
@@ -586,7 +593,9 @@ function MemoRatingBlock({ albumId }: { albumId: string | undefined }) {
 	const [saving, setSaving] = useState(false)
 	const [err, setErr] = useState<string | null>(null)
 	const commentRef = useRef('')
+	const sendCommentRef = useRef(() => {})
 	const debounce = useRef<ReturnType<typeof setTimeout> | null>(null)
+	const commitSeq = useRef(0)
 	const [undo, setUndo] = useState<{ prev: number | null } | null>(null)
 	const undoTimer = useRef<number | null>(null)
 
@@ -607,8 +616,9 @@ function MemoRatingBlock({ albumId }: { albumId: string | undefined }) {
 	}, [albumId])
 
 	useEffect(() => () => {
+		// Closing within the debounce still sends the comment.
 		if (debounce.current)
-			clearTimeout(debounce.current)
+			sendCommentRef.current()
 		if (undoTimer.current != null)
 			window.clearTimeout(undoTimer.current)
 	}, [])
@@ -619,12 +629,19 @@ function MemoRatingBlock({ albumId }: { albumId: string | undefined }) {
 		if (!albumId)
 			return
 		const payload = changes.rating === null ? { ...changes, comment: null } : changes
+		if (changes.rating === null)
+			cancelComment()
+		const mySeq = ++commitSeq.current
 		setSaving(true)
 		setErr(null)
 		try {
 			const res = await putMyAlbumState(albumId, payload)
-			commentRef.current = res?.comment ?? ''
-			setState({ rating: res?.rating ?? null, comment: res?.comment ?? '' })
+			const rating = res?.rating ?? null
+			// The input owns the comment: this response may be older than what is typed now.
+			if (rating === null)
+				commentRef.current = ''
+			if (mySeq === commitSeq.current)
+				setState({ rating, comment: commentRef.current })
 			notifyAlbumStateChanged({ albumId, reviewCandidate: res?.review_candidate ?? false, rating: res?.rating ?? null })
 		}
 		catch (e) {
@@ -659,10 +676,21 @@ function MemoRatingBlock({ albumId }: { albumId: string | undefined }) {
 	function onComment(v: string) {
 		commentRef.current = v
 		setState(s => ({ rating: s?.rating ?? null, comment: v }))
+		cancelComment()
+		debounce.current = setTimeout(sendComment, 650)
+	}
+
+	function cancelComment() {
 		if (debounce.current)
 			clearTimeout(debounce.current)
-		debounce.current = setTimeout(() => void commit({ comment: commentRef.current.trim() || null }), 650)
+		debounce.current = null
 	}
+
+	function sendComment() {
+		cancelComment()
+		void commit({ comment: commentRef.current.trim() || null })
+	}
+	sendCommentRef.current = sendComment
 
 	if (!albumId || !state)
 		return null
@@ -700,9 +728,11 @@ function MemoRatingBlock({ albumId }: { albumId: string | undefined }) {
 
 function MemoWindow({ album, isOwner, onClose, onMemoSaved, published }: { album: DetailTarget, isOwner: boolean, onClose: () => void, onMemoSaved?: (itemId: string, memo: { note: string | null, prepTonight: boolean }) => void, published?: MemberReview }) {
   const cardRef = useRef<HTMLDivElement>(null)
+  // Dropped on 평가한 앨범 from outside every bucket: there is no row to keep a memo on.
+  const hasMemo = isRealBucketRow(album.bucketId)
   // ESC + focus trap + focus restore. autoFocus off so MemoBody's own autoFocus
   // owns initial focus (the textarea, not the ✕) — zero-friction 쓰레기통 intent.
-  useDismissable(true, onClose, cardRef, { autoFocus: false, inertBackground: true })
+  useDismissable(true, onClose, cardRef, { autoFocus: !hasMemo, inertBackground: true })
   // Freeze the page behind the scrim (else the profile scrolls under the modal).
   useScrollLock()
 
@@ -884,10 +914,10 @@ function MemoWindow({ album, isOwner, onClose, onMemoSaved, published }: { album
         </button>
 
         <div className="memo-lg-bar" {...moveHandlers}>
-          <span className="kicker">메모</span>
+          <span className="kicker">{hasMemo ? '메모' : '평가'}</span>
         </div>
 
-        <div className="memo-lg-grid">
+        <div className="memo-lg-grid" style={hasMemo || isOwner ? undefined : { gridTemplateColumns: 'minmax(0, 1fr)' }}>
           {/* left — album identity (the subject of the memo, not an aside) */}
           <div className="memo-info">
             <MemoAlbumCardAdapter
@@ -905,18 +935,23 @@ function MemoWindow({ album, isOwner, onClose, onMemoSaved, published }: { album
           </div>
 
           {/* right — the memo (쓰레기통) */}
+          {(hasMemo || isOwner) && (
           <section className="memo-main">
             {album.albumId && isOwner && (
               <div className="memo-main-head">
                 <button type="button" className="memo-context-open mono" onClick={openResearch}>조사 노트</button>
               </div>
             )}
-            <MemoBody value={text} onChange={onText} autoFocus minHeight={180} />
-            <GrowEmptyHint show={grow && empty} />
-            <div className="memo-modal-foot">
-              <GrowToggle on={grow} onToggle={onToggle} />
-              <SaveStateDot phase={save} />
-            </div>
+            {hasMemo && (
+              <>
+                <MemoBody value={text} onChange={onText} autoFocus minHeight={180} />
+                <GrowEmptyHint show={grow && empty} />
+                <div className="memo-modal-foot">
+                  <GrowToggle on={grow} onToggle={onToggle} />
+                  <SaveStateDot phase={save} />
+                </div>
+              </>
+            )}
             {/* FEAT-album-review-authoring Step 4 — owner-only. The memo window
                 opens for ANY member's own bucket album (the branch above needs
                 only writable + a bucket-item handle), so this link offered the
@@ -928,6 +963,7 @@ function MemoWindow({ album, isOwner, onClose, onMemoSaved, published }: { album
               </div>
             )}
           </section>
+          )}
         </div>
        </div>
 
