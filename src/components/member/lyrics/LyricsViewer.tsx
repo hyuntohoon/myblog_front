@@ -91,7 +91,7 @@
 // FEAT-lyrics-auto-progression Step 2 is visual-only (album-blur backdrop +
 // always-dark + large sans-serif typography); it lives in the `.lyv-*` CSS.
 import type { ClockAnchor } from '@lib/clockEstimate'
-import type { KeyboardEvent, PointerEvent as ReactPointerEvent, WheelEvent } from 'react'
+import type { CSSProperties, KeyboardEvent, PointerEvent as ReactPointerEvent, WheelEvent } from 'react'
 import type { LyricsResponse, LyricsSegment } from './lyrics.api'
 import type { QueueEntry, QueueResult } from './queue.api'
 import type { LivePlayback } from './playback.api'
@@ -112,6 +112,8 @@ import { ArtistNames } from '../NowPlaying'
 import { readLivePlayback } from './playback.api'
 import { readQueue } from './queue.api'
 import { TR_REQUEST_FAILED, useLyricsDocument } from './useLyricsDocument'
+import { LyricFontPicker } from './LyricFontPicker'
+import { useLyricFont } from './lyricFont'
 import { LyricsLine, readStoredStyle, STYLE_KEY } from './LyricsLine'
 import type { LyvStyle } from './LyricsLine'
 import { LyricsCandidatePanel } from './LyricsCandidatePanel'
@@ -348,6 +350,7 @@ export function LyricsViewer({ spotifyTrackId, initialProgressMs = null, initial
   // 'flat' = the Apple-Music-like left-aligned flat wash (owner request
   // 2026-07-06, reference screenshot). Persisted per browser.
   const [lyvStyle, setLyvStyle] = useState<LyvStyle>(readStoredStyle)
+  const { face, loaded: fontLoaded } = useLyricFont('viewer')
   const pickStyle = (s: LyvStyle) => {
     setLyvStyle(s)
     try {
@@ -1333,6 +1336,13 @@ export function LyricsViewer({ spotifyTrackId, initialProgressMs = null, initial
     measureRef.current = null
   }, [showKo, lyvStyle, notice])
 
+  // Another typeface, or its file landing, moves every line. Land on the line at
+  // once: a glide from the old layout would read as the song jumping.
+  useEffect(() => {
+    measureRef.current = null
+    positionedRef.current = false
+  }, [face, fontLoaded])
+
   useEffect(() => {
     if (n === 0) {
       positionedRef.current = false
@@ -1355,7 +1365,7 @@ export function LyricsViewer({ spotifyTrackId, initialProgressMs = null, initial
     // no animation either way (CSS transition: none under the media query).
     applyCenter(focus, !positionedRef.current)
     positionedRef.current = true
-  }, [focus, n, showKo, lyvStyle, notice, view])
+  }, [focus, n, showKo, lyvStyle, notice, view, face, fontLoaded])
 
   // Re-center instantly on viewport changes (rotation, keyboard, resize) —
   // sizes changed, so drop the offset cache before re-measuring.
@@ -1832,6 +1842,9 @@ export function LyricsViewer({ spotifyTrackId, initialProgressMs = null, initial
                   </button>
                 </div>
               </section>
+              <section className="lyv-settings-section">
+                <LyricFontPicker />
+              </section>
             </div>
           )}
         </div>
@@ -1869,7 +1882,7 @@ export function LyricsViewer({ spotifyTrackId, initialProgressMs = null, initial
 
         {view === 'lyrics' && phase.k === 'ready' && n > 0 && (
           <>
-            <div className="lyv-body">
+            <div className="lyv-body" style={{ '--lyric-face': face || undefined } as CSSProperties}>
               <div
 	ref={scrollRef}
 	className="lyv-scroll"

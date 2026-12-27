@@ -1,0 +1,21 @@
+/* The lyric font choice (LyricFontPicker.tsx). It sits on the dark viewer, the mini
+   player and the paper sheet, so every tone comes from currentColor. */
+.lyf { display: grid; gap: 14px; font-family: var(--font-sans, sans-serif); }
+.lyf-title { display: block; margin-bottom: 6px; font-size: var(--text-xs); opacity: 0.75; }
+.lyf-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.lyf .lyf-font, .lyf .lyf-reset {
+	color: inherit;
+	background: color-mix(in srgb, currentColor 5%, transparent);
+	border: 1.5px solid color-mix(in srgb, currentColor 14%, transparent);
+	border-radius: 8px;
+	cursor: pointer;
+}
+.lyf .lyf-font { display: flex; flex-direction: column; justify-content: center; min-height: 48px; padding: 5px 9px; text-align: left; }
+.lyf .lyf-font:hover, .lyf .lyf-reset:hover:not(:disabled) { background: color-mix(in srgb, currentColor 11%, transparent); }
+.lyf .lyf-font.is-on { border-color: var(--color-accent); }
+.lyf .lyf-font:focus-visible, .lyf .lyf-reset:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+.lyf-name { font-size: 16px; line-height: 1.25; overflow-wrap: anywhere; }
+.lyf-name.is-hand { font-size: 20px; line-height: 1; }
+.lyf-font small { font-family: var(--font-sans, sans-serif); font-size: var(--text-xs); line-height: 1.35; opacity: 0.7; }
+.lyf .lyf-reset { min-height: 40px; font-family: inherit; font-size: var(--text-xs); }
+.lyf .lyf-reset:disabled { opacity: 0.45; cursor: default; }
