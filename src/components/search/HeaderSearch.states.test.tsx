@@ -79,6 +79,14 @@ describe('header search dropdown non-result states', () => {
 		expect(screen.queryByText('검색하지 못했어요')).toBeNull()
 	})
 
+	it('says it is searching before the first request has even started', () => {
+		render(<HeaderSearch />)
+		typeQuery()
+
+		screen.getByText('검색 중…')
+		expect(screen.queryByText(/검색 결과 없음/)).toBeNull()
+	})
+
 	it('says the request failed rather than reporting no results', () => {
 		searchState = baseState({ searchFailed: true })
 		render(<HeaderSearch />)
@@ -89,11 +97,12 @@ describe('header search dropdown non-result states', () => {
 		expect(screen.queryByText(/검색 결과 없음/)).toBeNull()
 	})
 
-	it('still reports a genuine empty answer as no results', () => {
+	it('still reports a genuine empty answer as no results', async () => {
+		searchState = baseState({ query: 'blue' })
 		render(<HeaderSearch />)
 		typeQuery()
 
-		screen.getByText(/검색 결과 없음/)
+		await screen.findByText(/검색 결과 없음/)
 		expect(screen.queryByText('검색하지 못했어요')).toBeNull()
 	})
 
