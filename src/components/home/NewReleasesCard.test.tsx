@@ -135,8 +135,8 @@ describe('todayAlbumBuckit (FIX-home-module-cls)', () => {
 		const fetchMock = vi.fn(() => Promise.reject(new Error('down')))
 		vi.stubGlobal('fetch', fetchMock)
 		const { container } = render(<TodayAlbumBuckit />)
-		await waitFor(() => expect(fetchMock).toHaveBeenCalled())
-		expect(screen.getByText(/^\d+월 \d+일에 나온 앨범$/)).toBeInTheDocument()
+		// The title is blank until the failure has reached the screen.
+		expect(await screen.findByText(/^\d+월 \d+일에 나온 앨범$/)).toBeInTheDocument()
 		expect(container.querySelector('.otd-skel')).not.toBeNull()
 	})
 
