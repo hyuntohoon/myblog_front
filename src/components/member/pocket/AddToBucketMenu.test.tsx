@@ -1,6 +1,8 @@
+import type { BoardAlbum } from '@lib/buckets'
+import type { AddTarget } from './AddToBucketMenu'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { useRef } from 'react'
+import { useRef, useState } from 'react'
 import * as buckets from '@lib/buckets'
 import { useDismissable } from '@lib/useDismissable'
 import { CatalogAlbumCardAdapter } from '@components/shared/CatalogAlbumCardAdapter'
@@ -211,5 +213,55 @@ describe('album add fallback into the Playback Bucket', () => {
 		fireEvent.click(screen.getByRole('button', { name: '대기열' }))
 
 		await screen.findByText('이 앨범은 아직 곡 정보가 없어요')
+	})
+})
+
+describe('buckets the server would refuse', () => {
+	const make = (name: string, type: string) => ({ id: name, name, color: null, isDone: false, kind: type === 'playback' ? 'playback_queue' : 'review', type, isPublic: false, researchMode: 'off', albums: [], children: [] })
+
+	beforeEach(() => {
+		vi.mocked(buckets.listBuckets).mockResolvedValue([make('일반함', 'general'), make('아티스트함', 'artist'), make('대기열함', 'playback')])
+	})
+
+	const shown = () => ['일반함', '아티스트함', '대기열함'].filter(name => screen.queryByRole('button', { name }) !== null)
+
+	async function offered(item: AddTarget): Promise<string[]> {
+		render(<AddToBucketMenu item={item} autoOpen render={() => null} />)
+		await screen.findByRole('dialog', { name: '버킷 선택' })
+		return shown()
+	}
+
+	it('offers an album the general and playback buckets', async () => {
+		expect(await offered({ albumId: 'album-1', title: 'Kid A' })).toEqual(['일반함', '대기열함'])
+	})
+
+	it('offers a song the playback bucket only as a queue entry', async () => {
+		expect(await offered({ itemType: 'track', trackId: 'track-1', title: 'Idioteque' })).toEqual(['일반함'])
+		fireEvent.click(screen.getByRole('button', { name: '대기열로' }))
+		expect(shown()).toEqual(['일반함', '대기열함'])
+	})
+
+	it('offers a review the general buckets only', async () => {
+		expect(await offered({ itemType: 'review', reviewTargetId: 'post-1', title: '평론' })).toEqual(['일반함'])
+	})
+})
+
+describe('result toast under a host that unmounts on onResolved', () => {
+	function Host() {
+		const [open, setOpen] = useState(true)
+		return open ? <AddToBucketMenu item={{ itemType: 'track', trackId: 'track-1', title: 'Idioteque' }} autoOpen render={() => null} onResolved={() => setOpen(false)} /> : <p>끝</p>
+	}
+
+	it('stays up with its 되돌리기, then lets the host go', async () => {
+		vi.mocked(buckets.listBuckets).mockResolvedValue([{ id: 'b1', name: '일반함', color: null, isDone: false, kind: 'review', type: 'general', isPublic: false, researchMode: 'off', albums: [], children: [] }])
+		vi.mocked(buckets.addBucketTrack).mockResolvedValue({ item: { itemId: 'item-1' } as BoardAlbum, conflict: false })
+		vi.mocked(buckets.deleteBucketItem).mockResolvedValue()
+		render(<Host />)
+		fireEvent.click(await screen.findByRole('button', { name: '일반함' }))
+
+		expect(await screen.findByText('Idioteque 담았어요')).toBeInTheDocument()
+		fireEvent.click(screen.getByRole('button', { name: '되돌리기' }))
+		expect(buckets.deleteBucketItem).toHaveBeenCalledWith('b1', 'item-1')
+		expect(await screen.findByText('끝')).toBeInTheDocument()
 	})
 })

@@ -528,6 +528,8 @@ export function LikedBoard({ onOpen, onOpenLyrics }: { onOpen?: (t: DetailTarget
 			return
 		try {
 			const { conflict } = await addBucketItem(bucketId, row.albumId)
+			if (!conflict)
+				void bucketStore.ensureFresh(true)
 			flash(conflict ?
 				'이미 이 버킷에 있어요.' :
 				`‘${row.albumName}’ 담았어요.`)

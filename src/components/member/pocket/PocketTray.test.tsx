@@ -1,17 +1,20 @@
 import type { PocketLeaf } from '@lib/pocketBuckit/leaf'
-import { render, screen } from '@testing-library/react'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { fireEvent, render, screen } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { PB_BOARD_DROP_EVENT } from '@lib/pocketBuckit/events'
 import { POCKET_DESIGN } from '@lib/pocketBuckit/design'
 import { PocketTray } from './PocketTray'
 import { usePocket } from './PocketBuckitProvider'
 
+const drag = vi.hoisted(() => ({ payload: null as unknown }))
 vi.mock('@lib/auth', () => ({ isLoggedIn: () => true }))
 vi.mock('@lib/owner', () => ({ isOwnerUser: () => false }))
 vi.mock('@lib/pocketBuckit/boardDnd', () => ({
-  boardDragAccepts: () => false,
+  boardDragAccepts: () => drag.payload !== null,
   externalAlbumCopy: () => null,
-  getBoardDnd: () => null,
-  useBoardDnd: () => null,
+  externalTrackCopy: (p: unknown) => p,
+  getBoardDnd: () => drag.payload,
+  useBoardDnd: () => drag.payload,
 }))
 vi.mock('./PocketBuckitProvider', () => ({ usePocket: vi.fn() }))
 
@@ -51,6 +54,7 @@ function pocketValue(shell: 'f2' | 'f6' = 'f2'): ReturnType<typeof usePocket> {
     runUndo: vi.fn(),
     reorderBucket: vi.fn(),
     dropExternalAlbum: vi.fn(),
+    dropExternalTrack: vi.fn(),
   } as unknown as ReturnType<typeof usePocket>
 }
 
@@ -81,5 +85,26 @@ describe('pocketTray overflow=more', () => {
       color: 'var(--color-text)',
       background: 'color-mix(in srgb, var(--color-accent) 14%, var(--color-bg))',
     })
+  })
+})
+
+describe('pocketTray song drop', () => {
+  afterEach(() => {
+    drag.payload = null
+  })
+
+  it('completes a dropped song itself, so it works on a page without the bucket board', () => {
+    drag.payload = { trackId: 'track-1', albumId: null, title: '곡' }
+    const value = pocketValue()
+    mockUsePocket.mockReturnValue(value)
+    const forwarded = vi.fn()
+    window.addEventListener(PB_BOARD_DROP_EVENT, forwarded)
+    render(<PocketTray />)
+
+    fireEvent.drop(screen.getAllByRole('button', { name: /버킷 열기$/ })[0])
+
+    expect(value.dropExternalTrack).toHaveBeenCalledWith('bucket-1', drag.payload)
+    expect(forwarded).not.toHaveBeenCalled()
+    window.removeEventListener(PB_BOARD_DROP_EVENT, forwarded)
   })
 })

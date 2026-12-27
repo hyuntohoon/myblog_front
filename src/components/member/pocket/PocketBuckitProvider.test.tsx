@@ -1,7 +1,8 @@
-import type { BoardBucket } from '@lib/buckets'
+import type { BoardAlbum, BoardBucket } from '@lib/buckets'
 import { act, render } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import * as buckets from '@lib/buckets'
+import { playbackSession } from '@lib/playback/session'
 import { bucketStore } from '@lib/pocketBuckit/bucketStore'
 import { PocketBuckitProvider, usePocket } from './PocketBuckitProvider'
 
@@ -11,10 +12,18 @@ vi.mock('@lib/auth', () => ({
 
 vi.mock('@lib/buckets', async importOriginal => ({
 	...(await importOriginal<typeof import('@lib/buckets')>()),
+	addBucketItem: vi.fn(),
+	addBucketPlayback: vi.fn(),
+	addBucketTrack: vi.fn(),
 	deleteBucket: vi.fn(),
+	deleteBucketItem: vi.fn(),
+	expandSourceArtists: vi.fn(),
+	updateBucketItemMemo: vi.fn(),
 	listBuckets: vi.fn(),
 	moveBucket: vi.fn(),
 }))
+
+vi.mock('@lib/playback/session', () => ({ playbackSession: { onDropped: vi.fn() } }))
 
 interface Deferred<T> {
 	promise: Promise<T>
@@ -277,5 +286,81 @@ describe('pocketBuckitProvider structural mutation ordering', () => {
 		expect(buckets.moveBucket).toHaveBeenNthCalledWith(2, 'd', null, 1)
 		expect(serverTree.map(item => item.id)).toEqual(['a', 'd', 'c', 'b'])
 		expect(ids()).toEqual(['a', 'd', 'c', 'b'])
+	})
+})
+
+describe('pocketBuckitProvider remove undo', () => {
+	const row = { itemId: 'item-1', itemType: 'album', albumId: 'album-1', title: 'Kid A', note: '메모', prepTonight: true, researchSelected: false, postId: null } as unknown as BoardAlbum
+
+	async function removeThenUndo() {
+		bucketStore.setTree([{ ...A, albums: [row] }])
+		renderProvider()
+		await act(() => pocket.removeItem('a', 'item-1', 'album-1', 'Kid A'))
+		await act(async () => pocket.runUndo())
+	}
+
+	beforeEach(() => {
+		vi.mocked(buckets.deleteBucketItem).mockResolvedValue()
+		vi.mocked(buckets.addBucketItem).mockResolvedValue({ item: { ...row, itemId: 'item-2', note: null, prepTonight: false }, conflict: false })
+	})
+
+	it('puts the memo and flags back on the new row', async () => {
+		vi.mocked(buckets.updateBucketItemMemo).mockResolvedValue()
+		await removeThenUndo()
+		expect(buckets.updateBucketItemMemo).toHaveBeenCalledWith('a', 'item-2', { note: '메모', prep_tonight: true })
+		expect(pocket.undo).toBeNull()
+	})
+
+	it('says the memo was not put back when the second write fails', async () => {
+		vi.mocked(buckets.updateBucketItemMemo).mockRejectedValue(new Error('HTTP 500'))
+		await removeThenUndo()
+		expect(pocket.undo).toMatchObject({ label: '메모를 되돌리지 못했어요. 다시 시도해 주세요.', run: expect.any(Function) })
+	})
+
+	it('says so when the album itself was not put back', async () => {
+		vi.mocked(buckets.addBucketItem).mockRejectedValue(new Error('HTTP 500'))
+		await removeThenUndo()
+		expect(pocket.undo).toMatchObject({ label: '되돌리지 못했어요. 다시 시도해 주세요.', run: expect.any(Function) })
+	})
+})
+
+describe('pocketBuckitProvider bucket delete', () => {
+	it('says a bucket was not deleted', async () => {
+		vi.mocked(buckets.deleteBucket).mockRejectedValue(new Error('HTTP 500'))
+		bucketStore.setTree([A, B])
+		renderProvider()
+		await act(() => pocket.deleteBucket('a'))
+		expect(pocket.undo?.label).toBe('버킷을 삭제하지 못했어요')
+	})
+})
+
+describe('pocketBuckitProvider song drop', () => {
+	const song = { trackId: 'track-1', albumId: 'album-1', title: 'Idioteque' }
+
+	it('adds the song itself, not its album', async () => {
+		vi.mocked(buckets.addBucketTrack).mockResolvedValue({ item: null, conflict: false })
+		bucketStore.setTree([A])
+		renderProvider()
+		await act(() => pocket.dropExternalTrack('a', song))
+		expect(buckets.addBucketTrack).toHaveBeenCalledWith('a', 'track-1')
+		expect(buckets.addBucketItem).not.toHaveBeenCalled()
+		expect(pocket.undo?.label).toBe('Idioteque 담았어요')
+	})
+
+	it('queues the song on the Playback Bucket and tells the player', async () => {
+		vi.mocked(buckets.addBucketPlayback).mockResolvedValue({ item: null, conflict: false })
+		bucketStore.setTree([{ ...A, type: 'playback' }])
+		renderProvider()
+		await act(() => pocket.dropExternalTrack('a', song))
+		expect(buckets.addBucketPlayback).toHaveBeenCalledWith('a', 'track-1')
+		expect(playbackSession.onDropped).toHaveBeenCalledTimes(1)
+	})
+
+	it('says so when the song was not added', async () => {
+		vi.mocked(buckets.addBucketTrack).mockRejectedValue(new Error('HTTP 500'))
+		bucketStore.setTree([A])
+		renderProvider()
+		await act(() => pocket.dropExternalTrack('a', song))
+		expect(pocket.undo?.label).toBe('담지 못했어요')
 	})
 })

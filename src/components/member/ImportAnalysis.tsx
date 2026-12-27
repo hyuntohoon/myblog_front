@@ -514,6 +514,7 @@ export function ImportAnalysis({ chartStyle }: { chartStyle: ChartStyle }) {
 	const [drill, setDrill] = useState<{ type: DrillType, id: string, label: string } | null>(null)
 	const [loading, setLoading] = useState(true)
 	const [error, setError] = useState(false)
+	const [attempt, setAttempt] = useState(0)
 
 	// Retrospective is lifetime — also the source of the available 연도/시대 options. Fetch once.
 	useEffect(() => {
@@ -522,12 +523,13 @@ export function ImportAnalysis({ chartStyle }: { chartStyle: ChartStyle }) {
 		return () => {
 			on = false
 		}
-	}, [])
+	}, [attempt])
 
 	// Panels + hero re-fetch on metric or period (period ref is stable until the user changes it).
 	useEffect(() => {
 		let on = true
 		setLoading(true)
+		setError(false)
 		const range = periodRange(period)
 		Promise.all([
 			getStreamTopTracks(metric, range),
@@ -551,7 +553,7 @@ export function ImportAnalysis({ chartStyle }: { chartStyle: ChartStyle }) {
 		return () => {
 			on = false
 		}
-	}, [metric, period])
+	}, [metric, period, attempt])
 
 	// Clock — independent so its failure doesn't blank the panels.
 	useEffect(() => {
@@ -560,10 +562,17 @@ export function ImportAnalysis({ chartStyle }: { chartStyle: ChartStyle }) {
 		return () => {
 			on = false
 		}
-	}, [metric, period])
+	}, [metric, period, attempt])
 
-	if (error)
-		return <div className="meta" style={{ marginBottom: 26 }}>불러오지 못했어요. 잠시 후 다시 시도해 주세요.</div>
+	if (error) {
+		return (
+			<div className="meta" style={{ marginBottom: 26 }}>
+				불러오지 못했어요. 잠시 후 다시 시도해 주세요.
+				{' '}
+				<button type="button" className="mono" onClick={() => setAttempt(n => n + 1)}>다시 시도</button>
+			</div>
+		)
+	}
 	if (!data)
 		return <div className="meta" style={{ marginBottom: 26, color: 'var(--color-faded)' }}>불러오는 중…</div>
 
