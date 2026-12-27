@@ -63,6 +63,14 @@ describe('the owner-only page guard', () => {
 		expect(auth.goLogin).not.toHaveBeenCalled()
 	})
 
+	it.each(['/write', '/drafts'])('sends %s to login when the owner lookup finds the session over', async (path) => {
+		auth.isLoggedIn.mockReturnValueOnce(true).mockReturnValue(false)
+		owner.isOwnerUser.mockResolvedValue(false)
+		const { replace } = await arriveAt(path)
+		expect(auth.goLogin).toHaveBeenCalledTimes(1)
+		expect(replace).not.toHaveBeenCalled()
+	})
+
 	it('fails closed when the owner probe rejects', async () => {
 		auth.isLoggedIn.mockReturnValue(true)
 		// isOwnerUser catches internally and yields false; this asserts the guard
