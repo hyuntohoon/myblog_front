@@ -1,7 +1,6 @@
 .nf-root {
 	max-width: 680px;
-	margin-inline: auto;
-	padding: 18vh var(--space-6) var(--space-20);
+	padding: 18vh 0 var(--space-20);
 	text-align: left;
 }
 

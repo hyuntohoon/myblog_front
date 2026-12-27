@@ -61,6 +61,9 @@ const RATINGS_TAB = 'ratings'
 // A tab-row edge within this many px of the end counts as "at the edge" (no fade).
 const TAB_EDGE_PX = 4
 const TAB_FADE_PX = 28
+/** Two columns in the page frame, one on a phone: a row stays short enough to read. */
+const RATING_COLUMNS = { listStyle: 'none', margin: 0, padding: 0, display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 420px), 1fr))', columnGap: 40 } as const
+
 // Ships with the nav itself: styles/member.css only loads once SelfDashboard
 // mounts, so the default 평가 view would never see a rule placed there.
 // tab-nav-tap-target (audit, found in #491): the tabs are ~36px tall (11px
@@ -377,7 +380,7 @@ function ReratingSection({ reratings, mine, isSelf, onCancelled }: {
 	return (
 		<section style={{ marginTop: 34 }}>
 			<SectionTitle title="재평가 중" />
-			<ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 14 }}>
+			<ul style={{ ...RATING_COLUMNS, rowGap: 14 }}>
 				{reratings.map(r => (
 					<li key={r.album_id} style={coverSizeVar(48)}>
 						<RatedAlbumCard
@@ -712,8 +715,7 @@ export default function MemberProfile({ handle, displayName, avatarUrl }: { hand
 	}, [isSelf, profile])
 
 	return (
-		<div style={{ maxWidth: 1200, margin: '0 auto', padding: '32px 20px 80px' }}>
-			{/* D4 (RFC-ui-surface-unification): container fixed 1200 — no width jump between tabs; public list reads in a 680 column. */}
+		<div className="container" style={{ paddingBlock: '32px 80px' }}>
 			<header style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
 				<Avatar url={avatar} name={name} />
 				<div style={{ minWidth: 0 }}>
@@ -788,7 +790,7 @@ export default function MemberProfile({ handle, displayName, avatarUrl }: { hand
 			)}
 
 			{!dashActive && (
-				<div style={{ maxWidth: 680 }}>
+				<div>
 					{np && <NowPlayingStrip np={np} />}
 
 					{state === 'ok' && <RatingStats ratings={reviews} />}
@@ -873,7 +875,7 @@ export default function MemberProfile({ handle, displayName, avatarUrl }: { hand
 							<div className="sans" style={{ fontSize: 'var(--text-base)', color: 'var(--color-subtle)' }}>감상을 남긴 평가가 없어요.</div>
 						)}
 
-						<ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 18 }}>
+						<ul style={{ ...RATING_COLUMNS, rowGap: 18 }}>
 							{sortedReviews.map(r => (
 								<li key={r.id} style={coverSizeVar(64)}>
 									<RatedAlbumCard

@@ -392,7 +392,7 @@ export function SettingsApp() {
 
 	if (loadFailed) {
 		return (
-			<div style={{ maxWidth: 560 }}>
+			<div>
 				<SectionTitle title="설정" />
 				<div className="panel" style={{ padding: 24, textAlign: 'center' }}>
 					<span className="meta">불러오지 못했어요. 새로고침해 주세요.</span>
@@ -402,7 +402,7 @@ export function SettingsApp() {
 	}
 
 	return (
-		<div style={{ maxWidth: 560 }}>
+		<div>
 			<SectionTitle title="설정" right={joined && <span className="meta">{`가입 ${joined}`}</span>} />
 
 			{me == null ?
@@ -410,7 +410,7 @@ export function SettingsApp() {
 						<div className="meta" style={{ padding: '8px 0' }}>불러오는 중…</div>
 					) :
 					(
-						<div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
+						<div className="settings-cards">
 							{/* 프로필 */}
 							<section className="panel" style={{ padding: 22, display: 'flex', flexDirection: 'column', gap: 16 }}>
 								<div className="serif" style={{ fontSize: 21, fontWeight: 500, lineHeight: 1.1 }}>프로필</div>
@@ -467,7 +467,7 @@ export function SettingsApp() {
 							>
 								<div className="serif" style={{ fontSize: 21, fontWeight: 500, lineHeight: 1.1 }}>계정 삭제</div>
 								<p className="sans" style={{ margin: 0, fontSize: 13.5, lineHeight: 1.6, color: 'var(--color-subtle)' }}>
-									로그인 정보와 회원 정보를 지체 없이 삭제해요(개인정보처리방침 3항). 삭제한 계정은 되돌릴 수 없어요.
+									로그인 정보와 회원 정보를 지체 없이 삭제해요(개인정보처리방침 4항). 삭제한 계정은 되돌릴 수 없어요.
 								</p>
 								<Field label="핸들로 확인" hint={me ? `삭제하려면 핸들을 입력해 주세요: ${me.handle}` : undefined}>
 									<input

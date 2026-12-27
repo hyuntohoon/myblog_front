@@ -74,6 +74,10 @@
 	   --measure-wide is the Pitchfork-style break-out band for album hero + tracklist. */
 	--measure:         800px;
 	--measure-wide:    1080px;
+	/* The page frame: every page, the header and the footer start and end on the
+	   same two lines. `.container` is the only thing that applies it. */
+	--page-width:      1160px;
+	--page-gutter:     20px;
 
 	/* ─── z-index scale ─── */
 	/* Values preserve the previous literals 1:1 so substitution is visually inert.
@@ -210,19 +214,12 @@
 }
 
 /* ─── Container ─── */
+/* Owns the width AND the side gutter, so nothing inside it adds side padding and
+   it is never nested. SkipNavContent's <main> already is one. */
 @utility container {
+	width: min(var(--page-width), 100% - 2 * var(--page-gutter));
+	max-width: none;
 	margin-inline: auto;
-	padding-inline: 2rem;
-
-	@media (width >= --theme(--breakpoint-lg)) {
-		max-width: 1320px;
-		padding-inline: 2rem;
-	}
-
-	/* Tighter gutter on phones so content keeps more usable width. */
-	@media (max-width: 480px) {
-		padding-inline: 1rem;
-	}
 }
 
 /* ─── Prose / markdown ─── */
@@ -371,10 +368,6 @@ html {
    and future home modules. Plain utility classes so React islands
    can use them (scoped .astro styles don't reach islands).
    ════════════════════════════════════════════════════════════ */
-:root {
-	--home-measure: 1180px;
-}
-
 /* type helpers */
 .mono { font-family: var(--font-mono); }
 .serif { font-family: var(--font-serif); }

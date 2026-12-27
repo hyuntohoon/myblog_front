@@ -52,7 +52,7 @@ export const DOW_EN = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT']
 // `.trust` renders the personal feed's exceptional badges (예정 dashed-accent,
 // 불확실 dashed-faded) — the 확정 state stays the calendar's ★ mark.
 export const RELEASE_BASE_CSS = `
-.rcal-wrap{max-width:800px;margin:0 auto;padding:48px clamp(16px,4vw,30px) 120px}
+.rcal-wrap{padding:48px 0 120px}
 .rcal-wrap a{color:inherit;text-decoration:none}
 .rcal-wrap button{font:inherit;color:inherit}
 .rcal-wrap a:focus-visible,.rcal-wrap button:focus-visible{outline:2px solid var(--color-accent);outline-offset:2px;border-radius:2px}

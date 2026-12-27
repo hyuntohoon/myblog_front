@@ -105,11 +105,14 @@ function TreeARow({ node, idx, depth, parentId, ctx }: { node: GmNode, idx: numb
 	)
 }
 
+/** `--page-width`: the outline fills the page frame until the reader narrows it. */
+const FRAME_W = 1160
+
 export default function TreeA({ doc, selId, onSelect, onNavigate }: { doc: GmDoc, selId: string | null, onSelect: (id: string) => void, onNavigate: (id: string) => void }) {
 	const total = gmTotal(doc)
 	const tops = gmTopList(doc)
 	const maxPct = Math.max(...tops.map(g => gmShare(g.count, total)), 1)
-	const [colW, setColW] = useStoredWidth('lfq-genremap-aw', 760)
+	const [colW, setColW] = useStoredWidth('lfq-genremap-frame', FRAME_W)
 
 	const [openIds, setOpenIds] = useState<Set<string>>(() => {
 		const s = new Set<string>()
@@ -165,7 +168,7 @@ export default function TreeA({ doc, selId, onSelect, onNavigate }: { doc: GmDoc
 					<TreeARow key={g.id} node={g} idx={i} depth={0} parentId={null} ctx={ctx} />
 				))}
 			</div>
-			<ResizeHandle className="gm-a-resizer" getBase={() => colW} onResize={(b, dx) => setColW(gmClamp(b + 2 * dx, 560, 1180))} />
+			<ResizeHandle className="gm-a-resizer" getBase={() => colW} onResize={(b, dx) => setColW(gmClamp(b + dx, 560, FRAME_W))} />
 		</div>
 	)
 }

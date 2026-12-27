@@ -213,7 +213,7 @@ export default function ForYouReleasesCard() {
 	return (
 		<section className="fyr-mod">
 			<style>{SCOPED_CSS}</style>
-			<div style={{ maxWidth: 'var(--home-measure)', margin: '0 auto', padding: '56px clamp(16px, 4vw, 30px) 0' }}>
+			<div style={{ paddingTop: 56 }}>
 				<SectionTitle
 					title="내 아티스트 새 앨범"
 					right={(
