@@ -157,7 +157,7 @@ describe('artist hub audit #7', () => {
 	it('fetches the whole discography in one page', async () => {
 		renderHub()
 		await screen.findByRole('button', { name: 'Break 앨범 보기' })
-		expect(api.fetchArtistAlbums).toHaveBeenCalledWith('artist-1', 100)
+		expect(api.fetchArtistAlbums).toHaveBeenCalledWith('artist-1', 100, expect.anything())
 	})
 
 	it('groups albums before singles, with compilations and untyped rows as albums', async () => {

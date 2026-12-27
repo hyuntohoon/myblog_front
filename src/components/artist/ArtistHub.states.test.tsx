@@ -96,4 +96,25 @@ describe('artist hub load failure', () => {
 		})
 		expect(api.fetchArtistHero).toHaveBeenCalledTimes(2)
 	})
+
+	it('says the album list failed rather than that there are no albums, and retries', async () => {
+		api.fetchArtistHero.mockResolvedValue(HERO)
+		api.fetchArtistAlbums.mockRejectedValueOnce(new Error('HTTP 503'))
+		renderHub()
+
+		fireEvent.click(await screen.findByRole('button', { name: '다시 시도' }))
+		expect(await screen.findByText('앨범이 없어요.')).toBeInTheDocument()
+		expect(screen.queryByText('불러오지 못했어요.')).toBeNull()
+		expect(api.fetchArtistAlbums).toHaveBeenCalledTimes(2)
+	})
+
+	it('keeps the artist on screen when only the album list fails', async () => {
+		api.fetchArtistHero.mockResolvedValue(HERO)
+		api.fetchArtistAlbums.mockRejectedValue(new Error('HTTP 503'))
+		renderHub()
+
+		expect(await screen.findByText('불러오지 못했어요.')).toBeInTheDocument()
+		expect(screen.queryByText('앨범이 없어요.')).toBeNull()
+		expect(screen.getByText('앨범 3')).toBeInTheDocument()
+	})
 })

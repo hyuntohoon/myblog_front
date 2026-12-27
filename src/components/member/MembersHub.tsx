@@ -36,14 +36,17 @@ function Initial({ name, size = 44 }: { name: string, size?: number }) {
 
 function Directory() {
 	const [members, setMembers] = useState<MemberSummary[] | null>(null)
+	const [failed, setFailed] = useState(false)
+	const [attempt, setAttempt] = useState(0)
 
 	useEffect(() => {
 		let alive = true
-		void fetchMembers().then(m => alive && setMembers(m))
+		setFailed(false)
+		fetchMembers().then(m => alive && setMembers(m)).catch(() => alive && setFailed(true))
 		return () => {
 			alive = false
 		}
-	}, [])
+	}, [attempt])
 
 	return (
 		<div className="container" style={{ paddingBlock: '32px 80px' }}>
@@ -51,7 +54,13 @@ function Directory() {
 				<h1 className="serif" style={{ fontSize: 'clamp(26px, 5vw, 36px)', fontWeight: 600, letterSpacing: '-0.02em', margin: 0 }}>회원</h1>
 			</header>
 
-			{members == null && <p className="sans" style={{ fontSize: 13.5, color: 'var(--color-subtle)' }}>불러오는 중…</p>}
+			{failed && (
+				<>
+					<p className="sans" style={{ fontSize: 13.5, color: 'var(--color-subtle)' }}>불러오지 못했어요.</p>
+					<button type="button" className="mono" onClick={() => setAttempt(n => n + 1)}>다시 시도</button>
+				</>
+			)}
+			{members == null && !failed && <p className="sans" style={{ fontSize: 13.5, color: 'var(--color-subtle)' }}>불러오는 중…</p>}
 			{members != null && members.length === 0 && (
 				<p className="sans" style={{ fontSize: 13.5, color: 'var(--color-subtle)' }}>
 					아직 회원이 없어요.

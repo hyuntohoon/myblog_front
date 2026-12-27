@@ -51,17 +51,20 @@ export async function fetchArtistTopTracks(artistId: string, limit = 10): Promis
 	}
 }
 
-export async function fetchArtistAlbums(artistId: string, limit = 24): Promise<AlbumListItem[]> {
+/** A failed read is [] unless `throwOnError` is set. */
+export async function fetchArtistAlbums(artistId: string, limit = 24, { throwOnError = false } = {}): Promise<AlbumListItem[]> {
 	try {
 		const r = await fetch(
 			`${API_BASE}/api/music/artists/${encodeURIComponent(artistId)}/albums?limit=${limit}`,
 		)
 		if (!r.ok)
-			return []
+			throw new Error(`HTTP ${r.status}`)
 		const data = await r.json() as { type?: string, items?: AlbumListItem[] }
 		return data.items ?? []
 	}
-	catch {
+	catch (err) {
+		if (throwOnError)
+			throw err
 		return []
 	}
 }

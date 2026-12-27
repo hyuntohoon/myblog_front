@@ -92,6 +92,10 @@ export function LastfmNowPlaying() {
     )
   }
 
+  // Not "not connected": the read failed, so nobody knows.
+  if (st.load === 'error' && !st.lastfm)
+    return <p className="sans" style={{ margin: 0, padding: '4px 2px', fontSize: 13, color: 'var(--color-subtle)' }}>불러오지 못했어요.</p>
+
   // 미연동 — a quiet, actionable prompt (the widget is addable before connecting).
   if (!st.lastfm) {
     return (

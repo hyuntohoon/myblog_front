@@ -102,12 +102,18 @@ export async function putAlbumBestNew(albumId: string, bestNew: boolean): Promis
 /**
  * MY states, private mark included. `albumId` filters to one album; omit it for
  * the whole set (the bucket board's single read). Authed — logged out yields [].
+ *
+ * A failed read is [] too, which looks exactly like "I have not rated this". A
+ * caller that seeds an editor from the answer must pass `throwOnError`.
  */
-export async function fetchMyAlbumStates(albumId?: string): Promise<MyAlbumState[]> {
+export async function fetchMyAlbumStates(albumId?: string, { throwOnError = false } = {}): Promise<MyAlbumState[]> {
 	const qs = albumId ? `?album_id=${encodeURIComponent(albumId)}` : ''
 	const res = await apiFetch(`${BASE}/api/me/album-states${qs}`)
-	if (!res || !res.ok)
+	if (!res || !res.ok) {
+		if (throwOnError)
+			throw new Error('Album state read failed')
 		return []
+	}
 	const body = (await res.json()) as components['schemas']['Backend_MyAlbumStateListResponse']
 	return body.states ?? []
 }
@@ -143,17 +149,17 @@ export async function deleteMyReview(albumId: string): Promise<boolean> {
 	return true
 }
 
-/** Public: a member's profile + newest-first review feed. */
+/**
+ * Public: a member's profile + newest-first review feed. null means the member
+ * does not exist (404); every other failure throws.
+ */
 export async function fetchMemberProfile(handle: string): Promise<MemberProfile | null> {
-	try {
-		const res = await fetch(`${BASE}/api/members/${handle}`)
-		if (!res.ok)
-			return null
-		return (await res.json()) as MemberProfile
-	}
-	catch {
+	const res = await fetch(`${BASE}/api/members/${handle}`)
+	if (res.status === 404)
 		return null
-	}
+	if (!res.ok)
+		throw new Error(`Member profile read failed (${res.status})`)
+	return (await res.json()) as MemberProfile
 }
 
 export type MemberNowPlaying = components['schemas']['Backend_MemberNowPlayingResponse']
@@ -193,16 +199,11 @@ export async function fetchMyHandle(): Promise<string | null> {
 	return me.handle ?? null
 }
 
-/** Public: member index (build-time getStaticPaths for /members/[handle]). */
+/** Public: member index for the /members/ directory. Throws on any failure. */
 export async function fetchMembers(): Promise<MemberSummary[]> {
-	try {
-		const res = await fetch(`${BASE}/api/members`)
-		if (!res.ok)
-			return []
-		const data = (await res.json()) as components['schemas']['Backend_MemberListResponse']
-		return data.members ?? []
-	}
-	catch {
-		return []
-	}
+	const res = await fetch(`${BASE}/api/members`)
+	if (!res.ok)
+		throw new Error(`Member list read failed (${res.status})`)
+	const data = (await res.json()) as components['schemas']['Backend_MemberListResponse']
+	return data.members ?? []
 }

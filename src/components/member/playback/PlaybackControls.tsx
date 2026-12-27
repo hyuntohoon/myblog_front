@@ -1,7 +1,7 @@
 import type { CSSProperties, KeyboardEvent, MouseEvent } from 'react'
-import type { DeviceListOutcome, PlaybackDevice, PlaybackModeOutcome, PlayerCommandOutcome, RepeatMode, TransferOutcome } from '@lib/spotifyPlayback'
+import type { DeviceListOutcome, PlaybackDevice, PlaybackModeOutcome, PlayerCommandOutcome, RepeatMode } from '@lib/spotifyPlayback'
 import type { SetTrackLikedOutcome } from '@lib/playback/provider'
-import type { LikedState, PlaybackModeCommand } from '@lib/playback/session'
+import type { DeviceTransferResult, LikedState, PlaybackModeCommand } from '@lib/playback/session'
 import { useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { playbackSession } from '@lib/playback/session'
@@ -226,7 +226,7 @@ export function PlaybackDevicePicker({ name, devices, activeDeviceId, onRefresh,
   devices: PlaybackDevice[] | null
   activeDeviceId: string | null
   onRefresh: () => Promise<DeviceListOutcome>
-  onTransfer: (deviceId: string, options?: { raiseInPageFirst?: boolean }) => Promise<TransferOutcome>
+  onTransfer: (deviceId: string, options?: { raiseInPageFirst?: boolean }) => Promise<DeviceTransferResult>
   onSwitched: () => void
 }) {
   const [open, setOpen] = useState(false)
@@ -299,7 +299,8 @@ export function PlaybackDevicePicker({ name, devices, activeDeviceId, onRefresh,
     setBusy(device.id)
     const result = await onTransfer(device.id)
     setBusy(null)
-    if (!result.ok) {
+    // 'forwarded': the tab that owns playback has it, and says so if it fails.
+    if (!result.ok && result.reason !== 'forwarded') {
       setError(result.reason === 'no-capability' ?
         '기기 전환은 Spotify Premium이 필요해요.' :
         '기기를 바꾸지 못했어요.')
