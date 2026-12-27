@@ -55,7 +55,7 @@ beforeEach(() => {
 	auth.goLogin.mockReset()
 	intent.writePostLoginIntent.mockReset()
 	api.fetchAlbumReviews.mockResolvedValue({ average: null, count: 0, best_new: false, reviews: [] })
-	api.fetchMyAlbumStates.mockResolvedValue([])
+	api.fetchMyAlbumStates.mockReset().mockResolvedValue([])
 	api.fetchMyHandle.mockResolvedValue(null)
 })
 
@@ -139,6 +139,21 @@ describe('openRating resume', () => {
 
 		await waitFor(() => expect(screen.getByTestId('star-input')).toHaveAttribute('data-value', '4'))
 		expect(screen.getByRole('textbox')).toHaveValue('')
+	})
+
+	it('waits for a retry when my own 평가 cannot be read, then opens seeded with it', async () => {
+		auth.loggedIn = true
+		api.fetchMyAlbumStates
+			.mockRejectedValueOnce(new Error('HTTP 503'))
+			.mockResolvedValue([{ album_id: ALBUM, rating: 4.5, comment: 'mine', review_candidate: false }])
+
+		render(<AlbumRatingBlock albumId={ALBUM} openRating />)
+
+		const retry = await screen.findByRole('button', { name: '다시 시도' })
+		expect(screen.queryByTestId('star-input')).toBeNull()
+
+		fireEvent.click(retry)
+		await waitFor(() => expect(screen.getByRole('textbox')).toHaveValue('mine'))
 	})
 
 	it('leaves the editor closed without the flag', async () => {

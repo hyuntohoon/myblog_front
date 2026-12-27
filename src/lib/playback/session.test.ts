@@ -529,6 +529,35 @@ describe('pendingLabel and transport while a ▶ is starting (OPS 2A review, 202
     expect(playbackSession.getSnapshot().currentItemId).toBe('a')
   })
 
+  it('⏮ on the first row goes back to the start of its song', async () => {
+    setQueue([row('a'), row('b')])
+    await startAt('a')
+    await vi.advanceTimersByTimeAsync(30_000)
+    mocks.play.mockClear()
+    mocks.cachedUri.mockImplementation((t: string) => (t === 'track-a' ? 'spotify:track:SPOT-A' : null))
+    mocks.readLivePlayback.mockImplementation(async () => ({ ...liveTrack('SPOT-A'), progressMs: 0, readAtMs: performance.now() }))
+
+    const going = playbackSession.previous()
+    await settleAll()
+    await going
+
+    expect(mocks.sendPlayerCommand.mock.calls).toEqual([[{ kind: 'seek', positionMs: 0 }]])
+    expect(mocks.play).not.toHaveBeenCalled()
+    expect(playbackSession.getSnapshot()).toMatchObject({ currentItemId: 'a', playing: true, anchor: { ms: 0 } })
+  })
+
+  it('a mirror on the first row asks the owner for ⏮ and seeks nothing itself', async () => {
+    setQueue([row('a'), row('b')])
+    await startAt('a')
+    setOwnership({ isOwner: false, ownerTabId: 'owner-tab', ownerPresent: true })
+    mocks.ownershipPost.mockClear()
+
+    await playbackSession.previous()
+
+    expect(mocks.ownershipPost).toHaveBeenCalledWith({ type: 'command', cmd: { kind: 'previous' } })
+    expect(mocks.sendPlayerCommand).not.toHaveBeenCalled()
+  })
+
   it('a fresh press keeps the read-back; a natural advance skips it', async () => {
     setQueue([row('a'), row('b')])
     await startAt('a')
@@ -538,6 +567,37 @@ describe('pendingLabel and transport while a ▶ is starting (OPS 2A review, 202
     await settleAll()
     await completing
     expect(mocks.play.mock.lastCall?.[1]).toEqual({ confirmRemote: false })
+  })
+})
+
+describe('다시 시도 belongs to a song that did not start', () => {
+  it('names the row that failed, not the one playing before it', async () => {
+    setQueue([row('a'), row('b')])
+    await startAt('a')
+    nextPlayOutcome = FAILURE
+
+    await startAt('b')
+
+    expect(playbackSession.getSnapshot()).toMatchObject({ currentItemId: 'a', notice: { tone: 'error', retryItemId: 'b' } })
+  })
+
+  it.each([
+    ['⏸', () => playbackSession.togglePlay()],
+    ['seek', () => playbackSession.seekTo(1_000)],
+    ['⏭', () => playbackSession.next()],
+  ])('a failed %s names none', async (_, press) => {
+    setQueue([row('a'), row('b')])
+    await startAt('a')
+    nextPlayOutcome = FAILURE
+    mocks.sendPlayerCommand.mockResolvedValue({ ok: false, reason: 'transient' })
+
+    const pending = press()
+    await settleAll()
+    await pending
+
+    const { notice } = playbackSession.getSnapshot()
+    expect(notice?.tone).toBe('error')
+    expect(notice?.retryItemId).toBeUndefined()
   })
 })
 
@@ -559,6 +619,7 @@ describe('queue-preserving transitions', () => {
     expect(playbackSession.getSnapshot().notice).toEqual({
       tone: 'error',
       reason: 'transient',
+      retryItemId: 'b',
       message: FAILURE.message,
     })
   })
@@ -1839,6 +1900,20 @@ describe('session-owned playback experience axes', () => {
     expect(mocks.rememberSpotifyTransportProbe).not.toHaveBeenCalled()
   })
 
+  it.each([
+    [{ kind: 'shuffle', on: true }, { shuffle: false }],
+    [{ kind: 'repeat', mode: 'context' }, { repeat: 'off' }],
+    [{ kind: 'volume', percent: 80 }, { volumePercent: 37 }],
+  ] as const)('a refused (403) %o goes back to the value the device has', async (cmd, before) => {
+    mocks.readLivePlayback.mockResolvedValue({ ...liveTrack('SPOT-X'), shuffle: false, repeat: 'off', volumePercent: 37 })
+    await playbackSession.syncFromLive()
+    mocks.sendPlaybackMode.mockResolvedValueOnce({ ok: false, reason: 'no-capability' })
+
+    await playbackSession.setMode(cmd)
+
+    expect(playbackSession.getSnapshot()).toMatchObject({ ...before, capabilityTier: 'fallback' })
+  })
+
   it('publishes the active device immediately after a successful transfer', async () => {
     mocks.listDevices.mockResolvedValueOnce({
       ok: true,
@@ -2174,6 +2249,92 @@ describe('every mutation passes the same ownership gate', () => {
     expect(mocks.ownershipPost).toHaveBeenCalledWith(
       expect.objectContaining({ type: 'command', cmd: { kind: 'transfer', deviceId: 'speaker' } }),
     )
+  })
+
+  it('says a forwarded transfer was sent, and carries keepPaused to the owner', async () => {
+    await expect(playbackSession.transferTo('speaker', { keepPaused: true })).resolves.toEqual({ ok: false, reason: 'forwarded' })
+
+    expect(mocks.ownershipPost).toHaveBeenCalledWith({ type: 'command', cmd: { kind: 'transfer', deviceId: 'speaker', keepPaused: true } })
+  })
+
+  it('does not call it sent when nobody owns playback and the claim fails', async () => {
+    setOwnership({ isOwner: false, ownerTabId: null, ownerPresent: false })
+    mocks.ensureOwner.mockResolvedValueOnce(false)
+
+    await expect(playbackSession.transferTo('speaker')).resolves.toEqual({ ok: false, reason: 'transient' })
+  })
+
+  it.each([
+    ['keeps a paused song paused', { keepPaused: true }, true],
+    ['plays for an older tab that does not send the field', {}, undefined],
+  ])('the owner %s', async (_, extra, keepPaused) => {
+    setOwnership({ isOwner: true, ownerTabId: 'test-tab', ownerPresent: true })
+    receiveOwnership({ type: 'command', from: 'mirror-tab', cmd: { kind: 'transfer', deviceId: 'speaker', ...extra } })
+    await vi.advanceTimersByTimeAsync(1)
+
+    expect(mocks.transferPlayback).toHaveBeenCalledWith('speaker', { keepPaused })
+  })
+
+  it('the owner says a forwarded transfer failed, and takes that back once one works', async () => {
+    setOwnership({ isOwner: true, ownerTabId: 'test-tab', ownerPresent: true })
+    const send = async () => {
+      receiveOwnership({ type: 'command', from: 'mirror-tab', cmd: { kind: 'transfer', deviceId: 'speaker' } })
+      await vi.advanceTimersByTimeAsync(1)
+    }
+    mocks.transferPlayback.mockResolvedValueOnce({ ok: false, reason: 'transient' })
+
+    await send()
+    expect(playbackSession.getSnapshot().notice).toMatchObject({ tone: 'error', message: '기기를 바꾸지 못했어요. 잠시 후 다시 시도해 주세요' })
+
+    await send()
+    expect(playbackSession.getSnapshot().notice).toBeNull()
+  })
+
+  describe('a mirror asks for a row the owner has not read yet', () => {
+    beforeEach(() => {
+      setOwnership({ isOwner: true, ownerTabId: 'test-tab', ownerPresent: true })
+      setQueue([row('a')])
+      mocks.listBuckets.mockClear()
+    })
+    const ask = (itemId: string) => receiveOwnership({ type: 'command', from: 'mirror-tab', cmd: { kind: 'play-at', itemId } })
+
+    it('reads the tree once and plays it', async () => {
+      server = [row('a'), row('new')]
+
+      ask('new')
+      await settleAll()
+
+      expect(mocks.listBuckets).toHaveBeenCalledTimes(1)
+      expect(playbackSession.getSnapshot().currentItemId).toBe('new')
+    })
+
+    it('stops after that one read when the row is really gone', async () => {
+      ask('gone')
+      await settleAll()
+
+      expect(mocks.listBuckets).toHaveBeenCalledTimes(1)
+      expect(mocks.play).not.toHaveBeenCalled()
+    })
+
+    it('does not read the tree for a row it already has', async () => {
+      ask('a')
+      await settleAll()
+
+      expect(mocks.listBuckets).not.toHaveBeenCalled()
+      expect(playbackSession.getSnapshot().currentItemId).toBe('a')
+    })
+
+    it('lets a later press win over one still waiting for the tree', async () => {
+      server = [row('a'), row('new')]
+      mocks.listBuckets.mockImplementationOnce(() => afterWriteLag(() => [bucket(server)]))
+
+      ask('new')
+      ask('a')
+      await settleAll()
+
+      expect(mocks.play).toHaveBeenCalledTimes(1)
+      expect(playbackSession.getSnapshot().currentItemId).toBe('a')
+    })
   })
 
   // "이 브라우저" raises an SDK device in THIS tab, so forwarding it would raise the

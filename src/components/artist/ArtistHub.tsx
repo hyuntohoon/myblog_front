@@ -120,6 +120,7 @@ function LetterTile({ label }: { label: string }) {
 export default function ArtistHub({ artistId, name, reviews, reviewedAlbumIds }: Props) {
 	const [hero, setHero] = useState<ArtistHero | null>(null)
 	const [albums, setAlbums] = useState<AlbumListItem[]>([])
+	const [albumsFailed, setAlbumsFailed] = useState(false)
 	const [topTracks, setTopTracks] = useState<TopTrackItem[]>([])
 	const [status, setStatus] = useState<'loading' | 'ready' | 'notfound' | 'error'>('loading')
 	const [reloadTick, setReloadTick] = useState(0)
@@ -133,7 +134,7 @@ export default function ArtistHub({ artistId, name, reviews, reviewedAlbumIds }:
 			// The music API collapses editions over the whole discography and caps a
 			// page at 100; the largest prod discography is 92, so one page is all of
 			// it and the masthead counts below are exact.
-			fetchArtistAlbums(artistId, 100),
+			fetchArtistAlbums(artistId, 100, { throwOnError: true }).catch(() => null),
 			fetchArtistTopTracks(artistId, 8),
 		]).then(([heroRes, albumList, tracks]) => {
 			if (!alive)
@@ -149,7 +150,8 @@ export default function ArtistHub({ artistId, name, reviews, reviewedAlbumIds }:
 				return
 			}
 			setHero(heroRes.hero)
-			setAlbums(albumList)
+			setAlbums(albumList ?? [])
+			setAlbumsFailed(albumList === null)
 			setTopTracks(tracks)
 			setStatus('ready')
 		})
@@ -205,7 +207,7 @@ export default function ArtistHub({ artistId, name, reviews, reviewedAlbumIds }:
 		.filter(g => g.items.length > 0)
 	// Masthead counts by type over the whole fetched discography (reviewed
 	// albums included). If the album list came back empty — no albums, or a
-	// failed fetch, which artistApi does not distinguish — keep the hero count.
+	// failed fetch — keep the hero count.
 	const typeCounts = DISCOGRAPHY_GROUPS
 		.map(g => ({ label: g.label, count: albums.filter(a => discographyGroup(a) === g.value).length }))
 		.filter(c => c.count > 0)
@@ -332,7 +334,14 @@ export default function ArtistHub({ artistId, name, reviews, reviewedAlbumIds }:
 									</div>
 								</section>
 							)) :
-							<p className="art-cov-empty-sub">앨범이 없어요.</p>}
+							albumsFailed ?
+								(
+									<>
+										<p className="art-cov-empty-sub">불러오지 못했어요.</p>
+										<button type="button" className="art-track mono" onClick={() => setReloadTick(t => t + 1)}>다시 시도</button>
+									</>
+								) :
+								<p className="art-cov-empty-sub">앨범이 없어요.</p>}
 				</div>
 
 				{topTracks.length > 0 && (
