@@ -46,7 +46,7 @@ function Directory() {
 	}, [])
 
 	return (
-		<div style={{ maxWidth: 760, margin: '0 auto', padding: '32px 20px 80px' }}>
+		<div className="container" style={{ paddingBlock: '32px 80px' }}>
 			<header style={{ borderBottom: '1px solid var(--color-text)', paddingBottom: 16, marginBottom: 24 }}>
 				<h1 className="serif" style={{ fontSize: 'clamp(26px, 5vw, 36px)', fontWeight: 600, letterSpacing: '-0.02em', margin: 0 }}>회원</h1>
 			</header>
@@ -58,7 +58,7 @@ function Directory() {
 				</p>
 			)}
 			{members != null && members.length > 0 && (
-				<ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 4 }}>
+				<ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 340px), 1fr))', gap: 4 }}>
 					{members.map((m) => {
 						const placeholder = isPlaceholderIdentity(m.display_name, m.handle)
 						return (
@@ -136,7 +136,7 @@ export default function MembersHub() {
 
 	if (view?.kind === 'unavailable') {
 		return (
-			<div style={{ maxWidth: 760, margin: '0 auto', padding: '48px 20px' }}>
+			<div className="container" style={{ paddingBlock: 48 }}>
 				<p className="sans" style={{ fontSize: 13.5, color: 'var(--color-subtle)' }}>
 					불러오지 못했어요.
 				</p>
@@ -148,7 +148,7 @@ export default function MembersHub() {
 	}
 	if (view == null || view.kind === 'resolving' || view.kind === 'login') {
 		return (
-			<div style={{ maxWidth: 760, margin: '0 auto', padding: '48px 20px' }}>
+			<div className="container" style={{ paddingBlock: 48 }}>
 				<p className="sans" style={{ fontSize: 13.5, color: 'var(--color-subtle)' }}>
 					{view?.kind === 'login' ? '로그인으로 이동 중…' : '불러오는 중…'}
 				</p>

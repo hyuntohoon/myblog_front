@@ -153,9 +153,7 @@
    LAYOUT A — indented outliner
    ============================================================ */
 .gm-a-col {
-	max-width: 760px;
-	margin: 0 auto;
-	padding: 12px 28px 0;
+	padding: 12px 0 0;
 	position: relative;
 }
 .gm-a-toolrow {
@@ -265,8 +263,8 @@
 /* ============================================================
    LAYOUT B — Miller columns
    ============================================================ */
-.gm-b-wrap { flex: 1; min-height: 0; display: flex; }
-.gm-b-cols { flex: 1; display: flex; min-height: 0; }
+.gm-b-wrap { flex: 1; min-width: 0; min-height: 0; display: flex; }
+.gm-b-cols { flex: 1; display: flex; min-width: 0; min-height: 0; }
 .gm-b-col { min-height: 0; display: flex; flex-direction: column; border-right: 1px solid var(--color-border); overflow: hidden; }
 .gm-b-col3 { border-right: none; min-width: 280px; }
 .gm-b-colhead {
@@ -351,7 +349,7 @@
 /* ============================================================
    LAYOUT C — tidy horizontal diagram
    ============================================================ */
-.gm-c-wrap { flex: 1; min-height: 0; display: flex; }
+.gm-c-wrap { flex: 1; min-width: 0; min-height: 0; display: flex; }
 .gm-c-stage {
 	flex: 1;
 	min-height: 0;

@@ -4,9 +4,7 @@
    tokens. The numeric score is intentionally absent (stars only). */
 
 .art-root {
-	max-width: 1320px;
-	margin: 0 auto;
-	padding: clamp(28px, 5vw, 52px) clamp(16px, 4vw, 40px) 96px;
+	padding: clamp(28px, 5vw, 52px) 0 96px;
 	container: artmain / inline-size;
 }
 
@@ -293,11 +291,6 @@ a.art-id-gchip:hover { color: var(--color-accent); border-color: var(--color-acc
 	color: var(--color-subtle);
 	font-size: var(--text-base);
 	padding: 24px 0;
-}
-
-/* ── phone: kill the double gutter (parent .container already pads 2rem) ── */
-@media (max-width: 640px) {
-	.art-root { padding-left: 0; padding-right: 0; }
 }
 
 /* ── touch: enlarge the Spotify external-link tap target (was ~14px tall) ── */

@@ -42,9 +42,7 @@
 
 /* ── results page shell ───────────────────────────────────────── */
 .gs-main {
-	max-width: 1200px;
-	margin: 0 auto;
-	padding: clamp(26px, 4vw, 46px) clamp(16px, 4vw, 40px) 64px;
+	padding: clamp(26px, 4vw, 46px) 0 64px;
 	container: gsmain / inline-size;
 }
 

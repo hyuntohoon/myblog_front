@@ -15,9 +15,7 @@
 	--auto-warn-bg: rgba(179, 104, 26, 0.11);
 	--auto-bad-bg: rgba(200, 51, 43, 0.09);
 	--auto-none-bg: rgba(110, 105, 96, 0.12);
-	max-width: 1200px;
-	margin: 0 auto;
-	padding: 36px 20px 96px;
+	padding: 36px 0 96px;
 	color: var(--color-text);
 }
 @media (prefers-color-scheme: dark) {
@@ -877,7 +875,7 @@ button.auto-node[aria-current='true'] {
 }
 @media (max-width: 760px) {
 	.auto {
-		padding: 28px 16px 80px;
+		padding: 28px 0 80px;
 	}
 	.auto-seg {
 		margin-left: 0;

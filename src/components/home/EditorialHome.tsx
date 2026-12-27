@@ -84,7 +84,7 @@ function toFeature(bnm: BnmPick[], reviews: ReviewCard[]): Feature | null {
 }
 
 function Measure({ children, style }: { children: ReactNode, style?: CSSProperties }) {
-	return <div style={{ maxWidth: 'var(--home-measure)', margin: '0 auto', padding: '0 clamp(16px, 4vw, 30px)', ...style }}>{children}</div>
+	return <div style={style}>{children}</div>
 }
 
 /* ── HERO — 금주의 선정 / BEST NEW MUSIC feature ───────────────── */

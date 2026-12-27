@@ -216,7 +216,7 @@ export default function SelfDashboard({ handle, publicReviews, tab, onSelectTab 
 	]
 
 	return (
-		<div className="member-root" data-density={density} style={{ marginTop: 26 }}>
+		<div className="member-root" data-density={density}>
 			{panels.map(p => (
 				visited.has(p.id) ?
 					<TabPanel key={p.id} active={p.id === tab}>{p.node}</TabPanel> :

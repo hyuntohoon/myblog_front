@@ -155,7 +155,7 @@ export default function NewReleasesCard({ initial }: { initial?: NewReleaseItem[
 	return (
 		<section className="nrl-mod">
 			<style>{SCOPED_CSS}</style>
-			<div style={{ maxWidth: 'var(--home-measure)', margin: '0 auto', padding: '56px clamp(16px, 4vw, 30px) 0' }}>
+			<div style={{ paddingTop: 56 }}>
 				<SectionTitle
 					title="새 앨범"
 					right={(

@@ -9,9 +9,7 @@
 .member-root {
 	--mr-pad: 22px; /* density: regular */
 	font-family: var(--font-serif);
-	max-width: var(--measure-wide);
-	margin: 0 auto;
-	padding: var(--mr-pad) clamp(var(--mr-pad), 4vw, 44px) 80px;
+	padding: var(--mr-pad) 0 80px;
 }
 .member-root[data-density='compact'] { --mr-pad: 14px; }
 .member-root[data-density='comfy'] { --mr-pad: 30px; }

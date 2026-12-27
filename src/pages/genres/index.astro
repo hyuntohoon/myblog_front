@@ -19,14 +19,12 @@ import '@styles/genres.css'
   <Seo slot="seo" title="장르" description="장르와 하위 장르, 장르별 앨범" />
 
   <SkipNavContent>
-    <div class="container">
-      <header class="gm-strip-title">
-        <h1 class="gm-strip-h1">장르</h1>
-      </header>
+    <header class="gm-strip-title">
+      <h1 class="gm-strip-h1">장르</h1>
+    </header>
 
-      <GenreMap client:only="react">
-        <div slot="fallback" class="gm-a-state">불러오는 중…</div>
-      </GenreMap>
-    </div>
+    <GenreMap client:only="react">
+      <div slot="fallback" class="gm-a-state">불러오는 중…</div>
+    </GenreMap>
   </SkipNavContent>
 </Layout>
