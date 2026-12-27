@@ -58,6 +58,15 @@ export default function ResearchNote({ albumId, variant = 'panel', auto = true }
 	const isOpen = docMode || open
 	const [action, setAction] = useState<null | 'refine' | 'restart'>(null)
 	const [instr, setInstr] = useState('')
+	const [requestFailed, setRequestFailed] = useState(false)
+	/** A failed request keeps the form, and what was typed in it. */
+	const request = async (send: () => Promise<boolean>) => {
+		setRequestFailed(false)
+		if (!await send())
+			return setRequestFailed(true)
+		setAction(null)
+		setInstr('')
+	}
 
 	const md = note?.result_md ?? null
 	const busy = loading
@@ -150,11 +159,12 @@ export default function ResearchNote({ albumId, variant = 'panel', auto = true }
 						</div>
 					)}
 
+					{requestFailed && <div className="rsh-caption rsh-caption--fail" role="alert">요청하지 못했어요. 다시 시도해 주세요.</div>}
 					{/* actions */}
 					{action === null && (
 						<div className="rsh-actions">
 							{status === 'failed' && (
-								<button type="button" className="rsh-btn rsh-btn-primary" disabled={busy} onClick={() => void trigger()}>다시 시도</button>
+								<button type="button" className="rsh-btn rsh-btn-primary" disabled={busy} onClick={() => void request(trigger)}>다시 시도</button>
 							)}
 							{status === 'done' && (
 								<>
@@ -183,6 +193,7 @@ export default function ResearchNote({ albumId, variant = 'panel', auto = true }
 									onClick={() => {
 										setAction(null)
 										setInstr('')
+										setRequestFailed(false)
 									}}
 								>
 									취소
@@ -192,9 +203,7 @@ export default function ResearchNote({ albumId, variant = 'panel', auto = true }
 									className="rsh-btn rsh-btn-primary"
 									disabled={busy || !instr.trim()}
 									onClick={() => {
-										void refine(instr.trim())
-										setAction(null)
-										setInstr('')
+										void request(() => refine(instr.trim()))
 									}}
 								>
 									추가 조사
@@ -207,14 +216,22 @@ export default function ResearchNote({ albumId, variant = 'panel', auto = true }
 						<div className="rsh-confirm">
 							<p className="rsh-confirm-msg">지금 노트를 지우고 다시 조사해요. 되돌릴 수 없어요.</p>
 							<div className="rsh-actions">
-								<button type="button" className="rsh-btn-ghost" onClick={() => setAction(null)}>취소</button>
+								<button
+									type="button"
+									className="rsh-btn-ghost"
+									onClick={() => {
+									setAction(null)
+									setRequestFailed(false)
+								}}
+								>
+									취소
+								</button>
 								<button
 									type="button"
 									className="rsh-btn rsh-btn-danger"
 									disabled={busy}
 									onClick={() => {
-										void restart()
-										setAction(null)
+										void request(restart)
 									}}
 								>
 									지우고 다시 조사

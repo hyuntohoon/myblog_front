@@ -141,17 +141,19 @@ function load(albumId: string, force = false): Promise<void> {
 	return p
 }
 
-/** POST a trigger then fold the returned row straight into the store (no extra GET). */
-async function mutate(albumId: string, body: ResearchTrigger): Promise<void> {
+/** POST a trigger then fold the returned row straight into the store (no extra GET). False when it failed. */
+async function mutate(albumId: string, body: ResearchTrigger): Promise<boolean> {
 	setEntry(albumId, { loading: true, error: false })
 	try {
 		const note = await postAlbumResearch(albumId, body)
 		setEntry(albumId, { note, loading: false, error: false, loaded: true })
+		return true
 	}
 	catch {
 		// Keep any prior note in place (refine must never blank the panel on a
 		// failed POST — see RFC); just surface the error + drop the spinner.
 		setEntry(albumId, { loading: false, error: true })
+		return false
 	}
 }
 
@@ -163,11 +165,11 @@ export interface UseResearch {
 	error: boolean
 	loaded: boolean
 	/** First-run manual trigger (no mode). */
-	trigger: () => Promise<void>
+	trigger: () => Promise<boolean>
 	/** Incremental augment — keeps the existing note, sends the instruction. */
-	refine: (instruction: string) => Promise<void>
+	refine: (instruction: string) => Promise<boolean>
 	/** Full redo — clears the note server-side, re-queues. */
-	restart: () => Promise<void>
+	restart: () => Promise<boolean>
 	reload: () => Promise<void>
 }
 
@@ -212,9 +214,9 @@ export function useResearch(albumId: string | null, opts: { auto?: boolean } = {
 		return () => clearInterval(iv)
 	}, [albumId, status])
 
-	const trigger = useCallback(() => (albumId ? mutate(albumId, {}) : Promise.resolve()), [albumId])
-	const refine = useCallback((instruction: string) => (albumId ? mutate(albumId, { mode: 'refine', instruction }) : Promise.resolve()), [albumId])
-	const restart = useCallback(() => (albumId ? mutate(albumId, { mode: 'restart' }) : Promise.resolve()), [albumId])
+	const trigger = useCallback(() => (albumId ? mutate(albumId, {}) : Promise.resolve(false)), [albumId])
+	const refine = useCallback((instruction: string) => (albumId ? mutate(albumId, { mode: 'refine', instruction }) : Promise.resolve(false)), [albumId])
+	const restart = useCallback(() => (albumId ? mutate(albumId, { mode: 'restart' }) : Promise.resolve(false)), [albumId])
 	const reload = useCallback(() => (albumId ? load(albumId, true) : Promise.resolve()), [albumId])
 
 	return { note: entry.note, status, loading: entry.loading, error: entry.error, loaded: entry.loaded, trigger, refine, restart, reload }

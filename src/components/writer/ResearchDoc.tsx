@@ -32,6 +32,15 @@ export default function ResearchDoc({ albumId, subject, onQuote }: Props) {
 	const { note, status, loading, error, loaded, trigger, refine, restart, reload } = useResearch(albumId, { auto: true })
 	const [action, setAction] = useState<null | 'refine' | 'restart'>(null)
 	const [instr, setInstr] = useState('')
+	const [requestFailed, setRequestFailed] = useState(false)
+	/** A failed request keeps the form, and what was typed in it. */
+	const request = async (send: () => Promise<boolean>) => {
+		setRequestFailed(false)
+		if (!await send())
+			return setRequestFailed(true)
+		setAction(null)
+		setInstr('')
+	}
 	const [activeSec, setActiveSec] = useState<string | null>(null)
 	// Collapsed section ids (open by default — the doc pane is for reading; collapse
 	// is an affordance for the long info-dense note).
@@ -139,7 +148,7 @@ export default function ResearchDoc({ albumId, subject, onQuote }: Props) {
 					{action === null && (
 						<div className="wr-rdoc-actions">
 							{status === 'failed' && (
-								<button type="button" className="wr-rdoc-act" disabled={busy} onClick={() => void trigger()}>다시 시도</button>
+								<button type="button" className="wr-rdoc-act" disabled={busy} onClick={() => void request(trigger)}>다시 시도</button>
 							)}
 							{status === 'done' && (
 								<>
@@ -168,6 +177,7 @@ export default function ResearchDoc({ albumId, subject, onQuote }: Props) {
 					</div>
 				)}
 
+				{requestFailed && <div className="rsh-caption rsh-caption--fail" role="alert">요청하지 못했어요. 다시 시도해 주세요.</div>}
 				{action === 'refine' && (
 					<div className="rsh-refine">
 						<label className="rsh-field-l">더 조사할 내용</label>
@@ -186,6 +196,7 @@ export default function ResearchDoc({ albumId, subject, onQuote }: Props) {
 								onClick={() => {
 									setAction(null)
 									setInstr('')
+									setRequestFailed(false)
 								}}
 							>
 								취소
@@ -195,9 +206,7 @@ export default function ResearchDoc({ albumId, subject, onQuote }: Props) {
 								className="rsh-btn rsh-btn-primary"
 								disabled={busy || !instr.trim()}
 								onClick={() => {
-									void refine(instr.trim())
-									setAction(null)
-									setInstr('')
+									void request(() => refine(instr.trim()))
 								}}
 							>
 								추가 조사 요청
@@ -210,14 +219,22 @@ export default function ResearchDoc({ albumId, subject, onQuote }: Props) {
 					<div className="rsh-confirm">
 						<p className="rsh-confirm-msg">지금 노트를 지우고 다시 조사해요. 되돌릴 수 없어요.</p>
 						<div className="rsh-actions">
-							<button type="button" className="rsh-btn-ghost" onClick={() => setAction(null)}>취소</button>
+							<button
+								type="button"
+								className="rsh-btn-ghost"
+								onClick={() => {
+									setAction(null)
+									setRequestFailed(false)
+								}}
+							>
+								취소
+							</button>
 							<button
 								type="button"
 								className="rsh-btn rsh-btn-danger"
 								disabled={busy}
 								onClick={() => {
-									void restart()
-									setAction(null)
+									void request(restart)
 								}}
 							>
 								지우고 다시 조사
