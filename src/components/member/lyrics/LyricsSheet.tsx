@@ -39,6 +39,8 @@ import {
   spanLength,
   writeAnnoStyle,
 } from './annotations'
+import { LyricFontPicker } from './LyricFontPicker'
+import { useLyricFont } from './lyricFont'
 import { TR_REQUEST_FAILED, useLyricsDocument } from './useLyricsDocument'
 // The `.lys-*` rules travel with the component that emits them, not with the
 // dashboard (ARCH-playback-authority-convergence Step 4). They used to live in
@@ -199,6 +201,7 @@ export function useLyricsSheetState(spotifyTrackId: string) {
 	const [openIds, setOpenIds] = useState<number[]>([])
 	const [copied, setCopied] = useState(false)
 	const [notice, setNotice] = useState<string | null>(null)
+	const [fontsOpen, setFontsOpen] = useState(false)
 
 	const { segs, showKo, annotations } = doc
 
@@ -278,6 +281,8 @@ export function useLyricsSheetState(spotifyTrackId: string) {
 		checkingTr: doc.checkingTr,
 		copied,
 		notice,
+		fontsOpen,
+		setFontsOpen,
 		segs,
 		n: doc.n,
 		translation: doc.translation,
@@ -325,6 +330,8 @@ export function LyricsSheetToolbar({ state }: { state: LyricsSheetState }) {
 		requestTr,
 		recheckTr,
 		copyAll,
+		fontsOpen,
+		setFontsOpen,
 	} = state
 
 	return (
@@ -405,6 +412,9 @@ export function LyricsSheetToolbar({ state }: { state: LyricsSheetState }) {
 			{n > 0 && (
 				<button type="button" className="lys-btn mono" onClick={() => void copyAll()}>{copied ? '복사됨' : '가사 복사'}</button>
 			)}
+			{n > 0 && (
+				<button type="button" className={fontsOpen ? 'lys-btn is-on mono' : 'lys-btn mono'} aria-expanded={fontsOpen} onClick={() => setFontsOpen(v => !v)}>글꼴</button>
+			)}
 		</>
 	)
 }
@@ -418,6 +428,8 @@ export function LyricsSheetBody({ state, meta }: { state: LyricsSheetState, meta
 		openIds,
 		showKo,
 		notice,
+		fontsOpen,
+		setFontsOpen,
 		segs,
 		n,
 		translation,
@@ -431,10 +443,15 @@ export function LyricsSheetBody({ state, meta }: { state: LyricsSheetState, meta
 		retry,
 	} = state
 	const drawerRef = useRef<HTMLDivElement>(null)
+	const { face } = useLyricFont('sheet')
+	const fontsRef = useRef<HTMLDivElement>(null)
+	useDismissable(fontsOpen && n > 0, () => setFontsOpen(false), fontsRef, { trapFocus: false, autoFocus: false })
 	return (
 		<>
 			{notice && <div className="lys-note mono" role="status">{notice}</div>}
-			<div className="lys-body">
+			{/* In the flow, not floating: the sheet clips, and the lyrics stay in view below. */}
+			{fontsOpen && n > 0 && <div className="lys-fonts" ref={fontsRef}><LyricFontPicker /></div>}
+			<div className="lys-body" style={{ '--lyric-face': face || undefined } as CSSProperties}>
 				{phase.k === 'loading' && <div className="lys-status mono">불러오는 중…</div>}
 
 				{phase.k === 'error' && (
