@@ -69,7 +69,9 @@
 	padding: 4px 0;
 	cursor: pointer;
 	text-align: center;
-	font-family: var(--font-sans);
+	/* --lyric-face: the reader's own fonts, comma included (lyricFont.ts). The mini
+	   player defines no --font-sans and has always drawn the serif stack here. */
+	font-family: var(--lyric-face,) var(--font-sans, var(--font-serif));
 	font-size: clamp(28px, 5.5vw, 38px);
 	font-weight: 700;
 	line-height: 1.28;
