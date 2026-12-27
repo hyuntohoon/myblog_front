@@ -60,6 +60,9 @@ document.addEventListener('astro:page-load', () => {
 
 		getCachedJSON(albumUrl)
 			.then((data) => {
+				// The reader has moved on: the next review's track list is on screen now.
+				if (!section.isConnected)
+					return
 				// 글 보기 화면에서는 항상 selectable: false
 				window.dispatchEvent(
 					new CustomEvent('album:detail', {

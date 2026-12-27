@@ -9,10 +9,11 @@ const BASE = import.meta.env.PUBLIC_BACKEND_API_URL as string
 export type Integration = components['schemas']['Backend_IntegrationResponse']
 export type LastfmNowPlaying = components['schemas']['Backend_LastfmNowPlayingResponse']
 
+/** Throws on any failure: an empty list means nothing is connected. */
 export async function getIntegrations(): Promise<Integration[]> {
 	const res = await apiFetch(`${BASE}/api/integrations`)
 	if (!res || !res.ok)
-		return []
+		throw new Error(`Integrations read failed (${res?.status ?? 'no response'})`)
 	const body = (await res.json()) as components['schemas']['Backend_IntegrationsResponse']
 	return body.integrations ?? []
 }

@@ -53,6 +53,10 @@ export default function HeaderSearch() {
 	const [mobOpen, setMobOpen] = useState(false)
 	const [activeIdx, setActiveIdx] = useState(-1)
 	const [reviews, setReviews] = useState<ReviewHit[]>([])
+	// The text the last finished DB search was for. Until it matches the field,
+	// zero rows mean "not searched yet", not "no results".
+	const [searchedFor, setSearchedFor] = useState('')
+	const sentRef = useRef('')
 	const inputRef = useRef<HTMLInputElement>(null)
 	const wrapRef = useRef<HTMLDivElement>(null)
 	const debounceRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
@@ -128,11 +132,17 @@ export default function HeaderSearch() {
 		const v = q.trim()
 		if (!v) {
 			setReviews([])
+			sentRef.current = ''
 			setCoreQuery('')
 			return
 		}
 		debounceRef.current = setTimeout(() => {
-			setCoreQuery(v)
+			// Setting the same query again would cancel its running search without
+			// starting another.
+			if (sentRef.current !== v) {
+				sentRef.current = v
+				setCoreQuery(v)
+			}
 			loadReviews()
 				.then(idx => setReviews(filterReviews(idx, v).slice(0, DROPDOWN_LIMIT)))
 				// FIX-user-flow-state-consistency leg 3 — the index rejects on failure
@@ -145,8 +155,16 @@ export default function HeaderSearch() {
 
 	// run the DB search once the core query catches up
 	useEffect(() => {
-		if (s.query.trim())
-			runDbSearch()
+		if (!s.query.trim())
+			return
+		let alive = true
+		void runDbSearch().then(() => {
+			if (alive)
+				setSearchedFor(s.query)
+		})
+		return () => {
+			alive = false
+		}
 	}, [s.query, runDbSearch])
 
 	const artists = s.artists.slice(0, DROPDOWN_LIMIT)
@@ -168,7 +186,7 @@ export default function HeaderSearch() {
 				s.searchFailed ?
 					'failed' :
 					total === 0 ?
-						'empty' :
+						(searchedFor === q.trim() ? 'empty' : 'loading') :
 						'results'
 	// An empty query has nothing to list, so focus alone opens no dropdown.
 	const dropOpen = open && dropState !== 'idle'

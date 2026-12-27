@@ -262,18 +262,32 @@ function SpotifyConnect({ initial }: { initial: Integration | null }) {
 // 연동 panel body — one GET /api/integrations feeds every provider field.
 function IntegrationsPanel() {
 	const [rows, setRows] = useState<Integration[] | null>(null)
+	const [failed, setFailed] = useState(false)
+	const [attempt, setAttempt] = useState(0)
 
 	useEffect(() => {
 		let on = true
+		setFailed(false)
 		getIntegrations().then((r) => {
 			if (on)
 				setRows(r)
+		}).catch(() => {
+			if (on)
+				setFailed(true)
 		})
 		return () => {
 			on = false
 		}
-	}, [])
+	}, [attempt])
 
+	if (failed) {
+		return (
+			<div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+				<span className="meta">불러오지 못했어요.</span>
+				<button type="button" className="btn" onClick={() => setAttempt(n => n + 1)}>다시 시도</button>
+			</div>
+		)
+	}
 	if (rows == null)
 		return <p className="meta" style={{ margin: 0 }}>불러오는 중…</p>
 

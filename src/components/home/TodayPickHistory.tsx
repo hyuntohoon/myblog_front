@@ -1,7 +1,8 @@
 // FEAT-today-buckit Step 6 — history overlay for past "today's song" picks.
 // Date-desc agenda of prior picks (public read, GET /api/todays-pick/history).
 // OQ5 resolved: overlay modal (not a /today page). Each row opens the album
-// overlay (openAlbum) — same dispatch as the home tile + TodayAlbumBuckit.
+// overlay (openAlbum) — same dispatch as the home tile + TodayAlbumBuckit. A pick
+// has no album title, so none is passed; the overlay fills it in.
 import { useEffect, useRef, useState } from 'react'
 import { openAlbum } from '@lib/entityEvents'
 import { artistHref } from '@lib/entityLinks'
@@ -96,7 +97,7 @@ export default function TodayPickHistory({ onClose }: Props) {
 										<button
 											type="button"
 											className="tsp-history-album-open"
-											onClick={() => openAlbum({ albumId: p.album_id, title: p.title, artist: p.artist, cover: p.cover_url })}
+											onClick={() => openAlbum({ albumId: p.album_id, artist: p.artist, cover: p.cover_url })}
 											aria-label={`${p.title} 앨범 상세 보기`}
 										>
 											<Cover label={p.title} src={p.cover_url} size={40} radius={3} />
@@ -105,7 +106,7 @@ export default function TodayPickHistory({ onClose }: Props) {
 											<button
 												type="button"
 												className="tsp-history-album-open serif italic"
-												onClick={() => openAlbum({ albumId: p.album_id, title: p.title, artist: p.artist, cover: p.cover_url })}
+												onClick={() => openAlbum({ albumId: p.album_id, artist: p.artist, cover: p.cover_url })}
 											>
 												{p.title}
 											</button>

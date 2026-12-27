@@ -158,7 +158,7 @@ describe('memberProfile album-state synchronization', () => {
 		let resolveRetry!: (value: typeof PROFILE_WITH_RATING) => void
 		api.fetchMemberProfile
 			.mockResolvedValueOnce(PROFILE_RERATING)
-			.mockResolvedValueOnce(null)
+			.mockRejectedValueOnce(new Error('HTTP 503'))
 			.mockImplementationOnce(() => new Promise((resolve) => { resolveRetry = resolve }))
 		api.fetchMyReratings.mockResolvedValue([{
 			album_id: 'album-1',
@@ -337,5 +337,38 @@ describe('memberProfile 평가 rows on the canonical album card (front audit S1)
 		const cancel = await screen.findByRole('button', { name: '재평가 취소' })
 		expect(cancel.closest('.album-card')).toBeNull()
 		expect(screen.getByRole('button', { name: 'Kind of Blue 버킷에 담기' }).closest('.album-card')).not.toBeNull()
+	})
+})
+
+describe('memberProfile load failure', () => {
+	it('says the member is missing only when the API says so', async () => {
+		api.fetchMemberProfile.mockResolvedValue(null)
+		renderProfile()
+
+		expect(await screen.findByText('없는 회원이에요.')).toBeInTheDocument()
+		expect(screen.queryByText('불러오지 못했어요.')).not.toBeInTheDocument()
+	})
+
+	it('says the load failed and retries when the read fails', async () => {
+		api.fetchMemberProfile.mockRejectedValueOnce(new Error('HTTP 503')).mockResolvedValue(PROFILE_WITH_RATING)
+		renderProfile()
+
+		expect(await screen.findByText('불러오지 못했어요.')).toBeInTheDocument()
+		expect(screen.queryByText('없는 회원이에요.')).not.toBeInTheDocument()
+
+		fireEvent.click(screen.getByRole('button', { name: '다시 시도' }))
+		expect(await screen.findByText('Kind of Blue')).toBeInTheDocument()
+		expect(screen.queryByText('불러오지 못했어요.')).not.toBeInTheDocument()
+	})
+
+	it('says so when 재평가 취소 fails', async () => {
+		api.fetchMemberProfile.mockResolvedValue(PROFILE_RERATING)
+		renderProfile()
+		await untilSelfViewSettled()
+
+		fireEvent.click(await screen.findByRole('button', { name: '재평가 취소' }))
+
+		expect(await screen.findByRole('alert')).toHaveTextContent('재평가를 취소하지 못했어요.')
+		expect(screen.getByText('Kind of Blue')).toBeInTheDocument()
 	})
 })

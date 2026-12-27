@@ -1,9 +1,9 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const apiFetch = vi.fn()
 vi.mock('@lib/api', () => ({ apiFetch: (...args: unknown[]) => apiFetch(...args) }))
 
-const { deleteMyReview, putMyAlbumState, RatingRateLimitError } = await import('./reviews.api')
+const { deleteMyReview, fetchMemberProfile, fetchMembers, fetchMyAlbumStates, putMyAlbumState, RatingRateLimitError } = await import('./reviews.api')
 
 const ALBUM = '11111111-2222-3333-4444-555555555555'
 const STATE = { album_id: ALBUM, rating: 4.5, comment: 'great', review_candidate: false }
@@ -52,5 +52,43 @@ describe('deleteMyReview', () => {
 	])('throws on %s', async (_label, response) => {
 		apiFetch.mockResolvedValue(response)
 		await expect(deleteMyReview(ALBUM)).rejects.toThrow('Album rating delete failed')
+	})
+})
+
+describe('fetchMyAlbumStates', () => {
+	beforeEach(() => apiFetch.mockReset())
+
+	it.each([
+		['500 response', { status: 500, ok: false }],
+		['apiFetch transport-null', null],
+	])('reads a %s as [] unless the caller asks for the failure', async (_label, response) => {
+		apiFetch.mockResolvedValue(response)
+		await expect(fetchMyAlbumStates()).resolves.toEqual([])
+		await expect(fetchMyAlbumStates(ALBUM, { throwOnError: true })).rejects.toThrow('Album state read failed')
+	})
+})
+
+describe('public member reads', () => {
+	const fetchMock = vi.fn()
+	beforeEach(() => {
+		fetchMock.mockReset()
+		vi.stubGlobal('fetch', fetchMock)
+	})
+	afterEach(() => vi.unstubAllGlobals())
+
+	it('reads only a 404 as a missing member', async () => {
+		fetchMock.mockResolvedValueOnce({ status: 404, ok: false })
+		await expect(fetchMemberProfile('park')).resolves.toBeNull()
+		fetchMock.mockResolvedValueOnce({ status: 503, ok: false })
+		await expect(fetchMemberProfile('park')).rejects.toThrow()
+		fetchMock.mockRejectedValueOnce(new TypeError('Failed to fetch'))
+		await expect(fetchMemberProfile('park')).rejects.toThrow()
+	})
+
+	it('does not read a failed member list as an empty one', async () => {
+		fetchMock.mockResolvedValueOnce({ status: 200, ok: true, json: async () => ({ members: [] }) })
+		await expect(fetchMembers()).resolves.toEqual([])
+		fetchMock.mockResolvedValueOnce({ status: 503, ok: false })
+		await expect(fetchMembers()).rejects.toThrow()
 	})
 })

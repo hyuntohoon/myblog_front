@@ -373,6 +373,7 @@ function ReratingSection({ reratings, mine, isSelf, onCancelled }: {
 	onCancelled: (albumId: string) => void | Promise<void>
 }) {
 	const [busy, setBusy] = useState<string | null>(null)
+	const [failedId, setFailedId] = useState<string | null>(null)
 
 	if (reratings.length === 0)
 		return null
@@ -406,8 +407,12 @@ function ReratingSection({ reratings, mine, isSelf, onCancelled }: {
 									disabled={busy !== null}
 									onClick={async () => {
 										setBusy(r.album_id)
+										setFailedId(null)
 										if (await cancelRerating(r.album_id)) {
 											await onCancelled(r.album_id)
+										}
+										else {
+											setFailedId(r.album_id)
 										}
 										setBusy(null)
 									}}
@@ -416,6 +421,7 @@ function ReratingSection({ reratings, mine, isSelf, onCancelled }: {
 								>
 									재평가 취소
 								</button>
+								{failedId === r.album_id && <div role="alert" className="mono" style={{ marginTop: 4, fontSize: 'var(--text-xs)', color: 'var(--color-danger, #c0392b)' }}>재평가를 취소하지 못했어요.</div>}
 							</div>
 						)}
 					</li>
@@ -492,7 +498,8 @@ function NowPlayingStrip({ np }: { np: MemberNowPlaying }) {
 
 export default function MemberProfile({ handle, displayName, avatarUrl }: { handle: string, displayName?: string, avatarUrl?: string | null }) {
 	const [profile, setProfile] = useState<Profile | null>(null)
-	const [state, setState] = useState<'loading' | 'ok' | 'missing'>('loading')
+	const [state, setState] = useState<'loading' | 'ok' | 'missing' | 'failed'>('loading')
+	const [loadAttempt, setLoadAttempt] = useState(0)
 	const [np, setNp] = useState<MemberNowPlaying | null>(null)
 	// Self-view (merge PR1). isSelf flips true only on an authed /api/me whose
 	// handle matches this page; dashSeen latches once a dashboard tab was
@@ -520,6 +527,9 @@ export default function MemberProfile({ handle, displayName, avatarUrl }: { hand
 				return
 			setProfile(p)
 			setState(p ? 'ok' : 'missing')
+		}).catch(() => {
+			if (alive && seq === profileFetchSeq.current)
+				setState('failed')
 		})
 		fetchMemberNowPlaying(handle).then((r) => {
 			if (alive)
@@ -530,7 +540,7 @@ export default function MemberProfile({ handle, displayName, avatarUrl }: { hand
 			if (seq === profileFetchSeq.current)
 				profileFetchSeq.current += 1
 		}
-	}, [handle])
+	}, [handle, loadAttempt])
 
 	useEffect(() => {
 		// Token presence gates the ATTEMPT only (anonymous visitors make no authed
@@ -555,11 +565,15 @@ export default function MemberProfile({ handle, displayName, avatarUrl }: { hand
 	 */
 	async function reloadProfile(): Promise<{ profile: Profile | null, fresh: boolean }> {
 		const seq = ++profileFetchSeq.current
-		const p = await fetchMemberProfile(handle)
+		const p = await fetchMemberProfile(handle).catch(() => null)
 		const fresh = seq === profileFetchSeq.current
 		if (fresh && p) {
 			setProfile(p)
 			setState('ok')
+		}
+		else if (fresh) {
+			// This read replaced a first load that was still running.
+			setState(s => s === 'loading' ? 'failed' : s)
 		}
 		return { profile: p, fresh }
 	}
@@ -870,6 +884,23 @@ export default function MemberProfile({ handle, displayName, avatarUrl }: { hand
 
 						{state === 'loading' && <div className="meta">불러오는 중…</div>}
 						{state === 'missing' && <div className="sans" style={{ fontSize: 'var(--text-base)', color: 'var(--color-subtle)' }}>없는 회원이에요.</div>}
+						{state === 'failed' && (
+							<div className="sans" style={{ fontSize: 'var(--text-base)', color: 'var(--color-subtle)' }}>
+								불러오지 못했어요.
+								{' '}
+								<button
+									type="button"
+									onClick={() => {
+										setState('loading')
+										setLoadAttempt(n => n + 1)
+									}}
+									className="sans"
+									style={{ padding: 0, border: 'none', borderBottom: '1px solid currentColor', background: 'none', color: 'inherit', cursor: 'pointer' }}
+								>
+									다시 시도
+								</button>
+							</div>
+						)}
 						{state === 'ok' && reviews.length === 0 && <NoRatingsYet isSelf={isSelf} />}
 						{state === 'ok' && reviews.length > 0 && sortedReviews.length === 0 && (
 							<div className="sans" style={{ fontSize: 'var(--text-base)', color: 'var(--color-subtle)' }}>감상을 남긴 평가가 없어요.</div>

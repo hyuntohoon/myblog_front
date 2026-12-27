@@ -31,20 +31,15 @@ export async function getTodaysPick(): Promise<DailyPick | null> {
 	return (await res.json()) as DailyPick | null
 }
 
-/** Date-desc history of past picks. Public (edge_guard). */
+/** Date-desc history of past picks. Public (edge_guard). Throws on any failure. */
 export async function getTodaysPickHistory(limit = 50, before?: string): Promise<DailyPick[]> {
 	const params = new URLSearchParams({ limit: String(limit) })
 	if (before)
 		params.set('before', before)
-	try {
-		const res = await fetch(`${BASE}/api/todays-pick/history?${params}`)
-		if (!res.ok)
-			return []
-		return (await res.json()) as DailyPick[]
-	}
-	catch {
-		return []
-	}
+	const res = await fetch(`${BASE}/api/todays-pick/history?${params}`)
+	if (!res.ok)
+		throw new Error(`todays-pick history ${res.status}`)
+	return (await res.json()) as DailyPick[]
 }
 
 /** PUT today's pick (upsert — re-POST overwrites the same day). Owner-only. */

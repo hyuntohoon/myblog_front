@@ -2,7 +2,7 @@
 // Global layer = containment only. Opening a row reveals that node's EGO VIEW
 // (definition + relationship diagram for sub-genres) inline. A sub-genre with
 // multiple parents appears under each branch, flagged with a "shared" badge.
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import type { GmDoc, GmNode } from './gm-model'
 import { gmChildren, gmCount, gmNode, gmOtherParents, gmShare, gmShareLabel, gmTopList, gmTotal } from './gm-model'
 import { Chevron, EgoBody, gmClamp, ResizeHandle, ShareBar, useStoredWidth } from './gm-shared'
@@ -122,9 +122,13 @@ export default function TreeA({ doc, selId, onSelect, onNavigate }: { doc: GmDoc
 		}
 		return s
 	})
+	// A row click selects the row as well. That selection must not reopen a row the
+	// click just closed, so the effect below only follows selections made elsewhere.
+	const clickedId = useRef<string | null>(null)
 	useEffect(() => {
-		if (!selId)
+		if (!selId || selId === clickedId.current)
 			return
+		clickedId.current = null
 		setOpenIds((s) => {
 			const n = new Set(s)
 			n.add(selId)
@@ -143,6 +147,7 @@ export default function TreeA({ doc, selId, onSelect, onNavigate }: { doc: GmDoc
 				n.add(id)
 			return n
 		})
+		clickedId.current = id
 		onSelect(id)
 	}, [onSelect])
 

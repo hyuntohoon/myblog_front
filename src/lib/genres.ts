@@ -73,6 +73,8 @@ async function asJson<T>(res: Response | null): Promise<T> {
   return res.json() as Promise<T>
 }
 
+// The memos below keep successes only: a failed read drops its memo, so the next
+// caller goes back to the network.
 let genreTreePromise: Promise<GenreNode[]> | null = null
 
 /** GET /api/genres/tree — the full containment forest (public read). */
@@ -81,6 +83,10 @@ export function fetchGenreTree(): Promise<GenreNode[]> {
     genreTreePromise = apiFetch(`${BASE}/api/genres/tree`, { method: 'GET' })
       .then(asJson<ApiTreeResponse>)
       .then(data => (data.genres ?? []).map(mapNode))
+      .catch((err) => {
+        genreTreePromise = null
+        throw err
+      })
   }
   return genreTreePromise
 }
@@ -111,6 +117,10 @@ export function fetchGenreRoots(): Promise<GenreRootSlim[]> {
         label: g.label,
         albumCount: g.album_count ?? 0,
       })))
+      .catch((err) => {
+        genreRootsPromise = null
+        throw err
+      })
   }
   return genreRootsPromise
 }
@@ -142,7 +152,10 @@ function genreSlugMap(): Promise<Map<string, string>> {
         forest.forEach(visit)
         return labels
       })
-      .catch(() => new Map())
+      .catch(() => {
+        genreSlugMapPromise = null
+        return new Map()
+      })
   }
   return genreSlugMapPromise
 }

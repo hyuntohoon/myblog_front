@@ -4,7 +4,8 @@
  * identity only (cover + title + artist — no impression text, owner decision).
  *
  * Clicking the cover/title opens the app-wide read-only album overlay
- * (ARCH-entity-interaction-unify · openAlbum, via the pick's album_id). Step 4
+ * (ARCH-entity-interaction-unify · openAlbum, via the pick's album_id). The pick
+ * has no album title, so none is passed; the overlay fills it in. Step 4
  * also carries the catalog artist_id at read time, so the artist label links to
  * its hub when that id is present.
  *
@@ -66,6 +67,7 @@ export default function TodaySongBuckit() {
 	const [pickerOpen, setPickerOpen] = useState(false)
 	const [historyOpen, setHistoryOpen] = useState(false)
 	const [busy, setBusy] = useState(false)
+	const [deleteFailed, setDeleteFailed] = useState(false)
 	// Owner hint — resolved CLIENT-side only (token/localStorage are undefined
 	// during SSR). The server's require_owner is the real gate; isOwnerUser()
 	// (cached getMe → OWNER_HANDLE) keeps the controls off MEMBER screens too —
@@ -116,10 +118,13 @@ export default function TodaySongBuckit() {
 
 	async function handleDelete() {
 		setBusy(true)
+		setDeleteFailed(false)
 		try {
 			const ok = await deleteTodaysPick()
 			if (ok)
 				setPick(null)
+			else
+				setDeleteFailed(true)
 		}
 		finally {
 			setBusy(false)
@@ -141,7 +146,7 @@ export default function TodaySongBuckit() {
 							type="button"
 							className="tsp-album-open"
 							title={`${pick.title} · 앨범 보기`}
-							onClick={() => openAlbum({ albumId: pick.album_id, title: pick.title, artist: pick.artist, cover: pick.cover_url })}
+							onClick={() => openAlbum({ albumId: pick.album_id, artist: pick.artist, cover: pick.cover_url })}
 						>
 							<Cover label={pick.title} src={pick.cover_url} size={88} radius={4} />
 						</button>
@@ -149,7 +154,7 @@ export default function TodaySongBuckit() {
 							<button
 								type="button"
 								className="tsp-album-open tsp-title serif italic"
-								onClick={() => openAlbum({ albumId: pick.album_id, title: pick.title, artist: pick.artist, cover: pick.cover_url })}
+								onClick={() => openAlbum({ albumId: pick.album_id, artist: pick.artist, cover: pick.cover_url })}
 								style={{ fontSize: 21, fontWeight: 500, lineHeight: 1.15, color: 'var(--color-text)' }}
 							>
 								{pick.title}
@@ -167,6 +172,7 @@ export default function TodaySongBuckit() {
 					)}
 				</div>
 			)}
+			{pick && deleteFailed && <p role="alert" className="sans" style={{ margin: '8px 0 0', fontSize: 'var(--text-xs)', color: 'var(--color-danger, #c0392b)' }}>삭제하지 못했어요. 다시 시도해 주세요.</p>}
 			{status === 'ready' && !pick && isOwner && (
 				<button type="button" className="tsp-btn" onClick={() => setPickerOpen(true)}>곡 올리기</button>
 			)}
