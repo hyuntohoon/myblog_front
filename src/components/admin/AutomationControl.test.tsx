@@ -222,7 +222,7 @@ describe('controlStatus', () => {
 	})
 	it('a local agent with its switch off can never confirm, and says why', () => {
 		const beat = { agent_key: 'gpt-translate-poller', age_seconds: 1, catalogued: true, enabled: false, observed_at: '2026-10-15T23:59:00Z' }
-		expect(controlStatus({ ...paused, confirmation_overdue: true }, NOW, beat).text).toMatch(/Mac에서도 꺼져 있어 적용을 확인할 수 없어요/)
+		expect(controlStatus({ ...paused, confirmation_overdue: true }, NOW, beat).text).toMatch(/컴퓨터에서도 꺼져 있어 적용을 확인할 수 없어요/)
 	})
 	it('an unread state is unknown, never running', () => {
 		expect(controlStatus(null, NOW, null)).toMatchObject({ paused: null, tone: 'none' })

@@ -2712,7 +2712,7 @@ export interface components {
              * Location
              * @enum {string}
              */
-            location: "aws" | "mac" | "github";
+            location: "aws" | "mac" | "windows" | "github";
             /** Name */
             name: string;
             /** Note */

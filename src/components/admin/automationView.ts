@@ -33,11 +33,12 @@ export const LIVENESS_HINT: Record<LivenessStatus, string> = {
 export const LOCATION_LABEL: Record<Location, string> = {
 	aws: 'AWS',
 	mac: '내 Mac',
+	windows: '내 Windows PC',
 	github: 'GitHub',
 }
 
 /** Display order: where the site's own work runs first. */
-export const LOCATION_ORDER: Location[] = ['aws', 'mac', 'github']
+export const LOCATION_ORDER: Location[] = ['aws', 'mac', 'windows', 'github']
 
 export const DECLARED_LABEL: Record<DeclaredState, string> = {
 	active: '가동',
@@ -51,7 +52,7 @@ export const DECLARED_LABEL: Record<DeclaredState, string> = {
 export const SOURCE_LABEL: Record<AutomationSource['key'], string> = {
 	catalog: '작업 목록',
 	db: '대기열',
-	heartbeat: 'Mac 신호',
+	heartbeat: '내 컴퓨터 신호',
 	aws: 'AWS',
 }
 
@@ -548,7 +549,7 @@ export function controlStatus(control: ControlState | null, now: number, beat: A
 	}
 	const since = relativeAge(control.changed_at, now)
 	if (beat?.enabled === false)
-		return { paused: true, tone: 'warn', text: '일시정지됨 · Mac에서도 꺼져 있어 적용을 확인할 수 없어요' }
+		return { paused: true, tone: 'warn', text: '일시정지됨 · 컴퓨터에서도 꺼져 있어 적용을 확인할 수 없어요' }
 	if (control.confirmation_overdue)
 		return { paused: true, tone: 'bad', text: `일시정지가 적용됐는지 확인되지 않았어요${since ? ` (${since} 요청)` : ''}` }
 	return { paused: true, tone: 'warn', text: `일시정지됨 · 다음 실행 때 적용 확인${since ? ` (${since} 요청)` : ''}` }

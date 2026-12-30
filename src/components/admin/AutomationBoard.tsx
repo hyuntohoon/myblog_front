@@ -334,11 +334,11 @@ function Snapshot({ snapshot, reloading, onReload }: { snapshot: AutomationSnaps
 			<AwsSection aws={snapshot.aws ?? null} now={now} />
 
 			<section className="auto-section" aria-labelledby="auto-heartbeats">
-				<h2 id="auto-heartbeats" className="auto-h2">Mac 신호</h2>
+				<h2 id="auto-heartbeats" className="auto-h2">내 컴퓨터 신호</h2>
 				{snapshot.heartbeats.length === 0 ?
 						(
 							<p className="auto-lede">
-								Mac에서 온 신호가 아직 없어요. Mac 작업은 모두 &lsquo;신호 없음&rsquo;이에요.
+								내 컴퓨터에서 온 신호가 아직 없어요. Mac과 Windows PC 작업은 모두 &lsquo;신호 없음&rsquo;이에요.
 							</p>
 						) :
 						(
