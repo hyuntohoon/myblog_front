@@ -109,6 +109,11 @@
 .lyv-line.is-far {
 	opacity: 0.07;
 }
+/* The rest of the sung line's sentence (FEAT-lyrics-sonnet-local Step 5). It
+   takes the place of near/far, so no rule of theirs has to be outweighed. */
+.lyv-line.is-mate {
+	opacity: 0.85;
+}
 /* Behavior D lifts only tier opacity. Keeping the existing transform/color
    model intact avoids repainting the moving list on WebKit. */
 :is(.lyv-panel, .mini-lyrics)[data-lyv-browse] .lyv-line.is-near { opacity: 0.8; }

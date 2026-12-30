@@ -3499,6 +3499,8 @@ export interface components {
         };
         /** LyricsSegment */
         Backend_LyricsSegment: {
+            /** Cont */
+            cont?: boolean | null;
             /** I */
             i: number;
             /** Start Ms */

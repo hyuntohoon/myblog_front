@@ -29,6 +29,9 @@
 .mini-lyrics { position: absolute; inset: 0; overflow: hidden; color: #fff; }
 .mini-scroll { position: relative; z-index: 1; height: 100%; overflow-y: auto; scrollbar-width: none; padding: 40cqh 16px; box-sizing: border-box; }
 .mini .mini-lyrics .lyv-line { font-size: calc(clamp(14px, 4.4vw, 24px) * var(--lyric-zoom, 1)); margin: 0 0 8px; }
+/* A song with sentence marks: more room between sentences, none inside one. */
+.mini .mini-lyrics[data-lyv-grouped] .lyv-line { margin-bottom: 16px; }
+.mini .mini-lyrics[data-lyv-grouped] .lyv-line.join-next { margin-bottom: 0; }
 /* Over the shared 0.62em: the lines here are small enough that it read too thin. */
 .mini.mini .mini-lyrics .lyv-line-ko { font-size: max(12px, 0.76em); }
 /* Small window: keep the lines further off readable, and no one-word last row. */
@@ -78,7 +81,7 @@
 .mini[data-shape='row'] .mini-play { width: 32px; height: 32px; }
 .mini[data-shape='strip'] .mini-stage { margin: 0; border-radius: 0; }
 .mini[data-shape='strip'] .mini-scroll { display: flex; flex-direction: column; justify-content: center; overflow: hidden; padding: 4px 10px; }
-.mini[data-shape='strip'] .mini-lyrics[data-synced] .lyv-line:not(.is-focus, .is-focus + .lyv-line) { display: none; }
+.mini[data-shape='strip'] .mini-lyrics[data-synced] .lyv-line:not(.in-strip) { display: none; }
 .mini[data-shape='strip'] .mini-lyrics .lyv-line { flex: none; margin: 0; padding: 1px 0; font-size: calc(clamp(14px, 4.5vw, 24px) * var(--lyric-zoom, 1)); }
 .mini[data-shape='strip'] .mini-tools { display: none; }
 /* Two lines and two translations do not fit; only the sung one keeps its own. */

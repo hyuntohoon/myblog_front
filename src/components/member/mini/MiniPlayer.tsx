@@ -7,6 +7,7 @@ import { playbackSession } from '@lib/playback/session'
 import { canControlPlayback, PlaybackOwnerBanner, usePlaybackViewModel } from '../playback/PlaybackPanel'
 import { seekPlayback, togglePlaybackLiked } from '../playback/PlaybackControls'
 import { focusIndexForMs, leadMsForStyle } from '../lyrics/LyricsViewer'
+import { sentenceSpans } from '../lyrics/sentenceSpans'
 import { useLyricsDocument } from '../lyrics/useLyricsDocument'
 import { setRemoteOnly } from '@lib/playback/remoteOnly'
 import BucketPicker from './BucketPicker'
@@ -46,7 +47,7 @@ function formatMs(ms: number | null): string {
   return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`
 }
 
-function MiniLyrics({ trackId, positionMs, cover, zoom, onSeek, fontsOpen, onFonts }: {
+export function MiniLyrics({ trackId, positionMs, cover, zoom, onSeek, fontsOpen, onFonts }: {
   trackId: string
   zoom: number
   positionMs: number | null
@@ -81,9 +82,15 @@ function MiniLyrics({ trackId, positionMs, cover, zoom, onSeek, fontsOpen, onFon
       lines.current[focus]?.scrollIntoView?.({ block: 'center', behavior: 'smooth' })
   }, [focus, showKo, zoom, browsing, face, fontLoaded])
   const hasKo = segs.some(s => s.text_ko)
+  // A sentence split over lines is lifted and spaced as one.
+  const spans = sentenceSpans(segs)
+  const grouped = spans.some(([from, to]) => to > from)
+  // The low window has two rows: inside a sentence they page by pairs from its
+  // first line, so the earlier half stays while the later one is sung.
+  const held = focus < 0 ? -1 : focus - (focus - spans[focus][0]) % 2
 
   return (
-    <div className="mini-lyrics" data-lyv-style={style} data-synced={synced || undefined} data-lyv-browse={browsing ? '' : undefined} style={{ '--lyric-face': face || undefined } as React.CSSProperties}>
+    <div className="mini-lyrics" data-lyv-style={style} data-synced={synced || undefined} data-lyv-grouped={grouped || undefined} data-lyv-browse={browsing ? '' : undefined} style={{ '--lyric-face': face || undefined } as React.CSSProperties}>
       <div className={cover ? 'lyv-bg' : 'lyv-bg is-empty'} style={cover ? { backgroundImage: `url("${cover}")` } : undefined} aria-hidden="true" />
       <div className="lyv-bg-overlay" aria-hidden="true" />
       {phase.k === 'loading' && <div className="mini-lyrics-note">불러오는 중…</div>}
@@ -109,15 +116,21 @@ function MiniLyrics({ trackId, positionMs, cover, zoom, onSeek, fontsOpen, onFon
 	onTouchMove={() => synced && hold()}
           >
             {segs.map((s, i) => {
-              const tier = !synced ? 'is-near' : i === focus ? 'is-focus' : Math.abs(i - focus) === 1 ? 'is-near' : 'is-far'
+              const [from, to] = spans[i]
+              // The flat style keeps its sung/unsung colours: its group look is
+              // not decided yet.
+              const mate = style !== 'flat' && i !== focus && focus >= from && focus <= to
+              const tier = !synced ? 'is-near' : i === focus ? 'is-focus' : mate ? 'is-mate' : Math.abs(i - focus) === 1 ? 'is-near' : 'is-far'
               const rel = !synced ? '' : i < focus ? ' is-past' : i > focus ? ' is-ahead' : ''
+              const join = i < to ? ' join-next' : ''
+              const row = held >= 0 && (i === held || i === held + 1) ? ' in-strip' : ''
               return (
                 <LyricsLine
 	key={s.i}
 	i={i}
 	text={s.text}
 	textKo={showKo && s.text_ko && s.text_ko !== s.text ? s.text_ko : null}
-	cls={`lyv-line ${tier}${rel}`}
+	cls={`lyv-line ${tier}${rel}${join}${row}`}
 	register={register}
 	onTap={onTap}
                 />
