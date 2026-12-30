@@ -9,13 +9,16 @@
 // localStorage. Ported from overview.jsx (kept pointer-based, NOT @dnd-kit).
 import type { CSSProperties, ReactNode } from 'react'
 import type { NpStyle, OnOpenLyrics } from './NowPlaying'
+import type { BoardBucket } from '@lib/buckets'
 import type { DetailTarget, MemberReview, SampleAlbum, SampleTrack } from '@lib/member'
 import { useCallback, useEffect, useReducer, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { CatalogAlbumCardAdapter } from '@components/shared/CatalogAlbumCardAdapter'
 import { CoverImage } from '@components/shared/CoverImage'
 import { TrackCard } from '@components/shared/TrackCard'
-import { bucketCount, OV_ROWS_KEY, OV_VIEWS_KEY } from '@lib/member'
+import { SLIB_KIND } from '@lib/buckets'
+import { OV_ROWS_KEY, OV_VIEWS_KEY } from '@lib/member'
+import { useBucketStore } from '@lib/pocketBuckit/bucketStore'
 import { useDismissable } from '@lib/useDismissable'
 import { LastfmNowPlaying } from './LastfmNowPlaying'
 import { NowPlaying } from './NowPlaying'
@@ -23,11 +26,13 @@ import { listListenedAlbums, listRecentlyListened, listRecentTracks, refreshRece
 import { BucketShortcut, SectionTitle, Seg, Stars } from './ui'
 
 /** Relative "when" label from an ISO timestamp (오늘 / 어제 / N일 전 / 날짜). */
-function fmtWhen(iso: string): string {
+export function fmtWhen(iso: string): string {
   const then = new Date(iso)
   if (Number.isNaN(then.getTime()))
     return ''
-  const days = Math.floor((Date.now() - then.getTime()) / 86_400_000)
+  // Calendar days, not 24-hour blocks: 23:00 last night is 어제 at 08:00.
+  const now = new Date()
+  const days = Math.round((Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) - Date.UTC(then.getFullYear(), then.getMonth(), then.getDate())) / 86_400_000)
   if (days <= 0)
     return '오늘'
   if (days === 1)
@@ -102,7 +107,7 @@ function AlbumColl({ items, view, onOpen }: { items: SampleAlbum[], view: ViewKe
 	secondaryLine={(
               <span className="overview-album-card__card-secondary">
                 <span className="meta">{a.when}</span>
-                {a.rating != null ? <Stars score={a.rating} size={12} /> : <span className="meta" style={{ fontSize: 9 }}>미평가</span>}
+                {a.rating != null ? <Stars score={a.rating} size={12} /> : <span className="meta" style={{ fontSize: 'var(--text-3xs)' }}>평가 전</span>}
               </span>
             )}
             />
@@ -123,7 +128,7 @@ function AlbumColl({ items, view, onOpen }: { items: SampleAlbum[], view: ViewKe
 	secondaryLine={(
             <span className="overview-album-card__list-secondary">
               {a.rating != null && <Stars score={a.rating} size={12} />}
-              <span className="mono overview-album-card__list-when" style={{ fontSize: 10.5 }}>{a.when}</span>
+              <span className="mono overview-album-card__list-when" style={{ fontSize: 'var(--text-xs)' }}>{a.when}</span>
             </span>
           )}
           />
@@ -179,12 +184,12 @@ function TrackColl({ items, view, onOpen, onOpenLyrics }: { items: SampleTrack[]
       <div className="overview-track-coll overview-track-coll--list" style={{ display: 'flex', flexDirection: 'column' }}>
         {items.map((t, i) => (
           <div key={t.id} style={{ display: 'grid', gridTemplateColumns: '20px minmax(0, 1fr)', gap: 12, alignItems: 'center', padding: '9px 2px', borderTop: i ? '1px solid var(--color-border-soft)' : 'none' }}>
-            <span className="mono" style={{ fontSize: 11, color: 'var(--color-faded)', width: 20 }}>{String(i + 1).padStart(2, '0')}</span>
+            <span className="mono" style={{ fontSize: 'var(--text-xs)', color: 'var(--color-faded)', width: 20 }}>{String(i + 1).padStart(2, '0')}</span>
             <TrackCard
 	capabilities={capabilities(t)}
 	data={data(t)}
 	layout="row"
-	secondaryLine={<span className="mono" style={{ fontSize: 10.5, color: 'var(--color-faded)' }}>{[t.len, t.when].filter(Boolean).join(' · ')}</span>}
+	secondaryLine={<span className="mono" style={{ fontSize: 'var(--text-xs)', color: 'var(--color-faded)' }}>{[t.len, t.when].filter(Boolean).join(' · ')}</span>}
             />
           </div>
         ))}
@@ -203,7 +208,7 @@ function ViewToggle({ value, onChange }: { value: ViewKey, onChange: (v: ViewKey
 	type="button"
 	onClick={() => onChange(o.v)}
 	className="mono"
-	style={{ border: 'none', borderLeft: i ? '1px solid var(--color-border)' : 'none', padding: '5px 9px', fontSize: 10, letterSpacing: '.06em', textTransform: 'uppercase', cursor: 'pointer', background: value === o.v ? 'var(--color-text)' : 'transparent', color: value === o.v ? 'var(--color-bg)' : 'var(--color-text)' }}
+	style={{ border: 'none', borderLeft: i ? '1px solid var(--color-border)' : 'none', padding: '5px 9px', fontSize: 'var(--text-3xs)', letterSpacing: '.06em', textTransform: 'uppercase', cursor: 'pointer', background: value === o.v ? 'var(--color-text)' : 'transparent', color: value === o.v ? 'var(--color-bg)' : 'var(--color-text)' }}
         >
           {o.label}
         </button>
@@ -215,10 +220,10 @@ function ViewToggle({ value, onChange }: { value: ViewKey, onChange: (v: ViewKey
 /* ── widget registry ─────────────────────────────────────── */
 const WIDGET_TITLES: Record<string, string> = {
   'nowplaying': '지금 듣는 음악',
-  'lastfm-nowplaying': 'Last.fm 지금 듣기',
+  'lastfm-nowplaying': 'Last.fm 재생 중',
   'recent-albums': '최근 들은 앨범',
-  'recent-tracks': '최근 재생 트랙',
-  'listened-albums': '들은 앨범 (누적)',
+  'recent-tracks': '최근 들은 곡',
+  'listened-albums': '많이 들은 앨범',
   'bucket': 'My Buckit',
   'latest-reviews': '최근 평론',
 }
@@ -273,7 +278,7 @@ function widgetsFor(isOwner: boolean): string[] {
  * the canonical card through the catalog adapter (front audit S1, like the
  * profile's 평가 rows). The owner's rows are blog 평론/칼럼 from the content
  * collection; a 칼럼 has no album id, which the adapter would announce as
- * "카탈로그 ID 없음", so those stay a bespoke row with the shared cover (S2).
+ * "아직 담을 수 없는 앨범이에요", so those stay a bespoke row with the shared cover (S2).
  */
 export function MiniReview({ r, onOpen }: { r: MemberReview, onOpen: (t: DetailTarget) => void }) {
   const open = () => onOpen({ album: r.album, artist: r.artist, genre: r.genre, year: r.year, rating: r.rating, cover: r.cover, albumId: r.albumIds[0], real: r.albumIds.length > 0 })
@@ -413,7 +418,7 @@ function RecentAlbumsWidget({ view, onOpen }: { view: ViewKey, onOpen: (t: Detai
 }}
 	disabled={refreshing}
 	aria-label="최근 들은 앨범 새로고침"
-	style={{ padding: '3px 8px', fontSize: 10.5, letterSpacing: '.06em', borderRadius: 3 }}
+	style={{ padding: '3px 8px', fontSize: 'var(--text-xs)', letterSpacing: '.06em', borderRadius: 3 }}
         >
           {refreshing ? '새로고침 중…' : '새로고침'}
         </button>
@@ -428,7 +433,7 @@ function RecentAlbumsWidget({ view, onOpen }: { view: ViewKey, onOpen: (t: Detai
 	type="button"
 	onClick={() => setShowAll(true)}
 	className="mono"
-	style={{ marginTop: 12, width: '100%', padding: '8px 0', background: 'none', border: '1px solid var(--color-border-soft)', borderRadius: 3, color: 'var(--color-subtle)', fontSize: 10.5, letterSpacing: '.06em', textTransform: 'uppercase', cursor: 'pointer' }}
+	style={{ marginTop: 12, width: '100%', padding: '8px 0', background: 'none', border: '1px solid var(--color-border-soft)', borderRadius: 3, color: 'var(--color-subtle)', fontSize: 'var(--text-xs)', letterSpacing: '.06em', textTransform: 'uppercase', cursor: 'pointer' }}
                 >
                   {`더 보기 (+${hidden})`}
                 </button>
@@ -454,9 +459,9 @@ export function RecentTracksModal({ items, view, onOpen, onClose, onOpenLyrics }
   }
   return createPortal(
     <div className="scrim" onClick={onClose} role="presentation">
-      <aside ref={modalRef} className="slideover" onClick={e => e.stopPropagation()} role="dialog" aria-modal="true" aria-label="최근 재생 트랙 전체">
+      <aside ref={modalRef} className="slideover" onClick={e => e.stopPropagation()} role="dialog" aria-modal="true" aria-label="최근 들은 곡 전체">
         <button type="button" className="iconbtn" onClick={onClose} aria-label="닫기" style={{ position: 'absolute', top: 16, right: 16, width: 30, height: 30, borderColor: 'var(--color-border-soft)' }}>✕</button>
-        <div className="kicker" style={{ marginBottom: 4 }}>최근 재생 트랙</div>
+        <div className="kicker" style={{ marginBottom: 4 }}>최근 들은 곡</div>
         <div className="meta" style={{ marginBottom: 18 }}>
           {items.length}
           곡
@@ -514,7 +519,7 @@ function RecentTracksWidget({ view, onOpen, onOpenLyrics }: { view: ViewKey, onO
 	type="button"
 	onClick={() => setShowAll(true)}
 	className="mono"
-	style={{ marginTop: 12, width: '100%', padding: '8px 0', background: 'none', border: '1px solid var(--color-border-soft)', borderRadius: 3, color: 'var(--color-subtle)', fontSize: 10.5, letterSpacing: '.06em', textTransform: 'uppercase', cursor: 'pointer' }}
+	style={{ marginTop: 12, width: '100%', padding: '8px 0', background: 'none', border: '1px solid var(--color-border-soft)', borderRadius: 3, color: 'var(--color-subtle)', fontSize: 'var(--text-xs)', letterSpacing: '.06em', textTransform: 'uppercase', cursor: 'pointer' }}
         >
           {`더 보기 (+${hidden})`}
         </button>
@@ -565,6 +570,17 @@ function ListenedAlbumsWidget({ view, onOpen }: { view: ViewKey, onOpen: (t: Det
   return <AlbumColl items={items} view={view} onOpen={onOpen} />
 }
 
+/** Albums in the member's own buckets; the Spotify library mirror is not theirs to have collected. */
+function countAlbums(buckets: BoardBucket[]): number {
+  return buckets.reduce((n, b) => n + countAlbums(b.children) + (b.kind === SLIB_KIND ? 0 : b.albums.filter(a => a.itemType === 'album').length), 0)
+}
+
+/** Reads the store the tray and the board share, so it needs no visit to My Buckit first. */
+export function BucketWidget({ onGo }: { onGo: () => void }) {
+  const { tree } = useBucketStore()
+  return <BucketShortcut count={tree && countAlbums(tree)} onGo={onGo} />
+}
+
 function WidgetBody({ id, ctx }: { id: string, ctx: DashCtx }) {
   // Defence in depth. `rows` is filtered on restore, on default and in the add
   // menu, so an owner-only id should never arrive here — but this is the single
@@ -578,7 +594,7 @@ function WidgetBody({ id, ctx }: { id: string, ctx: DashCtx }) {
     case 'recent-albums': return <RecentAlbumsWidget view={ctx.views['recent-albums']} onOpen={ctx.onOpen} />
     case 'recent-tracks': return <RecentTracksWidget view={ctx.views['recent-tracks']} onOpen={ctx.onOpen} onOpenLyrics={ctx.onOpenTrackLyrics} />
     case 'listened-albums': return <ListenedAlbumsWidget view={ctx.views['listened-albums']} onOpen={ctx.onOpen} />
-    case 'bucket': return <BucketShortcut count={bucketCount()} onGo={ctx.goBucket} />
+    case 'bucket': return <BucketWidget onGo={ctx.goBucket} />
     // MiniReview key: runtime member rows (merge PR2) carry slug '' → fall back to the album id.
     case 'latest-reviews': return <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>{ctx.reviews.slice(0, 2).map(r => <MiniReview key={r.slug || r.albumIds[0]} r={r} onOpen={ctx.onOpen} />)}</div>
     default: return null
@@ -760,12 +776,12 @@ function Widget({ id, ctx, onRemove, handleProps, dragging }: { id: string, ctx:
 	style={{ padding: 18, transition: 'box-shadow .18s, border-color .18s', boxShadow: dragging ? '0 22px 50px -16px rgba(0,0,0,.45)' : undefined, borderColor: dragging ? 'color-mix(in srgb, var(--color-accent) 55%, var(--color-border))' : undefined }}
     >
       <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 10, rowGap: 8, marginBottom: 16, borderBottom: '1px solid var(--color-text)', paddingBottom: 10 }}>
-        <span {...handleProps} className="lf-drag-handle mono" style={{ ...handleProps.style, color: dragging ? 'var(--color-accent)' : 'var(--color-faded)', fontSize: 15, lineHeight: 1, userSelect: 'none' }} title="드래그하여 순서 변경">⠿</span>
-        <span className="mono" style={{ fontSize: 11.5, fontWeight: 500, letterSpacing: '.1em', textTransform: 'uppercase', whiteSpace: 'nowrap', flexShrink: 0 }}>{widgetTitle(id, ctx.isOwner)}</span>
+        <span {...handleProps} className="lf-drag-handle mono" style={{ ...handleProps.style, color: dragging ? 'var(--color-accent)' : 'var(--color-faded)', fontSize: 15, lineHeight: 1, userSelect: 'none' }} title="끌어서 순서 바꾸기">⠿</span>
+        <span className="mono" style={{ fontSize: 'var(--text-xs)', fontWeight: 500, letterSpacing: '.1em', textTransform: 'uppercase', whiteSpace: 'nowrap', flexShrink: 0 }}>{widgetTitle(id, ctx.isOwner)}</span>
         <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 8 }}>
           {id === 'nowplaying' && <Seg value={ctx.npStyle} onChange={v => ctx.setNpStyle(v as NpStyle)} options={[{ v: 'banner', label: '배너' }, { v: 'full', label: '플레이어' }, { v: 'list', label: '리스트' }]} />}
           {hasView && <ViewToggle value={ctx.views[id]} onChange={v => ctx.setView(id, v)} />}
-          <button type="button" className="iconbtn danger" title="위젯 제거" onClick={() => onRemove(id)}>✕</button>
+          <button type="button" className="iconbtn danger" title="빼기" onClick={() => onRemove(id)}>✕</button>
         </div>
       </div>
       <WidgetBody id={id} ctx={ctx} />
@@ -853,7 +869,6 @@ export function OverviewDash({ isOwner, npStyle, setNpStyle, onOpen, goBucket, r
   return (
     <div>
       <SectionTitle
-	kicker="대시보드"
 	title="개요"
 	right={(
           <div style={{ position: 'relative' }}>
@@ -861,7 +876,7 @@ export function OverviewDash({ isOwner, npStyle, setNpStyle, onOpen, goBucket, r
             {addOpen && available.length > 0 && (
               <div ref={addMenuRef} role="menu" className="panel" style={{ position: 'absolute', right: 0, top: 'calc(100% + 6px)', zIndex: 30, padding: 6, minWidth: 180, background: 'var(--color-bg)', boxShadow: '0 18px 40px -16px rgba(0,0,0,.4)' }}>
                 {available.map(w => (
-                  <button key={w} type="button" role="menuitem" onClick={() => add(w)} className="mono" style={{ display: 'block', width: '100%', textAlign: 'left', padding: '8px 10px', fontSize: 11, letterSpacing: '.04em', textTransform: 'uppercase', background: 'none', border: 'none', color: 'var(--color-text)', cursor: 'pointer', borderRadius: 3 }}>
+                  <button key={w} type="button" role="menuitem" onClick={() => add(w)} className="mono" style={{ display: 'block', width: '100%', textAlign: 'left', padding: '8px 10px', fontSize: 'var(--text-xs)', letterSpacing: '.04em', textTransform: 'uppercase', background: 'none', border: 'none', color: 'var(--color-text)', cursor: 'pointer', borderRadius: 3 }}>
 ＋
 {widgetTitle(w, isOwner)}
                   </button>
@@ -872,7 +887,7 @@ export function OverviewDash({ isOwner, npStyle, setNpStyle, onOpen, goBucket, r
         )}
       />
       {flat.length === 0 ?
-        <div className="panel" style={{ padding: 40, textAlign: 'center' }}><span className="meta">위젯 없음</span></div> :
+        <div className="panel" style={{ padding: 40, textAlign: 'center' }}><span className="meta">위젯이 없어요</span></div> :
         <RowsBoard rows={rows} setRows={setRows} render={(id, handleProps, dragging) => <Widget id={id} ctx={ctx} onRemove={remove} handleProps={handleProps} dragging={dragging} />} />}
     </div>
   )

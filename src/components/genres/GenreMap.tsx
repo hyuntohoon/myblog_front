@@ -27,16 +27,10 @@ import TreeC from './TreeC'
 
 type LayoutId = 'A' | 'B' | 'C'
 const LAYOUTS: { id: LayoutId, label: string }[] = [
-	{ id: 'A', label: '아웃라인' },
-	{ id: 'B', label: '칼럼' },
-	{ id: 'C', label: '다이어그램' },
+	{ id: 'A', label: '목록' },
+	{ id: 'B', label: '단' },
+	{ id: 'C', label: '그림' },
 ]
-const HINTS: Record<LayoutId, string> = {
-	A: '행을 열면 정의와 관계 보기가 펼쳐집니다.',
-	B: '장르 → 하위 → 상세 순으로 좁혀 보세요.',
-	C: '드래그로 이동, 노드를 누르면 관계 보기가 옆에 열립니다.',
-}
-
 function readStored(key: string, fallback: string): string {
 	if (typeof localStorage === 'undefined')
 		return fallback
@@ -68,35 +62,12 @@ export default function GenreMap() {
 	const effLayout: LayoutId = isMobile ? 'A' : layout
 	const [selId, setSelId] = useState<string | null>(() => readStored('lfq-genremap-sel', '') || null)
 
+	const [linkedId, setLinkedId] = useState<string | null>(null)
+
 	// peek modal — explore a relationship neighbour without losing your place
 	const [peekId, setPeekId] = useState<string | null>(null)
 	const [peekStack, setPeekStack] = useState<string[]>([])
 
-	useEffect(() => {
-		let alive = true
-		fetchGenreMap()
-			.then(({ genres, edges }) => {
-				if (!alive)
-					return
-				setDoc(buildDoc(genres, edges))
-				setStatus('ready')
-			})
-			.catch(() => {
-				if (alive)
-					setStatus('error')
-			})
-		return () => {
-			alive = false
-		}
-	}, [])
-
-	const setLayout = useCallback((l: LayoutId) => {
-		setLayoutRaw(l)
-		try {
-			localStorage.setItem('lfq-genremap-layout', l)
-		}
-		catch {}
-	}, [])
 	const onSelect = useCallback((id: string | null) => {
 		setSelId(id)
 		if (id) {
@@ -108,15 +79,49 @@ export default function GenreMap() {
 	}, [])
 
 	useEffect(() => {
-		if (!doc)
+		let alive = true
+		fetchGenreMap()
+			.then(({ genres, edges }) => {
+				if (!alive)
+					return
+				const loaded = buildDoc(genres, edges)
+				setDoc(loaded)
+				setStatus('ready')
+				// Select a ?g= genre in the same render as the map: the outliner then
+				// mounts with its parents open, so the row exists when we scroll to it.
+				const slug = new URLSearchParams(location.search).get('g')
+				const linked = slug && Object.values(loaded.nodes).find(node => node.slug === slug)
+				if (linked) {
+					onSelect(linked.id)
+					setLinkedId(linked.id)
+				}
+			})
+			.catch(() => {
+				if (alive)
+					setStatus('error')
+			})
+		return () => {
+			alive = false
+		}
+	}, [onSelect])
+
+	const setLayout = useCallback((l: LayoutId) => {
+		setLayoutRaw(l)
+		try {
+			localStorage.setItem('lfq-genremap-layout', l)
+		}
+		catch {}
+	}, [])
+
+	// A ?g= link opens a row that can sit below the fold — bring it up. Only the
+	// outliner is a long page; the other two layouts scroll inside their own frame.
+	useEffect(() => {
+		if (!linkedId)
 			return
-		const slug = new URLSearchParams(location.search).get('g')
-		if (!slug)
-			return
-		const match = Object.values(doc.nodes).find(node => node.slug === slug)
-		if (match)
-			onSelect(match.id)
-	}, [doc, onSelect])
+		const row = document.querySelector(`[data-gm-row="${linkedId}"]`)
+		if (row && row.getBoundingClientRect().top > window.innerHeight / 2)
+			row.scrollIntoView({ block: 'start' })
+	}, [linkedId])
 
 	const openPeek = useCallback((id: string) => {
 		setPeekId((cur) => {
@@ -154,11 +159,11 @@ export default function GenreMap() {
 	}, [doc, effLayout, selId, onSelect, openPeek])
 
 	if (status === 'loading')
-		return <div className="gm-a-state">장르 맵을 불러오는 중…</div>
+		return <div className="gm-a-state">불러오는 중…</div>
 	if (status === 'error')
-		return <div className="gm-a-state gm-a-state-err">장르 맵을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.</div>
+		return <div className="gm-a-state gm-a-state-err">장르를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.</div>
 	if (!doc || doc.order.length === 0)
-		return <div className="gm-a-state">아직 장르가 없습니다.</div>
+		return <div className="gm-a-state">아직 장르가 없어요.</div>
 
 	return (
 		<div className="gm-app-embed" data-layout={effLayout}>
@@ -178,7 +183,6 @@ export default function GenreMap() {
 						</button>
 					))}
 				</div>
-				<span className="gm-controlbar-hint">{HINTS[effLayout]}</span>
 			</div>
 
 			<div className="gm-stage-host" key={effLayout}>

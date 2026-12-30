@@ -152,7 +152,7 @@ describe('가사가 틀려요', () => {
     mount()
     fireEvent.click(await screen.findByRole('button', BUTTON))
     await waitFor(() => expect(mocks.reportLyrics).toHaveBeenCalledWith('A'))
-    expect(await screen.findByText('알려 주셔서 고마워요. 오너가 확인할게요')).toBeTruthy()
+    expect(await screen.findByText('신고했어요. 확인할게요')).toBeTruthy()
     expect(screen.queryByRole('button', BUTTON)).toBeNull()
     expect(mocks.reportLyrics).toHaveBeenCalledTimes(1)
   })
@@ -198,7 +198,7 @@ describe('가사가 틀려요', () => {
     mocks.reportLyrics.mockResolvedValue('reported')
     mount('A')
     fireEvent.click(await screen.findByRole('button', BUTTON))
-    await screen.findByText('알려 주셔서 고마워요. 오너가 확인할게요')
+    await screen.findByText('신고했어요. 확인할게요')
     // The next song, as the session names it (the viewer follows the session).
     await new Promise(r => setTimeout(r, 5))
     mocks.sessionTrack.id = 'B'
@@ -212,7 +212,7 @@ describe('가사가 틀려요', () => {
         cb()
     })
     await screen.findByText('B plain')
-    expect(screen.queryByText('알려 주셔서 고마워요. 오너가 확인할게요')).toBeNull()
+    expect(screen.queryByText('신고했어요. 확인할게요')).toBeNull()
     expect(screen.getByRole('button', BUTTON)).toBeTruthy()
   })
 })

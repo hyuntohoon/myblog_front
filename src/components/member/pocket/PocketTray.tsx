@@ -22,7 +22,7 @@ import { isLoggedIn } from '@lib/auth'
 import { isOwnerUser } from '@lib/owner'
 import type { DragPayload } from '@lib/entityDrag'
 import { memberRef } from '@lib/entityDrag'
-import { boardDragAccepts, externalAlbumCopy, getBoardDnd, useBoardDnd } from '@lib/pocketBuckit/boardDnd'
+import { boardDragAccepts, externalAlbumCopy, externalTrackCopy, getBoardDnd, useBoardDnd } from '@lib/pocketBuckit/boardDnd'
 import { engineFamily, isLightDesign } from '@lib/pocketBuckit/design'
 import { PB_BOARD_DROP_EVENT, PB_DND_END_EVENT, PB_DND_START_EVENT } from '@lib/pocketBuckit/events'
 import { play } from '@lib/playback/provider'
@@ -45,12 +45,13 @@ function accentFor(leaf: PocketLeaf): string {
 
 // FEAT-pocket-buckit-viewers Track A — a member was dropped on a Pocket target.
 // Board/library memberships still hand the target back to BucketBoard so its verified
-// move/source routing remains authoritative. A copy-style external album is different:
-// Home has no BucketBoard island, so Pocket completes that catalog-id write itself.
+// move/source routing remains authoritative. A copy-style external album or song is
+// different: Home has no BucketBoard island, so Pocket completes that write itself.
 function firePocketDrop(
   targetBucketId: string,
   payload: DragPayload | null,
   dropExternalAlbum: (bucketId: string, albumId: string, title: string) => Promise<void>,
+  dropExternalTrack: (bucketId: string, track: { trackId: string, albumId: string | null, title: string }) => Promise<void>,
 ): void {
   // Home has no BucketBoard island to receive PB_BOARD_DROP. Execute a genuine
   // external album COPY in Pocket itself; internal/library drags still go back
@@ -60,6 +61,11 @@ function firePocketDrop(
     void dropExternalAlbum(targetBucketId, external.albumId, external.title)
     return
   }
+  const track = externalTrackCopy(payload)
+  if (track) {
+    void dropExternalTrack(targetBucketId, track)
+    return
+  }
   window.dispatchEvent(new CustomEvent<PbBoardDropDetail>(PB_BOARD_DROP_EVENT, { detail: { targetBucketId } }))
 }
 
@@ -67,11 +73,11 @@ function firePocketDrop(
 // non-album row in quick-inspect (none exist in prod until Step 6; this is the
 // forward-compat fallback so a generalized row never renders blank).
 const ITEM_TYPE_LABEL: Record<string, string> = {
-  track: '트랙',
+  track: '곡',
   artist: '아티스트',
   review: '평론',
   playback: '재생',
-  snapshot: '스냅샷',
+  snapshot: '통계',
 }
 
 // FEAT-pocket-buckit Step 5b — a bucket item → a provider-neutral play target.
@@ -113,8 +119,8 @@ function PocketAlbumCardAdapter({ album: a, bucketId, onRemove }: { album: Board
     <button
 	type="button"
 	className="pb-minus pb-card-minus"
-	title="버킷에서 제거 (원본은 유지)"
-	aria-label={`${a.title} 버킷에서 제거`}
+	title="버킷에서 빼기"
+	aria-label={`${a.title} 버킷에서 빼기`}
 	draggable={false}
 	onPointerDown={e => e.stopPropagation()}
 	onClick={(e) => {
@@ -213,7 +219,7 @@ function PlusTile({ size = 24, dark = false }: { size?: number, dark?: boolean }
 
 function PathCrumb({ path, faded }: { path: string[], faded?: boolean }) {
   return (
-    <span className="mono" style={{ fontSize: sc(9.5), letterSpacing: '.04em', whiteSpace: 'nowrap', color: faded ? 'rgba(245,243,238,.6)' : 'var(--color-faded)' }}>
+    <span className="mono" style={{ fontSize: sc(11), letterSpacing: '.04em', whiteSpace: 'nowrap', color: faded ? 'rgba(245,243,238,.6)' : 'var(--color-faded)' }}>
       {path.map((p, i) => (
         <span key={`${p}-${i}`}>
 {i > 0 && <span style={{ opacity: 0.5 }}> / </span>}
@@ -242,10 +248,10 @@ function EditorialTarget({ leaf, family, active, onOpen, bind }: { leaf: PocketL
   if (family === 'f2') {
     inner = (
       <>
-        <div className="mono" style={{ fontSize: sc(8.5), letterSpacing: '.12em', color: 'var(--color-faded)', marginBottom: sc(5) }}>{leaf.kind === 'review' ? 'BUCKET' : leaf.kind.toUpperCase()}</div>
+        <div className="mono" style={{ fontSize: sc(11), letterSpacing: '.12em', color: 'var(--color-faded)', marginBottom: sc(5) }}>{leaf.kind === 'review' ? 'BUCKET' : leaf.kind.toUpperCase()}</div>
         <div className="tgt-name" style={{ fontSize: sc(14) }}>{leaf.name}</div>
         <div style={{ display: 'flex', alignItems: 'center', gap: sc(6), marginTop: sc(6) }}>
-          <span className="tgt-cnt" style={{ fontSize: sc(11) }}>{leaf.n}</span>
+          <span className="tgt-cnt" style={{ fontSize: sc(12) }}>{leaf.n}</span>
           <span className="tgt-meta">{leaf.accepts}</span>
           {leaf.processing && <span className="proc-dot" />}
         </div>
@@ -280,7 +286,7 @@ function EditorialTarget({ leaf, family, active, onOpen, bind }: { leaf: PocketL
             <PlusTile size={24} dark={family === 'f3'} />
             {leaf.processing && <span className="badge-bell">!</span>}
           </span>
-          <span className="tgt-cnt" style={{ fontSize: sc(11.5) }}>{leaf.n}</span>
+          <span className="tgt-cnt" style={{ fontSize: sc(12) }}>{leaf.n}</span>
         </div>
         <div className="tgt-name" style={{ fontSize: sc(12) }}>{leaf.name}</div>
         <div className="tgt-meta" style={{ marginTop: sc(3) }}>
@@ -324,10 +330,10 @@ function StickerChip({ leaf, active, onOpen, bind }: { leaf: PocketLeaf } & Chip
   return (
     <button type="button" className="schip" data-active={active || undefined} onClick={onOpen} {...bind} style={{ '--chip-accent': acc, background: `color-mix(in srgb, ${acc} 10%, var(--color-bg))` } as CSSProperties} aria-label={`${leaf.name} 버킷 열기`}>
       <span className="stoken" style={{ background: acc }}>{leaf.name.slice(0, 1)}</span>
-      <div className="lname" style={{ fontSize: sc(11.5), whiteSpace: 'normal', lineHeight: 1.1 }}>{leaf.name}</div>
+      <div className="lname" style={{ fontSize: sc(12), whiteSpace: 'normal', lineHeight: 1.1 }}>{leaf.name}</div>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: sc(5) }}>
         <span className="lsub">{leaf.verb}</span>
-        <span className="lbadge" style={{ background: acc, fontSize: sc(10), height: sc(18), minWidth: sc(18) }}>{leaf.n}</span>
+        <span className="lbadge" style={{ background: acc, fontSize: sc(11), height: sc(18), minWidth: sc(18) }}>{leaf.n}</span>
       </div>
     </button>
   )
@@ -408,7 +414,7 @@ function cascadeDefault(w: number, h: number, inspect: PocketBuckitDesign['inspe
 // front via z). The per-item remove (−) controls appear ONLY in edit mode (request §5 —
 // removal is never implied by a drawer simply being open).
 function DrawerPanel({ bucketId, z, index, design, editMode, onExpandPlayback }: { bucketId: string, z: number, index: number, design: PocketBuckitDesign, editMode: boolean, onExpandPlayback: () => void }) {
-  const { bucketById, dropExternalAlbum, removeItem, closeDrawer, focusDrawer, moveDrawer, drawerPosFor } = usePocket()
+  const { bucketById, dropExternalAlbum, dropExternalTrack, removeItem, closeDrawer, focusDrawer, moveDrawer, drawerPosFor } = usePocket()
   const panelRef = useRef<HTMLDivElement>(null)
   const dragRef = useRef<{ dx: number, dy: number } | null>(null)
   const [pos, setPos] = useState<DrawerPos | null>(null)
@@ -560,7 +566,7 @@ function DrawerPanel({ bucketId, z, index, design, editMode, onExpandPlayback }:
             return
           e.preventDefault()
           setDropHot(false)
-          firePocketDrop(bucket.id, getBoardDnd(), dropExternalAlbum)
+          firePocketDrop(bucket.id, getBoardDnd(), dropExternalAlbum, dropExternalTrack)
         }}
       >
         <PlaybackMini
@@ -584,7 +590,7 @@ function DrawerPanel({ bucketId, z, index, design, editMode, onExpandPlayback }:
 	className={`${cls} pb-drawer-in`}
 	style={style}
 	role="dialog"
-	aria-label={`${bucket.name} 점검`}
+	aria-label={`${bucket.name} 버킷`}
 	onPointerDownCapture={() => focusDrawer(bucketId)}
 	// FEAT-pocket-buckit-viewers Track A — accept a board member dropped on this drawer
 	// (a Pocket drop target). Gate mirrors the board's General/Artist rule; the board
@@ -605,7 +611,7 @@ function DrawerPanel({ bucketId, z, index, design, editMode, onExpandPlayback }:
           return
         e.preventDefault()
         setDropHot(false)
-          firePocketDrop(bucket.id, getBoardDnd(), dropExternalAlbum)
+          firePocketDrop(bucket.id, getBoardDnd(), dropExternalAlbum, dropExternalTrack)
       }}
     >
       <div className="pb-dhead" onPointerDown={onHeadDown} onPointerMove={onHeadMove} onPointerUp={onHeadUp}>
@@ -631,12 +637,12 @@ function DrawerPanel({ bucketId, z, index, design, editMode, onExpandPlayback }:
           >
             {viewMode === 'list' ? <CardGlyph /> : <ListGlyph />}
           </button>
-          <button type="button" className="mono" style={{ fontSize: sc(11), border: 'none', background: 'none', cursor: 'pointer', color: 'var(--color-subtle)' }} onPointerDown={e => e.stopPropagation()} onClick={() => closeDrawer(bucketId)} aria-label="닫기">닫기 ✕</button>
+          <button type="button" className="mono" style={{ fontSize: sc(12), border: 'none', background: 'none', cursor: 'pointer', color: 'var(--color-subtle)' }} onPointerDown={e => e.stopPropagation()} onClick={() => closeDrawer(bucketId)} aria-label="닫기">닫기 ✕</button>
         </span>
       </div>
-      <div className="sans" style={{ fontSize: sc(11), color: 'var(--color-subtle)' }}>
+      <div className="sans" style={{ fontSize: sc(12), color: 'var(--color-subtle)' }}>
 {bucket.albums.length}
-개 · 담기 · 최근 추가순
+개
       </div>
       <div className="rule" style={{ margin: `${sc(10)} 0`, height: 1, background: 'color-mix(in srgb, var(--bucket-accent) 20%, var(--color-border))' }} />
       {viewMode === 'card' ?
@@ -678,7 +684,7 @@ function DrawerPanel({ bucketId, z, index, design, editMode, onExpandPlayback }:
                     <button
 	type="button"
 	className="pb-minus pb-card-minus"
-	title="버킷에서 제거 (원본은 유지)"
+	title="버킷에서 빼기"
 	onPointerDown={e => e.stopPropagation()}
 	onClick={(e) => {
                         e.stopPropagation()
@@ -694,7 +700,7 @@ function DrawerPanel({ bucketId, z, index, design, editMode, onExpandPlayback }:
               </div>
             )
           })}
-          {bucket.albums.length === 0 && <span className="sans" style={{ fontSize: sc(11), color: 'var(--color-faded)' }}>비어 있음 — 드롭 영역으로 유지</span>}
+          {bucket.albums.length === 0 && <span className="sans" style={{ fontSize: sc(12), color: 'var(--color-faded)' }}>비어 있어요</span>}
         </div>
         ) :
         (
@@ -720,7 +726,7 @@ function DrawerPanel({ bucketId, z, index, design, editMode, onExpandPlayback }:
 	onDragEnd={() => window.dispatchEvent(new CustomEvent(PB_DND_END_EVENT))}
 	style={{ display: 'flex', alignItems: 'center', gap: sc(9), cursor: 'grab' }}
             >
-            {editMode && <button type="button" className="pb-minus" title="버킷에서 제거 (원본은 유지)" onClick={() => void removeItem(bucket.id, a.itemId, a.albumId, a.title)}>−</button>}
+            {editMode && <button type="button" className="pb-minus" title="버킷에서 빼기" onClick={() => void removeItem(bucket.id, a.itemId, a.albumId, a.title)}>−</button>}
             <Cover label={a.title} size={26} />
             {albumId ?
               <button type="button" className="serif" onClick={() => openAlbum({ albumId, title: a.title, artist: a.artist ?? undefined, cover: a.cover ?? null })} style={{ fontSize: sc(12.5), flex: 1, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', padding: 0, border: 'none', background: 'none', color: 'inherit', cursor: 'pointer', textAlign: 'left' }}>{a.title}</button> :
@@ -737,11 +743,11 @@ function DrawerPanel({ bucketId, z, index, design, editMode, onExpandPlayback }:
             </div>
           )
         })}
-          {bucket.albums.length === 0 && <span className="sans" style={{ fontSize: sc(11), color: 'var(--color-faded)' }}>비어 있음 — 드롭 영역으로 유지</span>}
+          {bucket.albums.length === 0 && <span className="sans" style={{ fontSize: sc(12), color: 'var(--color-faded)' }}>비어 있어요</span>}
       </div>
       )}
       {notice && <div className="pb-playnote" role="status">{notice}</div>}
-      <a className="btn" href="/members/?me&tab=bucket" style={{ display: 'block', textAlign: 'center', padding: `${sc(7)} 0`, fontSize: sc(10), marginTop: sc(10), textDecoration: 'none', borderColor: 'color-mix(in srgb, var(--bucket-accent) 40%, var(--color-border))' }}>전체 버킷 페이지 열기 ↗</a>
+      <a className="btn" href="/members/?me&tab=bucket" style={{ display: 'block', textAlign: 'center', padding: `${sc(7)} 0`, fontSize: sc(11), marginTop: sc(10), textDecoration: 'none', borderColor: 'color-mix(in srgb, var(--bucket-accent) 40%, var(--color-border))' }}>전체 버킷 보기</a>
     </div>
   )
 }
@@ -779,7 +785,7 @@ function TreeNav({ folders, folder, setFolder, bottom }: { folders: string[], fo
 
 // ── the dispatcher ───────────────────────────────────────────────────────────
 export function PocketTray({ onOpenPlaybackPanel = () => {} }: { onOpenPlaybackPanel?: () => void }) {
-  const { design, leaves, open, setOpen, openDrawer, isDrawerOpen, closeAllDrawers, editMode, setEditMode, deleteBucket, undo, runUndo, reorderBucket, dropExternalAlbum } = usePocket()
+  const { design, leaves, open, setOpen, openDrawer, isDrawerOpen, closeAllDrawers, editMode, setEditMode, deleteBucket, undo, runUndo, reorderBucket, dropExternalAlbum, dropExternalTrack } = usePocket()
   const [folder, setFolder] = useState<string | null>(null)
   const [query, setQuery] = useState('')
   // edit-mode tray bucket-delete: the first × tap arms a per-bucket confirm, the
@@ -1010,7 +1016,7 @@ export function PocketTray({ onOpenPlaybackPanel = () => {} }: { onOpenPlaybackP
     // removed, hidden, or reordered: the tray must not reflow mid-drag (D-series
     // invariant), because a target moving out from under the cursor is how a drag
     // lands somewhere the user didn't aim. The reason stays readable on the chip —
-    // its `accepts` line already says what it takes ('트랙 · 앨범' for the queue).
+    // its `accepts` line already says what it takes ('곡, 앨범' for the queue).
     const dropReject = !!boardDrag && !droppable
     const dropHot = dropOverId === leaf.id
     const chip = light ?
@@ -1026,7 +1032,7 @@ export function PocketTray({ onOpenPlaybackPanel = () => {} }: { onOpenPlaybackP
 	data-droppable={droppable || undefined}
 	data-dropreject={dropReject || undefined}
 	data-drophot={dropHot || undefined}
-	title={dropReject ? `${leaf.name} — ${leaf.accepts}만 받아요` : undefined}
+	title={dropReject ? `${leaf.accepts}만 담을 수 있어요` : undefined}
 	className={isDragging ? 'pb-chip-drag' : undefined}
 	style={{ position: 'relative', display: 'inline-flex', flex: '0 0 auto', alignItems: 'flex-end', touchAction: canReorder ? 'none' : undefined, '--chip-accent': accentFor(leaf) } as CSSProperties}
 	// FEAT-pocket-buckit-viewers Track A — a tray chip is a reverse-DnD drop target. Gate
@@ -1046,7 +1052,7 @@ export function PocketTray({ onOpenPlaybackPanel = () => {} }: { onOpenPlaybackP
               return
             e.preventDefault()
             setDropOverId(null)
-            firePocketDrop(leaf.id, boardDrag, dropExternalAlbum)
+            firePocketDrop(leaf.id, boardDrag, dropExternalAlbum, dropExternalTrack)
           }}
         >
           {chip}
@@ -1073,7 +1079,7 @@ export function PocketTray({ onOpenPlaybackPanel = () => {} }: { onOpenPlaybackP
     <a
 	className={sticker ? 'schip' : light ? 'lchip' : 'tgt'}
 	href="/members/?me&tab=bucket"
-	aria-label={`숨겨진 버킷 ${moreCount}개 전체 페이지에서 보기`}
+	aria-label={`버킷 ${moreCount}개 더 보기`}
 	style={{
           display: 'grid',
           placeItems: 'center',
@@ -1091,7 +1097,7 @@ export function PocketTray({ onOpenPlaybackPanel = () => {} }: { onOpenPlaybackP
               {}),
         }}
     >
-      <span className="mono" style={{ fontSize: sc(11) }}>
+      <span className="mono" style={{ fontSize: sc(12) }}>
 +
 {moreCount}
       </span>
@@ -1128,10 +1134,10 @@ export function PocketTray({ onOpenPlaybackPanel = () => {} }: { onOpenPlaybackP
         (
             <div className={`tray tray-${fam} ${fam}`} style={{ minHeight: sc(fam === 'f4' ? 132 : 104) }}>
               <div className="tray-path" style={{ borderRight: '1px solid var(--color-border-soft)' }}>
-                <span className="mono" style={{ fontSize: sc(8.5), letterSpacing: '.16em', color: fam === 'f3' || fam === 'f4' ? 'rgba(245,243,238,.6)' : 'var(--color-faded)' }}>MY BUCKIT</span>
+                <span className="mono" style={{ fontSize: sc(11), letterSpacing: '.16em', color: fam === 'f3' || fam === 'f4' ? 'rgba(245,243,238,.6)' : 'var(--color-faded)' }}>MY BUCKIT</span>
                 <PathCrumb path={[folder ?? '전체']} faded={fam === 'f3' || fam === 'f4'} />
                 {design.overflow === 'search' && (
-                  <input value={query} onChange={e => setQuery(e.target.value)} placeholder="검색…" className="mono" style={{ marginTop: sc(4), width: sc(110), border: '1px solid var(--color-border)', borderRadius: sc(2), padding: `${sc(3)} ${sc(6)}`, background: 'var(--color-bg)', color: 'var(--color-text)', fontSize: sc(11) }} />
+                  <input value={query} onChange={e => setQuery(e.target.value)} placeholder="검색…" className="mono" style={{ marginTop: sc(4), width: sc(110), border: '1px solid var(--color-border)', borderRadius: sc(2), padding: `${sc(3)} ${sc(6)}`, background: 'var(--color-bg)', color: 'var(--color-text)', fontSize: sc(12) }} />
                 )}
               </div>
               <div className="tray-rail" ref={railRef}>

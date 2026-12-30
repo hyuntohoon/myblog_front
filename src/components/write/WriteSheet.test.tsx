@@ -118,7 +118,7 @@ describe('the write sheet', () => {
 		// …and nothing anywhere in the sheet says 평론.
 		const dialog = screen.getByRole('dialog', { name: '쓰기' })
 		expect(dialog.textContent).not.toContain('평론')
-		expect(screen.queryByRole('button', { name: '← 종류 다시 고르기' })).toBeNull()
+		expect(screen.queryByRole('button', { name: '← 뒤로' })).toBeNull()
 	})
 
 	it('hands 평가 to the existing rating editor with the album preselected', async () => {
@@ -154,10 +154,10 @@ describe('the write sheet', () => {
 		searchState.albums = [SPOTIFY_ONLY_HIT]
 		await mountAs(false)
 		fireEvent.click(await screen.findByRole('button', { name: /Renaissance/ }))
-		expect(await screen.findByText(/아직 카탈로그에 없는 앨범/)).toBeTruthy()
+		expect(await screen.findByText(/아직 buckit에 없는 앨범/)).toBeTruthy()
 		expect(ent.openAlbum).not.toHaveBeenCalled()
 		expect(assign).not.toHaveBeenCalled()
-		// Still open, so the reader can run the Spotify 싱크 the notice names.
+		// Still open, so the reader can run Spotify에서 찾기 and search again.
 		expect(screen.getByRole('dialog', { name: '쓰기' })).toBeTruthy()
 	})
 
@@ -204,7 +204,7 @@ describe('the write sheet', () => {
 		await mountAs(true)
 		fireEvent.click(await screen.findByRole('button', { name: /평가/ }))
 		expect(await screen.findByLabelText('앨범 검색')).toBeTruthy()
-		fireEvent.click(screen.getByRole('button', { name: '← 종류 다시 고르기' }))
+		fireEvent.click(screen.getByRole('button', { name: '← 뒤로' }))
 		expect(await screen.findByRole('button', { name: /평론/ })).toBeTruthy()
 	})
 })

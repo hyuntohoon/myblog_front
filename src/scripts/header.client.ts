@@ -1,5 +1,6 @@
 // src/scripts/header.client.ts
 import { goLogin, isLoggedIn, logout } from '../lib/auth.ts'
+import { subscribeAuthIdentity } from '../lib/authIdentity.ts'
 import { openWrite } from '../lib/entityEvents.ts'
 
 const $ = (sel: string) => document.querySelector(sel) as HTMLElement | null
@@ -134,6 +135,9 @@ window.addEventListener('storage', (e) => {
 	if (e.key === 'access_token' || e.key === 'id_token' || e.key === null)
 		syncAuthUI()
 })
+
+// Same tab: a session that turned out to be over is dropped without a page load.
+subscribeAuthIdentity(syncAuthUI)
 
 // ── Magazine masthead collapse (FEAT-header-magazine-masthead, restructured) ──
 // The grand masthead is in normal flow and scrolls away on its own; a fixed,

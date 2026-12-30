@@ -9,7 +9,7 @@ import { PLAYBACK_KIND, SLIB_KIND, visit } from './buckets'
 // `review_buckets.kind` of the system "들을 것" queue. FEAT-pocket-buckit Step 6
 // (V31) folded the old `album_to_listen_items` table into this kind, so the front
 // no longer infers the to-listen bucket from its NAME — `kind` is the canonical,
-// rename-proof signal. crMeta tags this bucket 청취 예정 by kind (FEAT-bucket-
+// rename-proof signal. crMeta tags this bucket 들을 앨범 by kind (FEAT-bucket-
 // identity Direction B made every other tag rename-proof too, so the old name-
 // regex fallback for pre-system buckets is gone).
 export const TOLISTEN_KIND = 'to_listen'
@@ -55,23 +55,23 @@ export function systemBucketInSubtree(b: BoardBucket): string | null {
 /** Korean label for a system kind, for the "can't delete" message. */
 export function systemBucketLabel(kind: string): string {
   if (kind === PLAYBACK_KIND)
-    return '재생 대기열'
+    return '대기열'
   if (kind === SLIB_KIND)
     return 'Spotify 라이브러리'
-  return '청취 예정'
+  return '들을 앨범'
 }
 
 // ── status meta ───────────────────────────────────────────────────────────--
 // FEAT-bucket-identity Direction B: the lifecycle tag is derived ONLY from typed
 // fields (is_done / item postId / item research_status), NEVER from the bucket's
 // free-text name — so renaming a bucket can no longer change its tag. Precedence
-// is most-advanced-wins: 완료 → 작성 중 → 조사 중 → 담음.
+// is most-advanced-wins: 완료 → 작성 중 → 조사 중 → no tag.
 //   · 완료      bucket.isDone (the single "평론 완료" column).
 //   · 작성 중   some item has a linked post (postId) that is not yet published
 //              as a review (alreadyReviewed false) — a draft/post is in flight.
 //   · 조사 중   some item is in the research phase (research engaged; see below).
-//   · 담음      otherwise — collected, nothing in motion.
-// The system to-listen bucket stays 청취 예정, tagged by its typed `kind` (also
+//   · (no tag)  otherwise — collected, nothing in motion.
+// The system to-listen bucket stays 들을 앨범, tagged by its typed `kind` (also
 // rename-proof). There is NO rename-proof deadline/urgency field, so the old
 // name-regex accent (급한/마감) is dropped — accent now comes only from the
 // bucket's explicit editorial color.
@@ -91,23 +91,23 @@ export function collectItems(b: BoardBucket): BoardAlbum[] {
 
 // Research is "engaged" when a run is in flight OR has produced a note. The tag
 // marks the research PHASE, so a completed note (done) still counts — excluding
-// it would relabel a fully-researched album as merely 담음. A terminal failed run
-// yields no note, so it does not lift the bucket out of 담음.
+// it would leave a fully-researched album untagged. A terminal failed run
+// yields no note, so it does not give the bucket a tag.
 export function isResearchEngaged(s: ResearchStatus | null): boolean {
   return s === 'queued' || s === 'running' || s === 'done'
 }
 
-export function crMeta(b: BoardBucket): { tag: string } {
+export function crMeta(b: BoardBucket): { tag: string | null } {
   // FEAT-playback-bucket-player Step 5: the Playback Bucket is not a lifecycle
-  // stage at all — it is a queue, so none of 담음/조사 중/작성 중/완료 can ever
+  // stage at all — it is a queue, so none of 조사 중/작성 중/완료 can ever
   // describe it. Tagged by kind first, ahead of every other rule, for the same
   // rename-proof reason as the to-listen bucket below. Without this it rendered as
-  // an ordinary 담음 crate, indistinguishable from a user's own.
+  // an ordinary untagged crate, indistinguishable from a user's own.
   if (b.kind === PLAYBACK_KIND)
-    return { tag: '재생 대기열' }
+    return { tag: '대기열' }
   // Canonical: the system to-listen bucket is tagged by kind, not its name.
   if (b.kind === TOLISTEN_KIND)
-    return { tag: '청취 예정' }
+    return { tag: '들을 앨범' }
   if (b.isDone)
     return { tag: '완료' }
   const items = collectItems(b)
@@ -115,5 +115,5 @@ export function crMeta(b: BoardBucket): { tag: string } {
     return { tag: '작성 중' }
   if (items.some(a => isResearchEngaged(a.researchStatus ?? null)))
     return { tag: '조사 중' }
-  return { tag: '담음' }
+  return { tag: null }
 }

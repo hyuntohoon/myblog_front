@@ -89,7 +89,7 @@ describe('refreshAccessToken', () => {
     localStorage.setItem('refresh_token', 'rt-1')
     const fetchMock = vi
       .fn()
-      .mockResolvedValueOnce(tokenResponse(400, { error: 'invalid_grant' }))
+      .mockResolvedValueOnce(tokenResponse(429, { error: 'too_many_requests' }))
       .mockResolvedValueOnce(tokenResponse(200, { access_token: 'at-retry' }))
     vi.stubGlobal('fetch', fetchMock)
     const { refreshAccessToken } = await import('./auth')
@@ -100,6 +100,42 @@ describe('refreshAccessToken', () => {
     const retried = await refreshAccessToken()
     expect(retried).toBe('at-retry')
     expect(fetchMock).toHaveBeenCalledTimes(2)
+  })
+
+  it('forgets the session when Cognito says it is over', async () => {
+    for (const key of ['refresh_token', 'access_token', 'id_token'])
+      localStorage.setItem(key, 'old')
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(tokenResponse(400, { error: 'invalid_grant' })))
+    const { refreshAccessToken } = await import('./auth')
+    const { subscribeAuthIdentity } = await import('./authIdentity')
+    const changed = vi.fn()
+    subscribeAuthIdentity(changed)
+
+    expect(await refreshAccessToken()).toBeNull()
+    for (const key of ['refresh_token', 'access_token', 'id_token'])
+      expect(localStorage.getItem(key)).toBeNull()
+    expect(changed).toHaveBeenCalled()
+  })
+
+  it.each([[400, 'invalid_request'], [429, 'too_many_requests'], [503, '']])('keeps the session on %i %s', async (status, error) => {
+    localStorage.setItem('refresh_token', 'rt-1')
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(tokenResponse(status, { error })))
+    const { refreshAccessToken } = await import('./auth')
+
+    expect(await refreshAccessToken()).toBeNull()
+    expect(localStorage.getItem('refresh_token')).toBe('rt-1')
+  })
+
+  it('leaves a newer sign-in from another tab alone', async () => {
+    localStorage.setItem('refresh_token', 'rt-old')
+    vi.stubGlobal('fetch', vi.fn().mockImplementation(async () => {
+      localStorage.setItem('refresh_token', 'rt-new')
+      return tokenResponse(400, { error: 'invalid_grant' })
+    }))
+    const { refreshAccessToken } = await import('./auth')
+
+    expect(await refreshAccessToken()).toBeNull()
+    expect(localStorage.getItem('refresh_token')).toBe('rt-new')
   })
 
   it('returns null on a transport error without throwing', async () => {

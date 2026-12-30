@@ -21,6 +21,7 @@ import { ENT_ALBUM_STATE_CHANGED, notifyAlbumStateChanged, openAlbum } from '@li
 import type { AlbumStateChangedDetail } from '@lib/entityEvents'
 import { artistHref } from '@lib/entityLinks'
 import { isPlaceholderIdentity, OWNER_HANDLE } from '@lib/member'
+import { replacePageUrl } from '@lib/pageHistory'
 import { RATING_SORTS, sortRatings } from '@lib/ratingStats'
 import HalfStarInput from '../album/HalfStarInput'
 import { cancelRerating, fetchMyReratings, startRerating } from '../album/reratings.api'
@@ -54,13 +55,15 @@ const DASH_TABS = [
 	{ id: 'overview', label: '개요' },
 	{ id: 'reviews', label: '평론', ownerOnly: true },
 	{ id: 'bucket', label: 'My Buckit' },
-	{ id: 'stats', label: '분석 버킷' },
-	{ id: 'integration', label: '연동' },
+	{ id: 'stats', label: '분석' },
 ] as const
 const RATINGS_TAB = 'ratings'
 // A tab-row edge within this many px of the end counts as "at the edge" (no fade).
 const TAB_EDGE_PX = 4
 const TAB_FADE_PX = 28
+/** Two columns in the page frame, one on a phone: a row stays short enough to read. */
+const RATING_COLUMNS = { listStyle: 'none', margin: 0, padding: 0, display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 420px), 1fr))', columnGap: 40 } as const
+
 // Ships with the nav itself: styles/member.css only loads once SelfDashboard
 // mounts, so the default 평가 view would never see a rule placed there.
 // tab-nav-tap-target (audit, found in #491): the tabs are ~36px tall (11px
@@ -146,9 +149,8 @@ function RatingCommentCell({ albumId, comment, isSelf, onSaved }: {
 	if (comment) {
 		return <p className="sans" style={{ margin: '4px 0 0', fontSize: 'var(--text-base)', color: 'var(--color-subtle)', lineHeight: 'var(--leading-normal)' }}>{comment}</p>
 	}
-	if (!isSelf) {
-		return <p className="sans" style={{ margin: '4px 0 0', fontSize: 'var(--text-base)', color: 'var(--color-faded)', lineHeight: 'var(--leading-normal)' }}>한 줄 감상 없음</p>
-	}
+	if (!isSelf)
+		return null
 
 	async function commit() {
 		const trimmed = value.trim()
@@ -160,7 +162,7 @@ function RatingCommentCell({ albumId, comment, isSelf, onSaved }: {
 			setEditing(false)
 		}
 		catch (e) {
-			setErr(e instanceof RatingRateLimitError ? '오늘 남길 수 있는 평가 수를 초과했습니다.' : '저장하지 못했습니다.')
+			setErr(e instanceof RatingRateLimitError ? '오늘은 더 평가할 수 없어요.' : '저장하지 못했어요.')
 		}
 		finally {
 			setSaving(false)
@@ -206,7 +208,7 @@ function RatingCommentCell({ albumId, comment, isSelf, onSaved }: {
 				className="sans"
 				style={{ width: '100%', maxWidth: 360, fontSize: 'var(--text-base)', padding: '4px 0', border: 'none', borderBottom: '1px solid var(--color-border)', background: 'none', color: 'inherit' }}
 			/>
-			{err && <div className="mono" style={{ marginTop: 4, fontSize: 10.5, color: 'var(--color-danger, #c0392b)' }}>{err}</div>}
+			{err && <div className="mono" style={{ marginTop: 4, fontSize: 'var(--text-xs)', color: 'var(--color-danger, #c0392b)' }}>{err}</div>}
 		</div>
 	)
 }
@@ -243,7 +245,7 @@ function RatingEditPanel({ r, onCancel, onSaved, onRerated }: {
 			onRerated()
 			return
 		}
-		setErr(result === 'conflict' ? '되돌릴 평가가 없습니다.' : '재평가를 시작하지 못했습니다.')
+		setErr(result === 'conflict' ? '되돌릴 평가가 없어요.' : '재평가를 시작하지 못했어요.')
 		setSaving(false)
 	}
 
@@ -253,13 +255,13 @@ function RatingEditPanel({ r, onCancel, onSaved, onRerated }: {
 		try {
 			const res = await putMyAlbumState(r.album_id, { rating: draftRating, comment: draftComment.trim() || null })
 			if (!res) {
-				setErr('저장하지 못했습니다.')
+				setErr('저장하지 못했어요.')
 				return
 			}
 			onSaved({ rating: res.rating ?? draftRating, comment: res.comment ?? null })
 		}
 		catch (e) {
-			setErr(e instanceof RatingRateLimitError ? '오늘 남길 수 있는 평가 수를 초과했습니다.' : '저장하지 못했습니다.')
+			setErr(e instanceof RatingRateLimitError ? '오늘은 더 평가할 수 없어요.' : '저장하지 못했어요.')
 		}
 		finally {
 			setSaving(false)
@@ -270,7 +272,7 @@ function RatingEditPanel({ r, onCancel, onSaved, onRerated }: {
 		<div style={{ marginTop: 4, display: 'flex', flexDirection: 'column', gap: 8, maxWidth: 360 }}>
 			<div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
 				<HalfStarInput value={draftRating} onChange={setDraftRating} size={20} />
-				<span className="mono" style={{ fontSize: 11, color: 'var(--color-subtle)' }}>{draftRating.toFixed(1)}</span>
+				<span className="mono" style={{ fontSize: 'var(--text-xs)', color: 'var(--color-subtle)' }}>{draftRating.toFixed(1)}</span>
 			</div>
 			<input
 				type="text"
@@ -292,15 +294,15 @@ function RatingEditPanel({ r, onCancel, onSaved, onRerated }: {
 				className="sans"
 				style={{ width: '100%', fontSize: 'var(--text-base)', padding: '4px 0', border: 'none', borderBottom: '1px solid var(--color-border)', background: 'none', color: 'inherit' }}
 			/>
-			{err && <div className="mono" style={{ fontSize: 10.5, color: 'var(--color-danger, #c0392b)' }}>{err}</div>}
+			{err && <div className="mono" style={{ fontSize: 'var(--text-xs)', color: 'var(--color-danger, #c0392b)' }}>{err}</div>}
 			<div style={{ display: 'flex', gap: 8 }}>
-				<button type="button" onClick={() => void save()} disabled={saving} className="sans" style={{ padding: '4px 10px', borderRadius: 4, border: '1px solid var(--color-accent, #d8a13a)', background: 'var(--color-accent, #d8a13a)', color: '#fff', fontSize: 12, cursor: 'pointer' }}>
+				<button type="button" onClick={() => void save()} disabled={saving} className="sans" style={{ padding: '4px 10px', borderRadius: 4, border: '1px solid var(--color-accent, #d8a13a)', background: 'var(--color-accent, #d8a13a)', color: '#fff', fontSize: 'var(--text-xs)', cursor: 'pointer' }}>
 					{saving ? '저장 중…' : '저장'}
 				</button>
-				<button type="button" onClick={onCancel} disabled={saving} className="sans" style={{ padding: '4px 10px', borderRadius: 4, border: '1px solid var(--color-border)', background: 'transparent', color: 'var(--color-subtle)', fontSize: 12, cursor: 'pointer' }}>
+				<button type="button" onClick={onCancel} disabled={saving} className="sans" style={{ padding: '4px 10px', borderRadius: 4, border: '1px solid var(--color-border)', background: 'transparent', color: 'var(--color-subtle)', fontSize: 'var(--text-xs)', cursor: 'pointer' }}>
 					취소
 				</button>
-				<button type="button" onClick={() => void rerate()} disabled={saving} className="sans" style={{ marginLeft: 'auto', padding: '4px 10px', borderRadius: 4, border: '1px solid var(--color-border)', background: 'transparent', color: 'var(--color-subtle)', fontSize: 12, cursor: 'pointer' }}>
+				<button type="button" onClick={() => void rerate()} disabled={saving} className="sans" style={{ marginLeft: 'auto', padding: '4px 10px', borderRadius: 4, border: '1px solid var(--color-border)', background: 'transparent', color: 'var(--color-subtle)', fontSize: 'var(--text-xs)', cursor: 'pointer' }}>
 					재평가
 				</button>
 			</div>
@@ -371,6 +373,7 @@ function ReratingSection({ reratings, mine, isSelf, onCancelled }: {
 	onCancelled: (albumId: string) => void | Promise<void>
 }) {
 	const [busy, setBusy] = useState<string | null>(null)
+	const [failedId, setFailedId] = useState<string | null>(null)
 
 	if (reratings.length === 0)
 		return null
@@ -378,7 +381,7 @@ function ReratingSection({ reratings, mine, isSelf, onCancelled }: {
 	return (
 		<section style={{ marginTop: 34 }}>
 			<SectionTitle title="재평가 중" />
-			<ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 14 }}>
+			<ul style={{ ...RATING_COLUMNS, rowGap: 14 }}>
 				{reratings.map(r => (
 					<li key={r.album_id} style={coverSizeVar(48)}>
 						<RatedAlbumCard
@@ -404,8 +407,12 @@ function ReratingSection({ reratings, mine, isSelf, onCancelled }: {
 									disabled={busy !== null}
 									onClick={async () => {
 										setBusy(r.album_id)
+										setFailedId(null)
 										if (await cancelRerating(r.album_id)) {
 											await onCancelled(r.album_id)
+										}
+										else {
+											setFailedId(r.album_id)
 										}
 										setBusy(null)
 									}}
@@ -414,9 +421,7 @@ function ReratingSection({ reratings, mine, isSelf, onCancelled }: {
 								>
 									재평가 취소
 								</button>
-								<div className="sans" style={{ marginTop: 4, fontSize: 'var(--text-xs)', color: 'var(--color-faded)' }}>
-									다시 듣고 앨범을 열어 새로 평가하세요.
-								</div>
+								{failedId === r.album_id && <div role="alert" className="mono" style={{ marginTop: 4, fontSize: 'var(--text-xs)', color: 'var(--color-danger, #c0392b)' }}>재평가를 취소하지 못했어요.</div>}
 							</div>
 						)}
 					</li>
@@ -429,21 +434,18 @@ function ReratingSection({ reratings, mine, isSelf, onCancelled }: {
 function NoRatingsYet({ isSelf }: { isSelf: boolean }) {
 	if (!isSelf) {
 		return (
-			<div className="sans" style={{ fontSize: 'var(--text-base)', color: 'var(--color-subtle)' }}>아직 남긴 평가가 없습니다.</div>
+			<div className="sans" style={{ fontSize: 'var(--text-base)', color: 'var(--color-subtle)' }}>아직 평가가 없어요.</div>
 		)
 	}
 	return (
 		<div style={{ padding: '22px 20px', border: '1px dashed var(--color-border)', borderRadius: 6 }}>
-			<p className="serif" style={{ margin: 0, fontSize: 'var(--text-md)', lineHeight: 'var(--leading-snug)' }}>아직 남긴 평가가 없어요.</p>
-			<p className="sans" style={{ margin: '8px 0 0', fontSize: 'var(--text-base)', color: 'var(--color-subtle)', lineHeight: 'var(--leading-normal)' }}>
-				앨범을 열고 별점만 눌러도 한 개입니다. 한 줄은 쓰고 싶을 때만 쓰면 돼요.
-			</p>
+			<p className="serif" style={{ margin: 0, fontSize: 'var(--text-md)', lineHeight: 'var(--leading-snug)' }}>아직 평가가 없어요.</p>
 			<a
 				href={boardTabHref()}
 				className="mono"
 				style={{ display: 'inline-block', marginTop: 14, fontSize: 'var(--text-2xs)', letterSpacing: '.08em', textTransform: 'uppercase', color: 'var(--color-accent)', textDecoration: 'none', borderBottom: '1px solid currentColor', paddingBottom: 2 }}
 			>
-				담아둔 앨범부터 보기 →
+				담은 앨범 보기 →
 			</a>
 		</div>
 	)
@@ -470,13 +472,13 @@ function Avatar({ url, name, size = 64 }: { url?: string | null, name: string, s
 function NowPlayingStrip({ np }: { np: MemberNowPlaying }) {
 	return (
 		<section
-			aria-label="지금 듣는 중"
+			aria-label="재생 중"
 			style={{ marginTop: 24, display: 'flex', alignItems: 'center', gap: 14, padding: '12px 14px', border: '1px solid var(--color-border-soft)', borderRadius: 6 }}
 		>
 			<Cover src={np.image_url} label={np.album ?? np.track ?? 'Last.fm'} size={56} radius={4} />
 			<div style={{ minWidth: 0, flex: 1 }}>
 				<div className="kicker" style={{ marginBottom: 4, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', color: 'var(--color-accent)' }}>
-					● 지금 듣는 중
+					● 재생 중
 					{/* Provenance (audit OQ7): Last.fm connects are unverified usernames — the
 					    public surface says where the data comes from. Spotify is OAuth-proven. */}
 					{np.source && (
@@ -496,7 +498,8 @@ function NowPlayingStrip({ np }: { np: MemberNowPlaying }) {
 
 export default function MemberProfile({ handle, displayName, avatarUrl }: { handle: string, displayName?: string, avatarUrl?: string | null }) {
 	const [profile, setProfile] = useState<Profile | null>(null)
-	const [state, setState] = useState<'loading' | 'ok' | 'missing'>('loading')
+	const [state, setState] = useState<'loading' | 'ok' | 'missing' | 'failed'>('loading')
+	const [loadAttempt, setLoadAttempt] = useState(0)
 	const [np, setNp] = useState<MemberNowPlaying | null>(null)
 	// Self-view (merge PR1). isSelf flips true only on an authed /api/me whose
 	// handle matches this page; dashSeen latches once a dashboard tab was
@@ -524,6 +527,9 @@ export default function MemberProfile({ handle, displayName, avatarUrl }: { hand
 				return
 			setProfile(p)
 			setState(p ? 'ok' : 'missing')
+		}).catch(() => {
+			if (alive && seq === profileFetchSeq.current)
+				setState('failed')
 		})
 		fetchMemberNowPlaying(handle).then((r) => {
 			if (alive)
@@ -534,7 +540,7 @@ export default function MemberProfile({ handle, displayName, avatarUrl }: { hand
 			if (seq === profileFetchSeq.current)
 				profileFetchSeq.current += 1
 		}
-	}, [handle])
+	}, [handle, loadAttempt])
 
 	useEffect(() => {
 		// Token presence gates the ATTEMPT only (anonymous visitors make no authed
@@ -559,11 +565,15 @@ export default function MemberProfile({ handle, displayName, avatarUrl }: { hand
 	 */
 	async function reloadProfile(): Promise<{ profile: Profile | null, fresh: boolean }> {
 		const seq = ++profileFetchSeq.current
-		const p = await fetchMemberProfile(handle)
+		const p = await fetchMemberProfile(handle).catch(() => null)
 		const fresh = seq === profileFetchSeq.current
 		if (fresh && p) {
 			setProfile(p)
 			setState('ok')
+		}
+		else if (fresh) {
+			// This read replaced a first load that was still running.
+			setState(s => s === 'loading' ? 'failed' : s)
 		}
 		return { profile: p, fresh }
 	}
@@ -674,7 +684,7 @@ export default function MemberProfile({ handle, displayName, avatarUrl }: { hand
 			else
 				url.searchParams.set('tab', id)
 			url.hash = ''
-			window.history.replaceState(null, '', url)
+			replacePageUrl(url)
 		}
 		catch { /* ignore */ }
 	}
@@ -719,8 +729,7 @@ export default function MemberProfile({ handle, displayName, avatarUrl }: { hand
 	}, [isSelf, profile])
 
 	return (
-		<div style={{ maxWidth: 1200, margin: '0 auto', padding: '32px 20px 80px' }}>
-			{/* D4 (RFC-ui-surface-unification): container fixed 1200 — no width jump between tabs; public list reads in a 680 column. */}
+		<div className="container" style={{ paddingBlock: '32px 80px' }}>
 			<header style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
 				<Avatar url={avatar} name={name} />
 				<div style={{ minWidth: 0 }}>
@@ -745,7 +754,7 @@ export default function MemberProfile({ handle, displayName, avatarUrl }: { hand
 				<nav
 					ref={tabNavRef}
 					className="mono lf-tab-nav"
-					style={{ display: 'flex', gap: 2, borderBottom: '1px solid var(--color-text)', marginTop: 26, overflowX: 'auto', ['--fade-l' as any]: tabFade.l ? `${TAB_FADE_PX}px` : '0px', ['--fade-r' as any]: tabFade.r ? `${TAB_FADE_PX}px` : '0px' }}
+					style={{ display: 'flex', gap: 2, borderBottom: '1px solid var(--color-text)', marginTop: 26, overflowX: 'auto', overflowY: 'hidden', ['--fade-l' as any]: tabFade.l ? `${TAB_FADE_PX}px` : '0px', ['--fade-r' as any]: tabFade.r ? `${TAB_FADE_PX}px` : '0px' }}
 					data-fade-l={tabFade.l || undefined}
 					data-fade-r={tabFade.r || undefined}
 					aria-label="내 대시보드"
@@ -756,7 +765,7 @@ export default function MemberProfile({ handle, displayName, avatarUrl }: { hand
 							type="button"
 							className="lf-tab-btn"
 							onClick={() => selectTab(tb.id)}
-							style={{ border: 'none', background: 'none', padding: '11px 14px', fontSize: 11.5, letterSpacing: '0.08em', textTransform: 'uppercase', cursor: 'pointer', whiteSpace: 'nowrap', color: activeNavId === tb.id ? 'var(--color-text)' : 'var(--color-faded)', borderBottom: activeNavId === tb.id ? '2px solid var(--color-accent)' : '2px solid transparent', marginBottom: -1, transition: 'color .14s' }}
+							style={{ border: 'none', background: 'none', padding: '11px 14px', fontSize: 'var(--text-xs)', letterSpacing: '0.08em', textTransform: 'uppercase', cursor: 'pointer', whiteSpace: 'nowrap', color: activeNavId === tb.id ? 'var(--color-text)' : 'var(--color-faded)', borderBottom: activeNavId === tb.id ? '2px solid var(--color-accent)' : '2px solid transparent', marginBottom: -1, transition: 'color .14s' }}
 						>
 							{tb.label}
 						</button>
@@ -768,7 +777,7 @@ export default function MemberProfile({ handle, displayName, avatarUrl }: { hand
 						<a
 							href="/admin/automation/"
 							className="lf-tab-btn"
-							style={{ marginLeft: 'auto', padding: '11px 14px', fontSize: 11.5, letterSpacing: '0.08em', textTransform: 'uppercase', whiteSpace: 'nowrap', color: 'var(--color-faded)', textDecoration: 'none', borderBottom: '2px solid transparent', marginBottom: -1, transition: 'color .14s' }}
+							style={{ marginLeft: 'auto', padding: '11px 14px', fontSize: 'var(--text-xs)', letterSpacing: '0.08em', textTransform: 'uppercase', whiteSpace: 'nowrap', color: 'var(--color-faded)', textDecoration: 'none', borderBottom: '2px solid transparent', marginBottom: -1, transition: 'color .14s' }}
 						>
 							자동화 ↗
 						</a>
@@ -779,15 +788,15 @@ export default function MemberProfile({ handle, displayName, avatarUrl }: { hand
 						<a
 							href="/admin/lyrics-reports/"
 							className="lf-tab-btn"
-							style={{ padding: '11px 14px', fontSize: 11.5, letterSpacing: '0.08em', textTransform: 'uppercase', whiteSpace: 'nowrap', color: 'var(--color-faded)', textDecoration: 'none', borderBottom: '2px solid transparent', marginBottom: -1, transition: 'color .14s' }}
+							style={{ padding: '11px 14px', fontSize: 'var(--text-xs)', letterSpacing: '0.08em', textTransform: 'uppercase', whiteSpace: 'nowrap', color: 'var(--color-faded)', textDecoration: 'none', borderBottom: '2px solid transparent', marginBottom: -1, transition: 'color .14s' }}
 						>
-							가사 신고 ↗
+							가사 신고
 						</a>
 					)}
 					<a
 						href="/settings/"
 						className="lf-tab-btn"
-						style={{ marginLeft: isOwner ? 0 : 'auto', padding: '11px 14px', fontSize: 11.5, letterSpacing: '0.08em', textTransform: 'uppercase', whiteSpace: 'nowrap', color: 'var(--color-faded)', textDecoration: 'none', borderBottom: '2px solid transparent', marginBottom: -1, transition: 'color .14s' }}
+						style={{ marginLeft: isOwner ? 0 : 'auto', padding: '11px 14px', fontSize: 'var(--text-xs)', letterSpacing: '0.08em', textTransform: 'uppercase', whiteSpace: 'nowrap', color: 'var(--color-faded)', textDecoration: 'none', borderBottom: '2px solid transparent', marginBottom: -1, transition: 'color .14s' }}
 					>
 						설정 ↗
 					</a>
@@ -795,7 +804,7 @@ export default function MemberProfile({ handle, displayName, avatarUrl }: { hand
 			)}
 
 			{!dashActive && (
-				<div style={{ maxWidth: 680 }}>
+				<div>
 					{np && <NowPlayingStrip np={np} />}
 
 					{state === 'ok' && <RatingStats ratings={reviews} />}
@@ -825,7 +834,7 @@ export default function MemberProfile({ handle, displayName, avatarUrl }: { hand
 					/>
 					{cancelSyncErrorAlbumId && (
 						<div className="sans" role="alert" style={{ marginTop: 12, fontSize: 'var(--text-xs)', color: 'var(--color-danger, #c0392b)' }}>
-							재평가 취소는 완료됐지만 평가 목록을 확인하지 못했습니다.
+							재평가는 취소했어요. 목록은 불러오지 못했어요.
 							{' '}
 							<button
 								type="button"
@@ -834,7 +843,7 @@ export default function MemberProfile({ handle, displayName, avatarUrl }: { hand
 								className="sans"
 								style={{ padding: 0, border: 'none', borderBottom: '1px solid currentColor', background: 'none', color: 'inherit', cursor: 'pointer' }}
 							>
-								{cancelRetryingAlbumId === cancelSyncErrorAlbumId ? '확인 중…' : '다시 확인'}
+								{cancelRetryingAlbumId === cancelSyncErrorAlbumId ? '확인 중…' : '다시 시도'}
 							</button>
 						</div>
 					)}
@@ -856,7 +865,7 @@ export default function MemberProfile({ handle, displayName, avatarUrl }: { hand
 											style={{
 												border: '1px solid var(--color-border)',
 												padding: '6px 11px',
-												fontSize: 11,
+												fontSize: 'var(--text-xs)',
 												letterSpacing: '0.06em',
 												textTransform: 'uppercase',
 												cursor: 'pointer',
@@ -874,13 +883,30 @@ export default function MemberProfile({ handle, displayName, avatarUrl }: { hand
 						/>
 
 						{state === 'loading' && <div className="meta">불러오는 중…</div>}
-						{state === 'missing' && <div className="sans" style={{ fontSize: 'var(--text-base)', color: 'var(--color-subtle)' }}>존재하지 않는 사용자입니다.</div>}
+						{state === 'missing' && <div className="sans" style={{ fontSize: 'var(--text-base)', color: 'var(--color-subtle)' }}>없는 회원이에요.</div>}
+						{state === 'failed' && (
+							<div className="sans" style={{ fontSize: 'var(--text-base)', color: 'var(--color-subtle)' }}>
+								불러오지 못했어요.
+								{' '}
+								<button
+									type="button"
+									onClick={() => {
+										setState('loading')
+										setLoadAttempt(n => n + 1)
+									}}
+									className="sans"
+									style={{ padding: 0, border: 'none', borderBottom: '1px solid currentColor', background: 'none', color: 'inherit', cursor: 'pointer' }}
+								>
+									다시 시도
+								</button>
+							</div>
+						)}
 						{state === 'ok' && reviews.length === 0 && <NoRatingsYet isSelf={isSelf} />}
 						{state === 'ok' && reviews.length > 0 && sortedReviews.length === 0 && (
-							<div className="sans" style={{ fontSize: 'var(--text-base)', color: 'var(--color-subtle)' }}>한 줄 감상을 남긴 평가가 없습니다.</div>
+							<div className="sans" style={{ fontSize: 'var(--text-base)', color: 'var(--color-subtle)' }}>감상을 남긴 평가가 없어요.</div>
 						)}
 
-						<ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 18 }}>
+						<ul style={{ ...RATING_COLUMNS, rowGap: 18 }}>
 							{sortedReviews.map(r => (
 								<li key={r.id} style={coverSizeVar(64)}>
 									<RatedAlbumCard

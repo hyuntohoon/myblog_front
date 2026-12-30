@@ -4,9 +4,9 @@
  * public: the only author-facing affordance is the header 글쓰기 link (layout
  * chrome) — no writer strip / personal pipeline on the home.
  *
- * Sections (top→bottom): BEST NEW MUSIC feature hero → 최신 평론 (type-forward
- * list with hairline dividers) → 장르로 디깅 → 숫자로 보는. Header/Footer come
- * from layout.astro. Stars-only; serif headlines + mono kickers + hairline rules.
+ * Sections (top→bottom): BEST NEW MUSIC feature hero (absent while there are 0
+ * 평론) → 최신 평론 (type-forward list with hairline dividers) → 장르.
+ * Header/Footer come from layout.astro. Stars-only; serif headlines + mono kickers + hairline rules.
  *
  * "Bucket"-as-curated-collection sections (이번 주 버킷 / 추천 버킷) from the B
  * mock are deferred until curated public-bucket / new-release data feeds the
@@ -18,7 +18,6 @@ import type { ReviewCard } from '@lib/reviews'
 import type { CSSProperties, ReactNode } from 'react'
 import { openAlbum, reviewHref } from '@lib/entityLinks'
 import BrowseGenres from './BrowseGenres'
-import ByTheNumbers from './ByTheNumbers'
 import ForYouReleasesCard from './ForYouReleasesCard'
 import NewReleasesCard from './NewReleasesCard'
 import OwnerRatingsRail from './OwnerRatingsRail'
@@ -42,19 +41,9 @@ interface BnmPick {
 	albumId: string | null
 }
 
-interface Stats {
-	reviews: number
-	albums: number
-	genres: number
-	lastUpdated: string
-}
-
 interface Props {
 	bnm: BnmPick[]
 	reviews: ReviewCard[]
-	stats: Stats
-	/** Passed by index.astro; unused on the reader-first home. */
-	draftCount?: number
 	/** Build-time 새 앨범 snapshot (FIX-home-module-cls) — lets the strip SSR. */
 	newReleases?: components['schemas']['Music_NewReleaseItem'][]
 	/** Build-time snapshot of the owner's latest 평가 (public-surfaces Step 2). */
@@ -95,7 +84,7 @@ function toFeature(bnm: BnmPick[], reviews: ReviewCard[]): Feature | null {
 }
 
 function Measure({ children, style }: { children: ReactNode, style?: CSSProperties }) {
-	return <div style={{ maxWidth: 'var(--home-measure)', margin: '0 auto', padding: '0 clamp(16px, 4vw, 30px)', ...style }}>{children}</div>
+	return <div style={style}>{children}</div>
 }
 
 /* ── HERO — 금주의 선정 / BEST NEW MUSIC feature ───────────────── */
@@ -104,7 +93,7 @@ function Hero({ feature }: { feature: Feature }) {
 		<section>
 			<Measure style={{ paddingTop: 52, paddingBottom: 36 }}>
 				<div style={{ display: 'flex', alignItems: 'center', gap: 14, marginBottom: 26, flexWrap: 'wrap' }}>
-					<span className="mono" style={{ fontSize: 11, fontWeight: 600, letterSpacing: '.18em', textTransform: 'uppercase', color: 'var(--color-accent)' }}>★ Best New Music</span>
+					<span className="mono" style={{ fontSize: 'var(--text-xs)', fontWeight: 600, letterSpacing: '.18em', textTransform: 'uppercase', color: 'var(--color-accent)' }}>★ Best New Music</span>
 					<span className="meta">금주의 선정</span>
 				</div>
 				<div className="bk-heroB">
@@ -124,7 +113,7 @@ function Hero({ feature }: { feature: Feature }) {
 						) :
 						<div className="bk-lift"><Cover label={feature.album} src={feature.cover} square radius={4} /></div>}
 					<a href={reviewHref(feature.slug)} style={{ display: 'block', minWidth: 0, textDecoration: 'none', color: 'inherit' }}>
-						<div className="mono" style={{ fontSize: 12, letterSpacing: '.1em', textTransform: 'uppercase', color: 'var(--color-subtle)', marginBottom: 12 }}>{feature.artist}</div>
+						<div className="mono" style={{ fontSize: 'var(--text-xs)', letterSpacing: '.1em', textTransform: 'uppercase', color: 'var(--color-subtle)', marginBottom: 12 }}>{feature.artist}</div>
 						<h1 className="serif italic bk-album" style={{ fontSize: 'clamp(34px, 3.8vw, 54px)', fontWeight: 500, lineHeight: 0.98, letterSpacing: '-.02em', margin: 0, textWrap: 'balance', overflowWrap: 'anywhere', minWidth: 0 }}>{feature.album}</h1>
 						<p className="serif" style={{ fontSize: 18, lineHeight: 1.55, color: 'var(--color-subtle)', margin: '18px 0 22px', maxWidth: '46ch', textWrap: 'pretty' }}>{feature.pull}</p>
 						<div style={{ display: 'flex', alignItems: 'center', gap: 18, flexWrap: 'wrap' }}>
@@ -133,23 +122,9 @@ function Hero({ feature }: { feature: Feature }) {
 								<span className="meta" style={{ paddingLeft: 18, borderLeft: '1px solid var(--color-border)' }}>{[feature.genre, feature.year].filter(Boolean).join(' · ')}</span>
 							)}
 						</div>
-						{feature.date && <div className="mono" style={{ fontSize: 11, color: 'var(--color-faded)', marginTop: 16, letterSpacing: '.04em' }}>{`평론 · ${feature.date}`}</div>}
+						{feature.date && <div className="mono" style={{ fontSize: 'var(--text-xs)', color: 'var(--color-faded)', marginTop: 16, letterSpacing: '.04em' }}>{`평론 · ${feature.date}`}</div>}
 					</a>
 				</div>
-			</Measure>
-			<Measure><hr className="rule-strong" /></Measure>
-		</section>
-	)
-}
-
-/* ── cold start (no reviews yet) — a single editorial card ─────── */
-function ColdStart() {
-	return (
-		<section>
-			<Measure style={{ paddingTop: 72, paddingBottom: 48 }}>
-				<div className="mono" style={{ fontSize: 11, fontWeight: 600, letterSpacing: '.18em', textTransform: 'uppercase', color: 'var(--color-accent)', marginBottom: 16 }}>첫 평론을 준비 중</div>
-				<h1 className="serif italic" style={{ fontSize: 'clamp(30px, 4vw, 50px)', fontWeight: 500, lineHeight: 1.02, letterSpacing: '-.02em', margin: 0 }}>첫 평론이 이 자리에 실립니다</h1>
-				<p className="serif" style={{ fontSize: 18, lineHeight: 1.6, color: 'var(--color-subtle)', margin: '20px 0 0', maxWidth: '42ch' }}>한 장의 앨범을 끝까지 듣고, 한 편을 씁니다.</p>
 			</Measure>
 			<Measure><hr className="rule-strong" /></Measure>
 		</section>
@@ -166,7 +141,7 @@ function Latest({ reviews, excludeSlug }: { reviews: ReviewCard[], excludeSlug?:
 	return (
 		<section>
 			<Measure style={{ paddingTop: 56 }}>
-				<SectionTitle kicker="LATEST · 평론" title="최신 평론" right={<a href="/reviews" className="btn">{`모두 보기 · ${reviews.length}편`}</a>} />
+				<SectionTitle title="최신 평론" right={<a href="/reviews" className="btn">모두 보기 →</a>} />
 				<div>
 					{items.map((r) => {
 						const albumId = r.albumIds[0]
@@ -188,7 +163,7 @@ function Latest({ reviews, excludeSlug }: { reviews: ReviewCard[], excludeSlug?:
 									) :
 									<div className="bk-lift" style={{ width: '100%' }}><Cover label={r.album} src={r.cover} square radius={3} /></div>}
 								<a href={reviewHref(r.slug)} style={{ display: 'block', minWidth: 0, textDecoration: 'none', color: 'inherit' }}>
-									<div className="mono" style={{ fontSize: 10.5, letterSpacing: '.08em', textTransform: 'uppercase', color: 'var(--color-subtle)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{[r.artist, r.genres[0], r.year].filter(Boolean).join(' · ')}</div>
+									<div className="mono" style={{ fontSize: 'var(--text-xs)', letterSpacing: '.08em', textTransform: 'uppercase', color: 'var(--color-subtle)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{[r.artist, r.genres[0], r.year].filter(Boolean).join(' · ')}</div>
 									<h3 className="serif italic bk-album" style={{ fontSize: 21, fontWeight: 500, lineHeight: 1.12, margin: '2px 0 6px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{r.album}</h3>
 									<p className="serif" style={{ fontSize: 14.5, lineHeight: 1.5, color: 'var(--color-subtle)', margin: 0, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{r.excerpt}</p>
 								</a>
@@ -205,11 +180,12 @@ function Latest({ reviews, excludeSlug }: { reviews: ReviewCard[], excludeSlug?:
 	)
 }
 
-export default function EditorialHome({ bnm, reviews, stats, newReleases, ownerRatings }: Props) {
+export default function EditorialHome({ bnm, reviews, newReleases, ownerRatings }: Props) {
 	const feature = toFeature(bnm, reviews)
 	return (
 		<div className="bk-page">
-			{feature ? <Hero feature={feature} /> : <ColdStart />}
+			{/* Without a 평론 the page has no visible headline; screen readers still need one. */}
+			{feature ? <Hero feature={feature} /> : <h1 className="sr-only">buckit</h1>}
 			{/* FEAT-public-surfaces-before-first-review Step 2 — the owner's 평가,
 			    labelled as such; never feeds the hero / 최신 평론. Self-wrapping,
 			    build-seeded like 새 앨범. */}
@@ -226,8 +202,7 @@ export default function EditorialHome({ bnm, reviews, stats, newReleases, ownerR
 			<Latest reviews={reviews} excludeSlug={feature?.slug} />
 			<Measure style={{ paddingTop: 56 }}><TodaySongBuckit /></Measure>
 			<Measure style={{ paddingTop: 56 }}><TodayAlbumBuckit /></Measure>
-			<Measure style={{ paddingTop: 56 }}><BrowseGenres /></Measure>
-			<Measure style={{ paddingTop: 56, paddingBottom: 40 }}><ByTheNumbers stats={stats} /></Measure>
+			<Measure style={{ paddingTop: 56, paddingBottom: 40 }}><BrowseGenres /></Measure>
 		</div>
 	)
 }

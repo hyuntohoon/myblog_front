@@ -57,7 +57,7 @@ export interface PocketLeaf {
  */
 function actionFor(kind: string): { verb: string, action: PocketAction, accepts: string, ordered?: boolean } {
   if (kind === PLAYBACK_KIND)
-    return { verb: '재생 대기열에 추가', action: 'queue', accepts: '트랙 · 앨범', ordered: true }
+    return { verb: '대기열에 담기', action: 'queue', accepts: '곡, 앨범', ordered: true }
   return { verb: '담기', action: 'add', accepts: '앨범' }
 }
 

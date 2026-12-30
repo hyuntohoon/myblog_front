@@ -4,7 +4,8 @@
  * identity only (cover + title + artist — no impression text, owner decision).
  *
  * Clicking the cover/title opens the app-wide read-only album overlay
- * (ARCH-entity-interaction-unify · openAlbum, via the pick's album_id). Step 4
+ * (ARCH-entity-interaction-unify · openAlbum, via the pick's album_id). The pick
+ * has no album title, so none is passed; the overlay fills it in. Step 4
  * also carries the catalog artist_id at read time, so the artist label links to
  * its hub when that id is present.
  *
@@ -12,10 +13,10 @@
  * affordances right on the tile. The server's require_owner is the real gate
  * (fail-closed); the client hint is isOwnerUser() — post multi-user, any member
  * is "logged in", so isLoggedIn alone rendered owner controls that 403'd on
- * click (audit 2026-07-14). On a no-pick day: owner sees an empty-state prompt,
+ * click (audit 2026-07-14). On a no-pick day: owner sees the 곡 올리기 button,
  * visitors AND members see nothing (the section hides — RFC: quiet no-pick days).
  *
- * "지난 추천곡" in the header opens the history overlay (OQ5 = modal).
+ * "지난 곡 →" in the header opens the history overlay (OQ5 = modal).
  * Self-contained styling mirrors TodayAlbumBuckit (scoped .tsp-mod <style>).
  */
 import { useEffect, useState } from 'react'
@@ -39,13 +40,11 @@ const SCOPED_CSS = `
 .tsp-mod .tsp-artist{display:block;color:var(--color-subtle);max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tsp-mod a.tsp-artist{text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--color-faded)}
 .tsp-mod .tsp-actions{display:flex;gap:8px;flex-wrap:wrap;margin-left:auto;flex:0 0 auto}
-.tsp-mod .tsp-btn{font:inherit;font-size:12px;letter-spacing:.02em;padding:6px 11px;border-radius:999px;border:1px solid var(--color-border-soft);background:var(--color-bg);color:var(--color-subtle);cursor:pointer;transition:background .15s,color .15s,border-color .15s}
+.tsp-mod .tsp-btn{font:inherit;font-size:var(--text-xs);letter-spacing:.02em;padding:6px 11px;border-radius:999px;border:1px solid var(--color-border-soft);background:var(--color-bg);color:var(--color-subtle);cursor:pointer;transition:background .15s,color .15s,border-color .15s}
 .tsp-mod .tsp-btn:hover{color:var(--color-text);border-color:var(--color-border);background:var(--color-border-soft)}
 .tsp-mod .tsp-btn--danger:hover{color:#c0392b;border-color:color-mix(in srgb,#c0392b 40%,var(--color-border-soft))}
 .tsp-mod .tsp-btn:disabled{opacity:.5;cursor:default}
-.tsp-mod .tsp-empty{display:flex;align-items:center;gap:14px;justify-content:space-between;flex-wrap:wrap}
-.tsp-mod .tsp-empty-msg{color:var(--color-subtle);font-size:14px}
-.tsp-mod .tsp-history-link{background:none;border:0;padding:0;font:inherit;font-size:12px;letter-spacing:.02em;color:var(--color-subtle);cursor:pointer}
+.tsp-mod .tsp-history-link{background:none;border:0;padding:0;font:inherit;font-size:var(--text-xs);letter-spacing:.02em;color:var(--color-subtle);cursor:pointer}
 .tsp-mod .tsp-history-link:hover{color:var(--color-text);text-decoration:underline}
 @media (prefers-reduced-motion:reduce){.tsp-mod .tsp-album-open{transition:none}}
 `
@@ -68,6 +67,7 @@ export default function TodaySongBuckit() {
 	const [pickerOpen, setPickerOpen] = useState(false)
 	const [historyOpen, setHistoryOpen] = useState(false)
 	const [busy, setBusy] = useState(false)
+	const [deleteFailed, setDeleteFailed] = useState(false)
 	// Owner hint — resolved CLIENT-side only (token/localStorage are undefined
 	// during SSR). The server's require_owner is the real gate; isOwnerUser()
 	// (cached getMe → OWNER_HANDLE) keeps the controls off MEMBER screens too —
@@ -118,10 +118,13 @@ export default function TodaySongBuckit() {
 
 	async function handleDelete() {
 		setBusy(true)
+		setDeleteFailed(false)
 		try {
 			const ok = await deleteTodaysPick()
 			if (ok)
 				setPick(null)
+			else
+				setDeleteFailed(true)
 		}
 		finally {
 			setBusy(false)
@@ -132,9 +135,8 @@ export default function TodaySongBuckit() {
 		<section className="tsp-mod">
 			<style>{SCOPED_CSS}</style>
 			<SectionTitle
-				kicker="오늘, 한 곡"
 				title="오늘의 곡"
-				right={<button type="button" className="tsp-history-link" onClick={() => setHistoryOpen(true)}>지난 추천곡 →</button>}
+				right={<button type="button" className="tsp-history-link" onClick={() => setHistoryOpen(true)}>지난 곡 →</button>}
 			/>
 			{(status === 'loading' || status === 'error') && <Skeleton />}
 			{status === 'ready' && pick && (
@@ -144,7 +146,7 @@ export default function TodaySongBuckit() {
 							type="button"
 							className="tsp-album-open"
 							title={`${pick.title} · 앨범 보기`}
-							onClick={() => openAlbum({ albumId: pick.album_id, title: pick.title, artist: pick.artist, cover: pick.cover_url })}
+							onClick={() => openAlbum({ albumId: pick.album_id, artist: pick.artist, cover: pick.cover_url })}
 						>
 							<Cover label={pick.title} src={pick.cover_url} size={88} radius={4} />
 						</button>
@@ -152,7 +154,7 @@ export default function TodaySongBuckit() {
 							<button
 								type="button"
 								className="tsp-album-open tsp-title serif italic"
-								onClick={() => openAlbum({ albumId: pick.album_id, title: pick.title, artist: pick.artist, cover: pick.cover_url })}
+								onClick={() => openAlbum({ albumId: pick.album_id, artist: pick.artist, cover: pick.cover_url })}
 								style={{ fontSize: 21, fontWeight: 500, lineHeight: 1.15, color: 'var(--color-text)' }}
 							>
 								{pick.title}
@@ -170,11 +172,9 @@ export default function TodaySongBuckit() {
 					)}
 				</div>
 			)}
+			{pick && deleteFailed && <p role="alert" className="sans" style={{ margin: '8px 0 0', fontSize: 'var(--text-xs)', color: 'var(--color-danger, #c0392b)' }}>삭제하지 못했어요. 다시 시도해 주세요.</p>}
 			{status === 'ready' && !pick && isOwner && (
-				<div className="tsp-empty">
-					<span className="tsp-empty-msg">오늘의 곡을 올려보세요.</span>
-					<button type="button" className="tsp-btn" onClick={() => setPickerOpen(true)}>곡 올리기 +</button>
-				</div>
+				<button type="button" className="tsp-btn" onClick={() => setPickerOpen(true)}>곡 올리기</button>
 			)}
 			{pickerOpen && <TodaySongPicker onPick={handlePick} onPromoted={handlePromoted} onClose={() => setPickerOpen(false)} />}
 			{historyOpen && <TodayPickHistory onClose={() => setHistoryOpen(false)} />}

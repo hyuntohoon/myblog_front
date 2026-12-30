@@ -1,9 +1,9 @@
 // FEAT-artist-page — public artist hub island for /artist/[id].
 // "한 아티스트를 보는 비평적 렌즈": identity masthead → 평론한 앨범 (the site's
-// reviews, build-time overlay) → 디스코그래피 + 주요 트랙 (live music API).
+// reviews, build-time overlay) → 발매한 음반 + 주요 곡 (live music API).
 //
 // Honesty rules (load-bearing): albums are the only rated unit — NO artist score,
-// NO similar artists, NO aggregation. followers/popularity are a tiny footnote,
+// NO similar artists, NO aggregation. The follower count is a tiny footnote,
 // never a hero metric. Numeric rating is never shown (stars only, owner decision).
 import type { AlbumCardData } from '@components/shared/AlbumCard'
 import type { ReactNode } from 'react'
@@ -13,11 +13,13 @@ import type { AlbumListItem, ArtistHero, TopTrackItem } from '../../scripts/writ
 import { fetchArtistAlbums, fetchArtistHero, fetchArtistTopTracks } from '../../scripts/write/artistApi'
 import { openAlbum, openTrackAlbum, reviewHref } from '@lib/entityLinks'
 import { genreMapHref } from '@lib/genres'
+import { koreanCount } from '@lib/koreanCount'
 import { unresolvedAlbumCardData } from '@components/shared/AlbumCard'
 import { CatalogAlbumCardAdapter } from '@components/shared/CatalogAlbumCardAdapter'
 import { CoverImage } from '@components/shared/CoverImage'
 import { SectionTitle, Stars } from '../home/ui'
 import TrackArtistButton from './TrackArtistButton'
+import '../../styles/notfound.css'
 
 interface Props {
 	artistId: string
@@ -36,16 +38,6 @@ const CATALOG_SORTS: { value: CatalogSort, label: string }[] = [
 	{ value: 'latest', label: '최신순' },
 	{ value: 'title', label: '제목순' },
 ]
-
-function fmtFollowers(n: number | null | undefined): string | null {
-	if (n == null)
-		return null
-	if (n >= 1_000_000)
-		return `${(n / 1_000_000).toFixed(1)}M`
-	if (n >= 1_000)
-		return `${(n / 1_000).toFixed(1)}K`
-	return String(n)
-}
 
 // Front UI/UX audit #7 — Spotify's album_type has no EP: an EP is a
 // `single`. Everything that is not a single (album, compilation, or a row
@@ -128,6 +120,7 @@ function LetterTile({ label }: { label: string }) {
 export default function ArtistHub({ artistId, name, reviews, reviewedAlbumIds }: Props) {
 	const [hero, setHero] = useState<ArtistHero | null>(null)
 	const [albums, setAlbums] = useState<AlbumListItem[]>([])
+	const [albumsFailed, setAlbumsFailed] = useState(false)
 	const [topTracks, setTopTracks] = useState<TopTrackItem[]>([])
 	const [status, setStatus] = useState<'loading' | 'ready' | 'notfound' | 'error'>('loading')
 	const [reloadTick, setReloadTick] = useState(0)
@@ -141,7 +134,7 @@ export default function ArtistHub({ artistId, name, reviews, reviewedAlbumIds }:
 			// The music API collapses editions over the whole discography and caps a
 			// page at 100; the largest prod discography is 92, so one page is all of
 			// it and the masthead counts below are exact.
-			fetchArtistAlbums(artistId, 100),
+			fetchArtistAlbums(artistId, 100, { throwOnError: true }).catch(() => null),
 			fetchArtistTopTracks(artistId, 8),
 		]).then(([heroRes, albumList, tracks]) => {
 			if (!alive)
@@ -157,7 +150,8 @@ export default function ArtistHub({ artistId, name, reviews, reviewedAlbumIds }:
 				return
 			}
 			setHero(heroRes.hero)
-			setAlbums(albumList)
+			setAlbums(albumList ?? [])
+			setAlbumsFailed(albumList === null)
 			setTopTracks(tracks)
 			setStatus('ready')
 		})
@@ -169,8 +163,12 @@ export default function ArtistHub({ artistId, name, reviews, reviewedAlbumIds }:
 	if (status === 'notfound') {
 		return (
 			<div className="art-pending">
-				<p className="art-cov-empty-lead">아티스트를 찾을 수 없습니다.</p>
+				<p className="art-cov-empty-lead">없는 아티스트예요.</p>
 				<p className="art-cov-empty-sub">{name}</p>
+				<nav className="nf-actions">
+					<a href="/">홈으로</a>
+					<a href="/search/">앨범·아티스트 검색</a>
+				</nav>
 			</div>
 		)
 	}
@@ -178,8 +176,8 @@ export default function ArtistHub({ artistId, name, reviews, reviewedAlbumIds }:
 	if (status === 'error') {
 		return (
 			<div className="art-pending">
-				<p className="art-cov-empty-lead">아티스트 정보를 불러오지 못했습니다.</p>
-				<p className="art-cov-empty-sub">서버 또는 네트워크 문제입니다. 이 아티스트가 없는 것은 아닙니다.</p>
+				<p className="art-cov-empty-lead">불러오지 못했어요.</p>
+				<p className="art-cov-empty-sub">잠시 후 다시 시도해 주세요.</p>
 				<button type="button" className="art-track mono" onClick={() => setReloadTick(t => t + 1)}>다시 시도</button>
 			</div>
 		)
@@ -209,16 +207,16 @@ export default function ArtistHub({ artistId, name, reviews, reviewedAlbumIds }:
 		.filter(g => g.items.length > 0)
 	// Masthead counts by type over the whole fetched discography (reviewed
 	// albums included). If the album list came back empty — no albums, or a
-	// failed fetch, which artistApi does not distinguish — keep the hero count.
+	// failed fetch — keep the hero count.
 	const typeCounts = DISCOGRAPHY_GROUPS
 		.map(g => ({ label: g.label, count: albums.filter(a => discographyGroup(a) === g.value).length }))
 		.filter(c => c.count > 0)
 	const countParts = hero ?
 		[
 			...(albums.length > 0 ?
-				typeCounts.map(c => `${c.count} ${c.label}`) :
-				[`${hero.album_count} 앨범`]),
-			`${hero.track_count} 트랙`,
+				typeCounts.map(c => `${c.label} ${c.count}`) :
+				[`앨범 ${hero.album_count}`]),
+			`곡 ${hero.track_count}`,
 		] :
 		[]
 	// Audit #7 — the footnote separators are placed between the items that
@@ -232,11 +230,9 @@ export default function ArtistHub({ artistId, name, reviews, reviewedAlbumIds }:
 		) })
 	}
 	if (hero?.followers != null)
-		footParts.push({ key: 'followers', node: <span>{`팔로워 ${fmtFollowers(hero.followers)}`}</span> })
-	if (hero?.popularity != null)
-		footParts.push({ key: 'popularity', node: <span>{`인기도 ${hero.popularity}`}</span> })
+		footParts.push({ key: 'followers', node: <span>{`팔로워 ${koreanCount(hero.followers)}명`}</span> })
 	const sortControls = (
-		<div className="art-sort mono" role="group" aria-label="디스코그래피 정렬">
+		<div className="art-sort mono" role="group" aria-label="발매한 음반 정렬">
 			{CATALOG_SORTS.map(option => (
 				<button
 					key={option.value}
@@ -294,13 +290,13 @@ export default function ArtistHub({ artistId, name, reviews, reviewedAlbumIds }:
 			    empty 평론 nav items (FEAT-public-surfaces-before-first-review). */}
 			{hasReviews && (
 				<section className="art-block">
-					<SectionTitle kicker="THE CRITIC’S LENS" title="평론한 앨범" />
+					<SectionTitle title="평론한 앨범" />
 					<div className="art-cov-grid">
 						{reviews.map(r => (
 							<a key={r.slug} className="art-rev-card" href={reviewHref(r.slug)}>
 								<div className="art-rev-cover">
 									<CoverImage src={r.cover} label={r.album} style={SQUARE_COVER} placeholderStyle={SQUARE_COVER_PH} />
-									{r.bestNew && <span className="art-rev-bnm">베스트 뉴 뮤직</span>}
+									{r.bestNew && <span className="art-rev-bnm">추천</span>}
 								</div>
 								<div className="art-rev-body">
 									<Stars rating={r.rating} />
@@ -317,12 +313,11 @@ export default function ArtistHub({ artistId, name, reviews, reviewedAlbumIds }:
 				</section>
 			)}
 
-			{/* ── 3. 디스코그래피 + 주요 트랙 ─────────────────────────── */}
+			{/* ── 3. 발매한 음반 + 주요 곡 ─────────────────────────── */}
 			<div className="art-lower-grid art-block">
 				<div className="art-disco-block">
 					<SectionTitle
-						kicker={hasReviews ? 'Catalog · not yet reviewed' : 'Catalog'}
-						title="디스코그래피"
+						title="발매한 음반"
 						right={sortControls}
 					/>
 					{status === 'loading' ?
@@ -339,12 +334,19 @@ export default function ArtistHub({ artistId, name, reviews, reviewedAlbumIds }:
 									</div>
 								</section>
 							)) :
-							<p className="art-cov-empty-sub">등록된 앨범이 없습니다.</p>}
+							albumsFailed ?
+								(
+									<>
+										<p className="art-cov-empty-sub">불러오지 못했어요.</p>
+										<button type="button" className="art-track mono" onClick={() => setReloadTick(t => t + 1)}>다시 시도</button>
+									</>
+								) :
+								<p className="art-cov-empty-sub">앨범이 없어요.</p>}
 				</div>
 
 				{topTracks.length > 0 && (
 					<aside className="art-tt-wrap">
-						<SectionTitle title="주요 트랙" />
+						<SectionTitle title="주요 곡" />
 						<ol className="art-tt-list">
 							{topTracks.map((tk, i) => (
 								// ARCH-entity-interaction-unify Step 3: a top track opens the

@@ -25,12 +25,12 @@ export type { BucketNode, DistItem, LibraryStatus, NowPlaying, SampleAlbum, Samp
  * `'평가'` (FEAT-album-review-authoring Step 4) is the non-editor row: a member's
  * own public rating, mapped by SelfDashboard's toMemberReview. It exists because
  * the row's TYPE is what the surfaces render — a member's rating used to arrive
- * stamped '앨범 리뷰', so their overview announced their own 평가 as a 리뷰, in a
+ * stamped '앨범 평론', so their overview announced their own 평가 as a 리뷰, in a
  * word the terminology decision (평론 = review, 평가 = rating; 한국어 "리뷰" 금지)
  * bans for both concepts. Naming the data fixes every reader at once, which is
  * why this is a type value and not a per-surface label branch.
  */
-export type MemberReviewType = '앨범 리뷰' | '칼럼' | '트랙 리뷰' | '평가'
+export type MemberReviewType = '앨범 평론' | '칼럼' | '곡 평론' | '평가'
 
 /** JSON-safe review shape consumed by the member dashboard. */
 export interface MemberReview {
@@ -165,7 +165,7 @@ export function publicMemberLabel(displayName: string | null | undefined, handle
  */
 export const OWNER_HANDLE = 'user-0468fd3c'
 
-export const REVIEW_TYPES: readonly ('전체' | MemberReviewType)[] = ['전체', '앨범 리뷰', '칼럼', '트랙 리뷰']
+export const REVIEW_TYPES: readonly ('전체' | MemberReviewType)[] = ['전체', '앨범 평론', '칼럼', '곡 평론']
 
 /* ── sample-backed getters (the swap seam) ──────────────────────────────── */
 export const SAMPLE_NOTICE = '샘플'
@@ -182,30 +182,6 @@ export const ADD_POOL = sample.ADD_POOL
 export const albumDetail = sample.albumDetail
 
 /* localStorage keys (Step 1 persistence; superseded by backend in later steps). */
-export const BUCKETS_KEY = 'lf_buckets'
 export const LIBRARY_KEY = 'lf_library'
 export const OV_ROWS_KEY = 'lf_ov_rows'
 export const OV_VIEWS_KEY = 'lf_ov_views'
-
-/**
- * Count of albums across the (sample) nested bucket tree, read from
- *  localStorage so the overview shortcut matches the bucket tab.
- */
-export function bucketCount(): number {
-	let tree: sample.BucketNode[] | null = null
-	try {
-		const raw = localStorage.getItem(BUCKETS_KEY)
-		if (raw)
-			tree = JSON.parse(raw)
-	}
-	catch { /* ignore */ }
-	if (!Array.isArray(tree))
-		tree = sample.bucketsInit()
-	let n = 0
-	const walk = (arr: sample.BucketNode[]) => arr.forEach((b) => {
-		n += b.albums.length
-		walk(b.children)
-	})
-	walk(tree)
-	return n
-}

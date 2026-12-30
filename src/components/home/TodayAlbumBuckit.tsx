@@ -1,5 +1,5 @@
 /**
- * "오늘, 이 앨범들" — albums released on today's month/day in past years
+ * "N월 N일에 나온 앨범" — albums released on today's month/day in past years
  * (FEAT-today-buckit Step 2). A DB-only public read of
  * GET /api/music/albums/on-this-day (myblog_music); a horizontal cover strip
  * where the "N년 전" chip IS the point — the same calendar date seen back
@@ -34,10 +34,6 @@ interface OtdResult { items: OtdItem[], month: number, day: number, total: numbe
 
 const LIMIT = 10
 
-function pad(n: number) {
-  return String(n).padStart(2, '0')
-}
-
 // Hover / scroll states inline styles can't reach. Scoped to `.otd-mod`.
 const SCOPED_CSS = `
 .otd-mod .otd-skel{display:flex;gap:clamp(14px,2vw,20px);overflow-x:auto;padding:2px 2px 14px;margin:0 -2px}
@@ -71,7 +67,7 @@ export function TodayAlbumCardAdapter({ it }: { it: OtdItem }) {
           open: () => openAlbum({ albumId: it.album_id, title: it.title, artist: primary?.name, cover: it.cover_url, year }),
           ...(primary?.id ? { artistOpen: () => window.location.assign(artistHref(primary.id)) } : {}),
         }}
-	badge={<span className="mono" style={{ fontSize: 10.5, letterSpacing: '.02em' }}>{`${it.years_ago}년 전`}</span>}
+	badge={<span className="mono" style={{ fontSize: 'var(--text-xs)', letterSpacing: '.02em' }}>{`${it.years_ago}년 전`}</span>}
       />
     </div>
   )
@@ -96,7 +92,7 @@ function Skeleton() {
         <div key={i} className="otd-card">
           <span style={{ display: 'block', width: '100%', aspectRatio: '1 / 1', borderRadius: 4, background: 'var(--color-border-soft)' }} />
           <span className="otd-skel-title serif italic" style={{ fontSize: 15.5, fontWeight: 500 }}>{bar('78%', '0.72em')}</span>
-          <span className="otd-skel-artist mono" style={{ fontSize: 11.5, letterSpacing: '.02em' }}>{bar('52%', '0.78em')}</span>
+          <span className="otd-skel-artist mono" style={{ fontSize: 'var(--text-xs)', letterSpacing: '.02em' }}>{bar('52%', '0.78em')}</span>
         </div>
       ))}
     </div>
@@ -140,12 +136,16 @@ export default function TodayAlbumBuckit() {
   if (status === 'ready' && (!data || data.items.length === 0))
     return null
 
-  const dateLabel = data ? `${pad(data.month)}.${pad(data.day)}` : ''
+  // The response names the day. After a fetch error the reader's own date does;
+  // while loading the title is a blank line of the same height (no layout shift,
+  // and no build-time date baked into the static HTML).
+  const now = new Date()
+  const day = data ?? (status === 'error' ? { month: now.getMonth() + 1, day: now.getDate() } : null)
 
   return (
     <section className="otd-mod">
       <style>{SCOPED_CSS}</style>
-      <SectionTitle kicker={dateLabel ? `이 날 · ${dateLabel}` : '이 날, 발매'} title="오늘, 이 앨범들" />
+      <SectionTitle title={day ? `${day.month}월 ${day.day}일에 나온 앨범` : '\u00A0'} />
       {status === 'ready' && data ?
         (
           <HomeStrip>

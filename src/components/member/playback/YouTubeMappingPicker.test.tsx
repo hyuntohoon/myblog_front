@@ -54,11 +54,11 @@ describe('youTubeMappingPicker', () => {
     expect(api).toHaveBeenCalledWith('https://music.test/api/music/search/youtube-candidates?track_id=track-1&limit=5', expect.objectContaining({ signal: expect.any(AbortSignal) }))
     expect(screen.getByText('채널: Official Artist')).toBeInTheDocument()
     expect(screen.getByText('3:13 · 43초 차이')).toBeInTheDocument()
-    expect(screen.getByText(/재생시간이 같아도 다른 영상/)).toBeInTheDocument()
+    expect(screen.getByText(/길이가 같아도 다른 영상/)).toBeInTheDocument()
     for (const radio of screen.getAllByRole('radio'))
       expect(radio).not.toBeChecked()
     expect(screen.getByRole('button', { name: '이 영상으로 확정' })).toBeDisabled()
-    expect(screen.queryByRole('button', { name: '이 영상 아님' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: '영상 연결 해제' })).not.toBeInTheDocument()
     expect(screen.getByText(malicious)).toBeInTheDocument()
     expect(screen.getByText(`채널: Fan ${malicious}`)).toBeInTheDocument()
     const dialog = screen.getByRole('dialog')
@@ -86,7 +86,7 @@ describe('youTubeMappingPicker', () => {
   it('deletes an incorrect mapping without requiring a candidate selection', async () => {
     const { onChanged } = await openPicker()
     api.mockResolvedValueOnce(new Response(null, { status: 204 }))
-    fireEvent.click(screen.getByRole('button', { name: '이 영상 아님' }))
+    fireEvent.click(screen.getByRole('button', { name: '영상 연결 해제' }))
     await waitFor(() => expect(onChanged).toHaveBeenCalledWith('deleted'))
     expect(api).toHaveBeenLastCalledWith('https://backend.test/api/playback/track/track-1/youtube-mapping', expect.objectContaining({ method: 'DELETE' }))
     expect(api.mock.calls.at(-1)?.[1]).not.toHaveProperty('body')
@@ -130,7 +130,7 @@ describe('youTubeMappingPicker', () => {
     const { unmount, onChanged, onClose } = await openPicker()
     const write = deferred<Response>()
     api.mockReturnValueOnce(write.promise)
-    fireEvent.click(screen.getByRole('button', { name: '이 영상 아님' }))
+    fireEvent.click(screen.getByRole('button', { name: '영상 연결 해제' }))
     const signal = api.mock.calls.at(-1)?.[1]?.signal
     unmount()
     expect(signal?.aborted).toBe(true)
@@ -144,7 +144,7 @@ describe('youTubeMappingPicker', () => {
     const { unmount, onChanged } = await openPicker()
     const write = deferred<Response | null>()
     api.mockReturnValueOnce(write.promise)
-    fireEvent.click(screen.getByRole('button', { name: '이 영상 아님' }))
+    fireEvent.click(screen.getByRole('button', { name: '영상 연결 해제' }))
     unmount()
     await act(async () => write.resolve(null))
     expect(invalidateUri).toHaveBeenCalledWith('track-1', 'youtube')
@@ -155,9 +155,9 @@ describe('youTubeMappingPicker', () => {
     await openPicker()
     const write = deferred<Response>()
     api.mockReturnValueOnce(write.promise)
-    fireEvent.click(screen.getByRole('button', { name: '이 영상 아님' }))
-    fireEvent.click(screen.getByRole('button', { name: '이 영상 아님' }))
-    expect(screen.getByRole('button', { name: '이 영상 아님' })).toBeDisabled()
+    fireEvent.click(screen.getByRole('button', { name: '영상 연결 해제' }))
+    fireEvent.click(screen.getByRole('button', { name: '영상 연결 해제' }))
+    expect(screen.getByRole('button', { name: '영상 연결 해제' })).toBeDisabled()
     expect(api).toHaveBeenCalledTimes(2)
     await act(async () => write.resolve(new Response(null, { status: 204 })))
   })
@@ -165,8 +165,8 @@ describe('youTubeMappingPicker', () => {
   it('shows the standing gate failure and lets the user retry search', async () => {
     api.mockResolvedValueOnce(response({}, 403))
     render(<YouTubeMappingPicker trackId="track-1" trackTitle="Song" onClose={vi.fn()} />)
-    expect(await screen.findByRole('alert')).toHaveTextContent('내 버킷에 담은 뒤')
-    fireEvent.click(screen.getByRole('button', { name: '다시 불러오기' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('버킷에 담아야 영상을')
+    fireEvent.click(screen.getByRole('button', { name: '다시 시도' }))
     await screen.findByText('Official audio')
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })
@@ -175,15 +175,15 @@ describe('youTubeMappingPicker', () => {
 describe('youTube mapping errors', () => {
   it.each([
     [429, '30', '30초 후'],
-    [429, '86400', '오늘의 YouTube 검색 한도'],
+    [429, '86400', '오늘 YouTube 검색 횟수를 다 썼어요'],
     [503, null, 'YouTube 연결을 잠시 사용할 수 없어요'],
-    [403, null, '내 버킷에 담은 뒤'],
+    [403, null, '버킷에 담아야 영상을'],
   ])('explains HTTP %s Retry-After %s', async (status, retryAfter, message) => {
     expect(await youtubeMappingError(response({}, status, retryAfter ? { 'Retry-After': retryAfter } : undefined))).toContain(message)
   })
 
   it('recognizes daily quota exhaustion even seconds before the Pacific reset', async () => {
-    expect(await youtubeMappingError(response({ detail: 'youtube_quota_exhausted: no quota' }, 429, { 'Retry-After': '10' }))).toContain('오늘의 YouTube 검색 한도')
+    expect(await youtubeMappingError(response({ detail: 'youtube_quota_exhausted: no quota' }, 429, { 'Retry-After': '10' }))).toContain('오늘 YouTube 검색 횟수를 다 썼어요')
   })
 
   it('handles an unavailable response', async () => {

@@ -73,6 +73,8 @@ async function asJson<T>(res: Response | null): Promise<T> {
   return res.json() as Promise<T>
 }
 
+// The memos below keep successes only: a failed read drops its memo, so the next
+// caller goes back to the network.
 let genreTreePromise: Promise<GenreNode[]> | null = null
 
 /** GET /api/genres/tree — the full containment forest (public read). */
@@ -81,6 +83,10 @@ export function fetchGenreTree(): Promise<GenreNode[]> {
     genreTreePromise = apiFetch(`${BASE}/api/genres/tree`, { method: 'GET' })
       .then(asJson<ApiTreeResponse>)
       .then(data => (data.genres ?? []).map(mapNode))
+      .catch((err) => {
+        genreTreePromise = null
+        throw err
+      })
   }
   return genreTreePromise
 }
@@ -111,8 +117,20 @@ export function fetchGenreRoots(): Promise<GenreRootSlim[]> {
         label: g.label,
         albumCount: g.album_count ?? 0,
       })))
+      .catch((err) => {
+        genreRootsPromise = null
+        throw err
+      })
   }
   return genreRootsPromise
+}
+
+export type GenreAlbum = components['schemas']['Backend_GenreAlbumItem']
+
+/** GET /api/genres/{slug}/albums — one page of the albums tagged with a genre (public read). */
+export async function fetchGenreAlbums(slug: string, limit: number, offset: number): Promise<{ items: GenreAlbum[], total: number }> {
+  const res = await apiFetch(`${BASE}/api/genres/${encodeURIComponent(slug)}/albums?limit=${limit}&offset=${offset}`, { method: 'GET' })
+  return asJson<components['schemas']['Backend_GenreAlbumsResponse']>(res)
 }
 
 /** Read-only deep link to a genre's ego view. */
@@ -134,7 +152,10 @@ function genreSlugMap(): Promise<Map<string, string>> {
         forest.forEach(visit)
         return labels
       })
-      .catch(() => new Map())
+      .catch(() => {
+        genreSlugMapPromise = null
+        return new Map()
+      })
   }
   return genreSlugMapPromise
 }

@@ -186,7 +186,6 @@ const navLinks = visibleLinks(HEADER_NAV, buildReviewCards(await getCollection('
     position: relative;
     display: flex;
     align-items: center;
-    width: 100%;
   }
 
   /* While priming the initial state on load, suppress transitions for one frame
@@ -340,7 +339,7 @@ const navLinks = visibleLinks(HEADER_NAV, buildReviewCards(await getCollection('
   .hdr-nav {
     display: flex;
     font-family: var(--font-mono);
-    font-size: 11.5px;
+    font-size: var(--text-xs);
     letter-spacing: 0.11em;
     text-transform: uppercase;
   }

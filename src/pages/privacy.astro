@@ -3,110 +3,77 @@ import Layout from '@layouts/layout.astro'
 import Seo from '@components/seo.astro'
 import SkipNavContent from '@components/a11y/skip-nav-content.astro'
 
-// /privacy — 개인정보처리방침 (FEAT-multi-user-accounts Phase 0 sub-step 0b).
-// Required by the Google OAuth consent screen + Kakao production review before
-// social signup can open (RFC external constraints). Static prose; content is
-// scoped to what the service actually collects — social-login profile claims
-// (Phase 0) + optional Spotify/Last.fm listening data (Phase 3a/3b; token
-// custody = KMS envelope per V41 user_integrations.payload, deletion = FK
-// ON DELETE CASCADE per V41/V45/V46).
+// /privacy — 개인정보처리방침. Required by the Google OAuth consent screen and the
+// Kakao production review. It states what the code does, so a change to any of
+// these changes this page too: sign-in methods (Cognito email, Google, Kakao),
+// SPOTIFY_SCOPES (integrations.api.ts), what a disconnect deletes (backend
+// integration_service.disconnect), what a public profile shows, and services the
+// browser loads directly (Google Fonts, Spotify, YouTube). An important change is
+// announced 7 days before it takes effect (section 10).
 ---
 
 <Layout>
-  <Seo slot="seo" forceTitle="개인정보처리방침" description="RateMyMusic 개인정보처리방침 — 수집 항목, 이용 목적, 보유 기간, 이용자 권리 안내." />
+  <Seo slot="seo" forceTitle="개인정보처리방침" description="buckit 개인정보처리방침" />
 
   <SkipNavContent>
     <article class="privacy-wrap">
       <h1>개인정보처리방침</h1>
-      <p class="pv-updated">시행일: 2026-07-14</p>
+      <p class="pv-updated">공지일 2026-12-27 · 시행일 2027-01-03</p>
+      <p>buckit(www.ratemymusic.blog, 이하 "서비스")은 개인정보보호법 등 관련 법령을 준수하며 이용자의 개인정보를 아래와 같이 처리합니다. 이 방침은 회원 기능에 적용됩니다. 로그인 없이 보는 공개 콘텐츠에서는 서비스가 개인정보를 수집하지 않습니다.</p>
 
-      <p>
-        RateMyMusic(이하 "서비스")은 개인정보보호법 등 관련 법령을 준수하며, 이용자의
-        개인정보를 아래와 같이 처리합니다. 본 방침은 소셜 로그인 기반 회원 기능에 적용되며,
-        로그인 없이 열람하는 공개 콘텐츠에는 개인정보 수집이 없습니다.
-      </p>
-
-      <h2>1. 수집하는 개인정보 항목</h2>
-      <p>
-        서비스는 자체 회원가입 없이 Google 또는 카카오 소셜 로그인만 제공하며, 로그인 시
-        아래 항목을 수집합니다.
-      </p>
+      <h2>1. 수집하는 개인정보</h2>
+      <p>Google, 카카오, 이메일로 로그인할 수 있으며, 로그인할 때 아래 항목을 수집합니다.</p>
       <ul>
-        <li><strong>필수</strong>: 소셜 계정 식별자(내부 회원 번호로 사용), 닉네임(프로필 이름)</li>
-        <li><strong>선택</strong>: 이메일 주소(카카오는 동의한 경우에만), 프로필 이미지 URL</li>
+        <li><strong>필수</strong>: 계정 식별자(내부 회원 번호로 사용), 닉네임, 핸들</li>
+        <li><strong>선택</strong>: 이메일 주소(카카오는 동의한 경우에만), 프로필 이미지 주소</li>
+        <li><strong>이메일로 가입할 때</strong>: 이메일 주소, 비밀번호</li>
       </ul>
-      <p>
-        비밀번호는 수집·저장하지 않습니다(인증은 Google/카카오가 수행). 프로필 이미지는
-        원본 파일이 아닌 소셜 계정의 이미지 주소만 저장하며, 이미지 업로드 기능은 없습니다.
-      </p>
+      <p>비밀번호는 인증을 맡은 Amazon Cognito가 보관하며, 서비스의 데이터베이스에는 저장하지 않습니다. Google과 카카오 로그인의 비밀번호는 받지 않습니다. 프로필 이미지는 파일이 아니라 소셜 계정의 이미지 주소만 저장합니다.</p>
+      <p>처음 핸들은 이메일 주소의 @ 앞부분으로 만들어지고, 소셜 계정에 이름이 없으면 닉네임도 같은 방식으로 정해집니다. 둘 다 공개되며 설정에서 바꿀 수 있습니다.</p>
+      <p>서비스를 이용하면 회원이 남긴 별점과 한 줄 평, 버킷과 메모, 추가한 아티스트, 가사 신고 내역도 저장됩니다.</p>
 
-      <h2>2. 음악 서비스 연동 시 수집하는 정보 (선택)</h2>
-      <p>
-        회원은 설정 페이지에서 Spotify 또는 Last.fm 계정을 선택적으로 연동할 수 있습니다.
-        연동하지 않으면 아래 정보는 수집되지 않습니다.
-      </p>
+      <h2>2. 음악 서비스를 연결할 때 수집하는 정보 (선택)</h2>
+      <p>설정에서 Spotify나 Last.fm 계정을 연결한 경우에만 아래 정보를 수집합니다.</p>
       <ul>
-        <li>
-          <strong>Spotify</strong>: OAuth 인증 토큰, 재생 기록(최근 들은 곡·지금 재생 중인 곡).
-          재생 기록 읽기 권한만 요청하며 재생 제어나 보관함 수정 권한은 요청하지 않습니다.
-        </li>
-        <li>
-          <strong>Last.fm</strong>: 사용자 이름과 공개 프로필의 최근 재생 기록.
-          OAuth 인증 없이 공개 정보만 읽으므로 인증 토큰은 수집하지 않습니다.
-        </li>
+        <li><strong>Spotify</strong>: OAuth 인증 토큰, 최근 들은 곡, 지금 재생 중인 곡, 저장한 앨범, 팔로우한 아티스트. 재생 상태 읽기와 조작, 보관함 읽기와 수정, 팔로우 목록 읽기 권한을 요청합니다. 재생 조작과 좋아요 변경은 회원이 버튼을 눌렀을 때만 합니다.</li>
+        <li><strong>Last.fm</strong>: 사용자 이름과 공개 프로필의 최근 재생 기록. 공개 정보만 읽으며 인증 토큰은 수집하지 않습니다.</li>
       </ul>
-      <p>
-        OAuth 인증 토큰은 AWS KMS 봉투 암호화(envelope encryption)로 암호화하여 보관하며,
-        로그에 기록하지 않습니다. 수집한 재생 기록은 회원 계정에 연결되어 저장되고, 프로필의
-        최근 들은 곡 표시 등 서비스 화면 구성에만 사용됩니다.
-      </p>
-      <p>
-        연동은 설정 페이지에서 언제든지 해제할 수 있습니다. 계정 삭제 시 인증 토큰과 재생
-        기록은 데이터베이스 외래 키 연쇄 삭제(ON DELETE CASCADE)에 따라 회원 정보와 함께
-        삭제됩니다.
-      </p>
+      <p>OAuth 인증 토큰은 AWS KMS 봉투 암호화로 암호화해 보관하고 로그에 남기지 않습니다. 재생 기록은 프로필의 최근 들은 곡 등 서비스 화면을 보여 주는 데 씁니다. 저장한 앨범, 최근 들은 곡, 팔로우한 아티스트는 가사 번역을 준비할 곡을 고르고 새 발매를 알려 드리는 데 씁니다.</p>
+      <p>연결은 설정에서 언제든지 해제할 수 있습니다. 해제하면 인증 토큰, 지금 재생 중인 곡, Spotify에서 가져온 팔로우 정보를 바로 삭제합니다. 이미 저장한 재생 기록은 계정을 삭제할 때 함께 삭제됩니다.</p>
 
-      <h2>3. 개인정보의 이용 목적</h2>
+      <h2>3. 이용 목적</h2>
       <ul>
-        <li>회원 식별 및 로그인 상태 유지</li>
-        <li>리뷰·버킷 등 회원 콘텐츠의 작성자 표시(닉네임·프로필 이미지)</li>
-        <li>연동한 음악 서비스의 재생 기록을 회원 프로필에 표시</li>
-        <li>계정 설정(닉네임·핸들 변경) 및 계정 삭제 처리</li>
+        <li>회원 식별과 로그인 유지</li>
+        <li>별점, 버킷 등 회원 콘텐츠의 작성자 표시</li>
+        <li>연결한 음악 서비스의 재생 기록 표시와 재생 조작</li>
+        <li>가사 번역 대상 선정, 새 발매 안내</li>
+        <li>계정 설정 변경과 계정 삭제 처리</li>
       </ul>
 
-      <h2>4. 보유 및 이용 기간</h2>
-      <p>
-        회원 탈퇴(계정 삭제) 시 회원 정보와 회원이 소유한 데이터를 지체 없이 삭제합니다.
-        법령상 보존 의무가 발생하는 경우 해당 기간 동안만 분리 보관합니다.
-      </p>
+      <h2>4. 보유 기간</h2>
+      <p>계정을 삭제하면 회원 정보와 회원의 데이터를 지체 없이 삭제합니다. 법령에 따라 보존해야 하면 그 기간에만 따로 보관합니다.</p>
 
-      <h2>5. 개인정보의 제3자 제공</h2>
-      <p>
-        서비스는 개인정보를 제3자에게 제공하지 않습니다. 단, 서비스의 특성상 회원이 작성한
-        리뷰·평점과 닉네임·프로필 이미지는 모든 방문자에게 공개됩니다. 버킷은 회원이 직접
-        공개로 설정한 경우에만 닉네임과 함께 컬렉션 페이지에 공개됩니다. 음악 서비스를
-        연동한 경우 최근 들은 곡·지금 재생 중인 곡도 회원 프로필 페이지에 공개됩니다.
-      </p>
-
-      <h2>6. 개인정보 처리의 위탁 및 국외 이전</h2>
-      <p>서비스 운영을 위해 아래 클라우드 사업자에게 개인정보 보관을 위탁합니다.</p>
+      <h2>5. 제3자 제공과 공개 범위</h2>
+      <p>개인정보를 제3자에게 제공하지 않습니다. 단, 아래 정보는 모든 방문자에게 공개됩니다.</p>
       <ul>
-        <li>Amazon Web Services (AWS) — 인증(Amazon Cognito) 및 서비스 인프라, 서울 리전(ap-northeast-2)</li>
-        <li>Neon Inc. — 데이터베이스 호스팅, 싱가포르 리전(AWS ap-southeast-1)</li>
+        <li>회원이 남긴 별점과 한 줄 평, 닉네임, 핸들, 프로필 이미지</li>
+        <li>회원이 공개로 설정한 버킷</li>
+        <li>음악 서비스를 연결한 경우 지금 재생 중인 곡. Last.fm은 사용자 이름도 함께 보입니다.</li>
       </ul>
 
-      <h2>7. 쿠키 및 로컬 저장소</h2>
-      <p>
-        로그인 상태 유지를 위해 브라우저 로컬 저장소(localStorage)에 인증 토큰을 저장합니다.
-        광고·추적 목적의 쿠키는 사용하지 않습니다.
-      </p>
+      <h2>6. 처리 위탁과 국외 이전</h2>
+      <p>서비스 운영을 위해 아래 사업자에게 개인정보 보관을 위탁합니다.</p>
+      <ul>
+        <li>Amazon Web Services (AWS): 인증(Amazon Cognito)과 서비스 인프라, 서울 리전(ap-northeast-2)</li>
+        <li>Neon Inc.: 데이터베이스 호스팅, 싱가포르 리전(AWS ap-southeast-1)</li>
+      </ul>
+
+      <h2>7. 브라우저 저장소와 외부 서비스</h2>
+      <p>로그인을 유지하기 위해 브라우저 저장소(localStorage)에 인증 토큰을 저장합니다. 화면 설정과 재생 상태도 같은 곳에 저장합니다. 서비스는 광고나 추적용 쿠키를 쓰지 않습니다.</p>
+      <p>글꼴(Google Fonts), 앨범 표지와 재생기(Spotify), 영상 재생(YouTube)은 각 회사의 서버에서 바로 불러옵니다. 이때 IP 주소 같은 접속 정보가 그 회사에 전달되며, 해당 회사의 방침이 적용됩니다.</p>
 
       <h2>8. 이용자의 권리</h2>
-      <p>
-        이용자는 설정 페이지에서 언제든지 닉네임·핸들을 수정하거나 음악 서비스 연동을
-        해제하거나 계정을 삭제할 수 있습니다. 계정 삭제 시 소셜 로그인 연결과 회원 데이터가
-        함께 삭제됩니다. 열람·정정·삭제에 관한 문의는 아래 연락처로 요청할 수 있습니다.
-      </p>
+      <p>설정에서 언제든지 닉네임과 핸들을 고치고, 음악 서비스 연결을 해제하고, 계정을 삭제할 수 있습니다. 계정을 삭제하면 로그인 계정과 회원 데이터도 함께 삭제됩니다. 열람, 정정, 삭제는 아래 연락처로 요청할 수 있습니다.</p>
 
       <h2>9. 개인정보 보호책임자</h2>
       <ul>
@@ -115,19 +82,15 @@ import SkipNavContent from '@components/a11y/skip-nav-content.astro'
       </ul>
 
       <h2>10. 방침의 변경</h2>
-      <p>
-        본 방침이 변경되는 경우 이 페이지를 통해 공지하며, 중요한 변경은 시행일 7일 전에
-        안내합니다.
-      </p>
+      <p>방침이 바뀌면 이 페이지에 알리고, 중요한 변경은 시행 7일 전에 안내합니다.</p>
     </article>
   </SkipNavContent>
 </Layout>
 
 <style>
   .privacy-wrap {
-    max-width: 44rem;
-    margin: 0 auto;
-    padding: 2rem 1rem 4rem;
+    max-width: 680px;
+    padding: 2rem 0 4rem;
     line-height: 1.75;
   }
   .privacy-wrap h1 {

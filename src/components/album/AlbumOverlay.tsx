@@ -227,7 +227,7 @@ function OverlayCard({ target, onClose }: { target: OpenAlbumDetail, onClose: ()
       if (outcome.play.reason === 'no-capability')
         rememberSpotifyTransportProbe('no-capability')
       if (outcome.play.reason === 'token' && outcome.play.status === 'disconnected') {
-        showNotice('Spotify를 연동하면 이 앨범을 재생할 수 있어요.', runUndo)
+        showNotice('설정에서 Spotify를 연결하면 재생할 수 있어요.', runUndo)
         return
       }
     }
@@ -255,7 +255,7 @@ function OverlayCard({ target, onClose }: { target: OpenAlbumDetail, onClose: ()
       if (outcome.play.reason === 'no-capability')
         rememberSpotifyTransportProbe('no-capability')
       if (outcome.play.reason === 'token' && outcome.play.status === 'disconnected') {
-        showNotice('Spotify를 연동하면 이 곡을 재생할 수 있어요.', runUndo)
+        showNotice('설정에서 Spotify를 연결하면 재생할 수 있어요.', runUndo)
         return
       }
     }
@@ -292,12 +292,13 @@ function OverlayCard({ target, onClose }: { target: OpenAlbumDetail, onClose: ()
 	cover={target.cover}
 	year={target.year}
 	interactive={!target.unresolved}
+	notInCatalog={target.notInCatalog}
 	openRating={target.openRating && !target.unresolved}
 	onPlayTrack={isLoggedIn() && !target.unresolved ? playTrack : undefined}
 	headerActions={isLoggedIn() && !target.unresolved ?
           (
             <button type="button" onClick={() => { void playAlbum() }} disabled={playing} className="sans album-modal__button album-modal__button--primary">
-              {playing ? '재생 요청 중…' : '이 앨범 재생 ▶'}
+              {playing ? '재생 준비 중…' : '재생 ▶'}
             </button>
           ) :
 undefined}

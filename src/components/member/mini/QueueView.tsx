@@ -19,7 +19,7 @@ export default function QueueView({ playing }: { playing: boolean }) {
         <PlaybackQueue model={model} removable /> :
         (
           <p className="mini-pick-empty">
-            {error ? '대기열을 불러오지 못했어요' : tree == null || loading ? '대기열을 불러오는 중…' : '재생 대기열이 비어 있어요'}
+            {error ? '대기열을 불러오지 못했어요' : tree == null || loading ? '불러오는 중…' : '대기열이 비어 있어요'}
             {error && <button type="button" onClick={() => void bucketStore.ensureFresh(true)}>다시 시도</button>}
           </p>
         )}

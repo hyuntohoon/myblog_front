@@ -23,17 +23,17 @@ import type { DetailTarget, MemberReview } from '@lib/member'
 import type { Rect, SizeConstraints } from '@lib/surfaceGeometry'
 import type { OnOpenLyrics } from '../album/AlbumDetailView'
 import type { TrackRowActions } from '../shared/TrackRow'
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { updateBucketItemMemo } from '@lib/buckets'
 import { INITIAL_DOCK } from '@lib/dockTear'
 import { fetchAlbumDetail, getCachedAlbumDetail } from '@lib/albumDetail'
 import { memberRef } from '@lib/entityDrag'
 import { notifyAlbumStateChanged } from '@lib/entityEvents'
-import { isOwnerUser } from '@lib/owner'
 import { reviewHref } from '@lib/entityLinks'
 import { playbackSession } from '@lib/playback/session'
 import { PB_DND_END_EVENT, PB_DND_START_EVENT } from '@lib/pocketBuckit/events'
+import { isRealBucketRow, patchStoredItem } from '@lib/pocketBuckit/itemDetails'
 import { rememberSpotifyTransportProbe } from '@lib/spotifyCapability'
 import { clampSurfacePosition, readStoredRect, resizeSurfaceRect, SURFACE_RESIZE_EDGES, useMovableSurface, useResizableSurface, writeStoredRect } from '@lib/surfaceGeometry'
 import { useDismissable } from '@lib/useDismissable'
@@ -51,7 +51,7 @@ import { fmtTime, Stars } from './ui'
 
 type Mode = 'info' | 'edit'
 
-export function AlbumDetail({ album, reviews, onClose, onMemoSaved, onOpenLyrics }: { album: DetailTarget, reviews: MemberReview[], onClose: () => void, onMemoSaved?: (itemId: string, memo: { note: string | null, prepTonight: boolean }) => void, onOpenLyrics?: OnOpenLyrics }) {
+export function AlbumDetail({ album, reviews, isOwner = false, onClose, onMemoSaved, onOpenLyrics }: { album: DetailTarget, reviews: MemberReview[], isOwner?: boolean, onClose: () => void, onMemoSaved?: (itemId: string, memo: { note: string | null, prepTonight: boolean }) => void, onOpenLyrics?: OnOpenLyrics }) {
   // "Published" here means a real post page exists. Runtime member rating rows
   // (merge PR2) carry slug '' — they must NOT hijack the memo/edit decision, or
   // a member who merely rated a bucket album would lose the MemoWindow
@@ -66,7 +66,7 @@ export function AlbumDetail({ album, reviews, onClose, onMemoSaved, onOpenLyrics
   // Without the handle (unexpected on a bucket surface) it degrades to the
   // read-only info modal.
   if (album.writable && album.albumId && album.bucketId && album.itemId)
-    return <MemoWindow album={album} onClose={onClose} onMemoSaved={onMemoSaved} published={published} />
+    return <MemoWindow album={album} isOwner={isOwner} onClose={onClose} onMemoSaved={onMemoSaved} published={published} />
 
   // Non-writable surfaces (Spotify 라이브러리, 최근 들은, sample tracks) and the rare
   // writable-but-no-handle fallback keep the read-only/edit standard modal untouched
@@ -152,7 +152,7 @@ function StandardModal({ album, mode, published, onClose, onOpenLyrics }: { albu
         if (outcome.play.reason === 'no-capability')
           rememberSpotifyTransportProbe('no-capability')
         if (outcome.play.reason === 'token' && outcome.play.status === 'disconnected') {
-          showPlayNotice('Spotify를 연동하면 이 곡을 재생할 수 있어요.', runUndo)
+          showPlayNotice('설정에서 Spotify를 연결하면 재생할 수 있어요.', runUndo)
           return
         }
       }
@@ -258,12 +258,23 @@ function memoDockWidth(contentWidth: number): number {
 	return Math.max(360, Math.min(600, contentWidth * 0.5))
 }
 
+/** The widest memo content whose dock still fits beside it in `outer`. */
+function memoContentWidth(outer: number): number {
+	return outer - memoDockWidth(outer / 1.5)
+}
+
+/** `width`, narrowed when memo and dock would not fit the viewport side by side. */
+function fitBesideDock(width: number): number {
+	const room = window.innerWidth - 64
+	return width + memoDockWidth(width) > room ? Math.min(width, Math.max(memoConstraints().minWidth, memoContentWidth(room))) : width
+}
+
 // The research note opens docked by default, so the default footprint is sized
 // for memo + dock together: the outer width stays at most 1120 and the memo
 // content gives up the dock's share instead of the window growing past it.
 function defaultMemoRect(withDock: boolean): Rect {
 	const outer = Math.min(window.innerWidth - 64, MEMO_DEFAULT_OUTER_WIDTH)
-	const width = withDock ? outer - memoDockWidth(outer / 1.5) : outer
+	const width = withDock ? memoContentWidth(outer) : outer
 	const height = Math.min(window.innerHeight - 96, 860)
 	return {
 		left: (window.innerWidth - outer) / 2,
@@ -290,6 +301,10 @@ function useBucketMemo(album: DetailTarget, onMemoSaved?: (itemId: string, memo:
   const [save, setSave] = useState<SavePhase>((album.note ?? '').trim() || album.prepTonight ? 'saved' : 'idle')
   const textRef = useRef(album.note ?? '')
   const growRef = useRef(album.prepTonight ?? false)
+  // Which fields the user has edited in this window. Compared with the seed instead,
+  // an edit taken back after it was saved looks unchanged and is never sent.
+  const textTouched = useRef(false)
+  const growTouched = useRef(false)
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const pending = useRef(false)
   const seq = useRef(0)
@@ -306,24 +321,24 @@ function useBucketMemo(album: DetailTarget, onMemoSaved?: (itemId: string, memo:
     if (!pending.current || !bucketId || !itemId)
       return
     pending.current = false
-    // Only PATCH the fields that actually changed from the seed. Sending the full
+    // Only PATCH the fields the user edited. Sending the full
     // pair every time lets a stale seed clobber a field the user never touched —
     // e.g. editing the note after reopening on a stale prepTonight=false would
     // reset a saved prep_tonight=true. The backend treats omitted fields as
     // no-change (UpdateBucketItemRequest, exclude_unset).
     const patch: { note?: string | null, prep_tonight?: boolean } = {}
-    if (textRef.current !== (album.note ?? ''))
+    if (textTouched.current)
       patch.note = textRef.current
-    if (growRef.current !== (album.prepTonight ?? false))
+    if (growTouched.current)
       patch.prep_tonight = growRef.current
-    if (Object.keys(patch).length === 0) {
-      if (live)
-        setSave('saved')
-      return
-    }
     // Keep the board's in-memory item fresh so reopening the modal seeds the
     // saved values, not the stale snapshot the modal was opened from.
     onMemoSaved?.(itemId, { note: textRef.current, prepTonight: growRef.current })
+    // The tree too: removing the album takes its memo from there for the undo.
+    patchStoredItem(itemId, {
+      ...(textTouched.current && { note: textRef.current }),
+      ...(growTouched.current && { prepTonight: growRef.current }),
+    })
     const mySeq = ++seq.current
     const sent = updateBucketItemMemo(bucketId, itemId, patch)
     if (!live) {
@@ -351,12 +366,14 @@ function useBucketMemo(album: DetailTarget, onMemoSaved?: (itemId: string, memo:
 
   const onText = useCallback((v: string) => {
     textRef.current = v
+    textTouched.current = true
     setText(v)
     schedule()
   }, [schedule])
 
   const onToggle = useCallback(() => {
     growRef.current = !growRef.current
+    growTouched.current = true
     setGrow(growRef.current)
     schedule()
   }, [schedule])
@@ -384,7 +401,7 @@ function SaveStateDot({ phase }: { phase: SavePhase }) {
     <span
 	className="mono"
 	aria-live="polite"
-	style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 10.5, letterSpacing: '.08em', color: phase === 'error' ? 'var(--color-accent)' : 'var(--color-faded)', opacity: phase === 'idle' ? 0 : 1, transition: 'opacity .3s' }}
+	style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 'var(--text-xs)', letterSpacing: '.08em', color: phase === 'error' ? 'var(--color-accent)' : 'var(--color-faded)', opacity: phase === 'idle' ? 0 : 1, transition: 'opacity .3s' }}
     >
       <span style={{ width: 5, height: 5, borderRadius: 5, background: dot, animation: phase === 'saving' ? 'memo-pulse 1s ease-in-out infinite' : 'none' }} />
       {label}
@@ -405,7 +422,7 @@ function MemoBody({ value, onChange, autoFocus, minHeight }: { value: string, on
 	className="memo-area"
 	value={value}
 	onChange={e => onChange(e.target.value)}
-	placeholder="떠오른 대로 던져둬."
+	placeholder="메모"
 	aria-label="메모"
 	spellCheck={false}
 	style={{ minHeight }}
@@ -418,10 +435,7 @@ function GrowToggle({ on, onToggle }: { on: boolean, onToggle: () => void }) {
   return (
     <button type="button" role="switch" aria-checked={on} onClick={onToggle} className={`memo-grow${on ? ' on' : ''}`}>
       <span className="memo-grow-ico" aria-hidden><CrescentMoon size={17} filled={on} /></span>
-      <span style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 1, minWidth: 0 }}>
-        <span className="memo-grow-label">오늘 밤 키우기</span>
-        <span className="memo-grow-sub">{on ? '오늘 밤, 초고로 키울게요' : '자는 동안 초고로'}</span>
-      </span>
+      <span className="memo-grow-label">밤사이 초고 쓰기</span>
       <span className="memo-grow-track" aria-hidden><span className="memo-grow-knob" /></span>
     </button>
   )
@@ -433,7 +447,7 @@ function GrowEmptyHint({ show }: { show: boolean }) {
     return null
   return (
     <div className="serif italic" style={{ fontSize: 13, color: 'var(--color-faded)', lineHeight: 1.5, padding: '9px 0 2px', animation: 'memo-rise .3s both' }}>
-      아직 키울 게 없어요. 한 줄만 던져두면 돼요.
+      메모를 한 줄 적어 주세요.
     </div>
   )
 }
@@ -519,7 +533,6 @@ export function MemoAlbumCardAdapter({ album, data, onOpenLyrics, onAddTrack, be
             year: null,
           }}
 	layout="grid"
-	eyebrow={<span className="kicker">앨범</span>}
 	secondaryLine={(
             <span className="memo-album-card__context">
               {meta.length > 0 && <span className="memo-album-card__meta mono">{meta.join(' · ')}</span>}
@@ -538,7 +551,7 @@ export function MemoAlbumCardAdapter({ album, data, onOpenLyrics, onAddTrack, be
       {data && data.tracks.length > 0 && (
         <>
           <div style={{ margin: '16px 0 9px', borderTop: '1px solid var(--color-border-soft)' }} />
-          <div className="meta" style={{ letterSpacing: '.12em' }}>{`트랙리스트 · ${data.tracks.length}곡`}</div>
+          <div className="meta" style={{ letterSpacing: '.12em' }}>{`수록곡 · ${data.tracks.length}곡`}</div>
           <div className="memo-tracks">
             {data.tracks.map((track, i) => {
               const len = track.duration_sec != null ? fmtTime(track.duration_sec) : ''
@@ -548,7 +561,7 @@ export function MemoAlbumCardAdapter({ album, data, onOpenLyrics, onAddTrack, be
 	key={track.id}
 	no={no}
 	title={track.title}
-	cells={len ? <span className="mono" style={{ fontSize: 10, color: 'var(--color-faded)', fontVariantNumeric: 'tabular-nums' }}>{len}</span> : undefined}
+	cells={len ? <span className="mono" style={{ fontSize: 'var(--text-3xs)', color: 'var(--color-faded)', fontVariantNumeric: 'tabular-nums' }}>{len}</span> : undefined}
 	actions={memoTrackActions({ track, album, cover, onOpenLyrics, onAddTrack })}
 	gridTemplate="22px minmax(0,1fr) auto auto"
 	style={{ padding: '6px 2px', borderBottom: i === data.tracks.length - 1 ? 'none' : '1px solid var(--color-border-soft)' }}
@@ -580,7 +593,9 @@ function MemoRatingBlock({ albumId }: { albumId: string | undefined }) {
 	const [saving, setSaving] = useState(false)
 	const [err, setErr] = useState<string | null>(null)
 	const commentRef = useRef('')
+	const sendCommentRef = useRef(() => {})
 	const debounce = useRef<ReturnType<typeof setTimeout> | null>(null)
+	const commitSeq = useRef(0)
 	const [undo, setUndo] = useState<{ prev: number | null } | null>(null)
 	const undoTimer = useRef<number | null>(null)
 
@@ -601,8 +616,9 @@ function MemoRatingBlock({ albumId }: { albumId: string | undefined }) {
 	}, [albumId])
 
 	useEffect(() => () => {
+		// Closing within the debounce still sends the comment.
 		if (debounce.current)
-			clearTimeout(debounce.current)
+			sendCommentRef.current()
 		if (undoTimer.current != null)
 			window.clearTimeout(undoTimer.current)
 	}, [])
@@ -613,16 +629,23 @@ function MemoRatingBlock({ albumId }: { albumId: string | undefined }) {
 		if (!albumId)
 			return
 		const payload = changes.rating === null ? { ...changes, comment: null } : changes
+		if (changes.rating === null)
+			cancelComment()
+		const mySeq = ++commitSeq.current
 		setSaving(true)
 		setErr(null)
 		try {
 			const res = await putMyAlbumState(albumId, payload)
-			commentRef.current = res?.comment ?? ''
-			setState({ rating: res?.rating ?? null, comment: res?.comment ?? '' })
+			const rating = res?.rating ?? null
+			// The input owns the comment: this response may be older than what is typed now.
+			if (rating === null)
+				commentRef.current = ''
+			if (mySeq === commitSeq.current)
+				setState({ rating, comment: commentRef.current })
 			notifyAlbumStateChanged({ albumId, reviewCandidate: res?.review_candidate ?? false, rating: res?.rating ?? null })
 		}
 		catch (e) {
-			setErr(e instanceof RatingRateLimitError ? '오늘 남길 수 있는 평가 수를 초과했습니다.' : '저장하지 못했습니다.')
+			setErr(e instanceof RatingRateLimitError ? '오늘은 더 평가할 수 없어요.' : '저장하지 못했어요.')
 		}
 		finally {
 			setSaving(false)
@@ -653,10 +676,21 @@ function MemoRatingBlock({ albumId }: { albumId: string | undefined }) {
 	function onComment(v: string) {
 		commentRef.current = v
 		setState(s => ({ rating: s?.rating ?? null, comment: v }))
+		cancelComment()
+		debounce.current = setTimeout(sendComment, 650)
+	}
+
+	function cancelComment() {
 		if (debounce.current)
 			clearTimeout(debounce.current)
-		debounce.current = setTimeout(() => void commit({ comment: commentRef.current.trim() || null }), 650)
+		debounce.current = null
 	}
+
+	function sendComment() {
+		cancelComment()
+		void commit({ comment: commentRef.current.trim() || null })
+	}
+	sendCommentRef.current = sendComment
 
 	if (!albumId || !state)
 		return null
@@ -667,12 +701,12 @@ function MemoRatingBlock({ albumId }: { albumId: string | undefined }) {
 				{/* HalfStarInput's own default (30px → 15×30px half-star hit zones) is under
 				    typical touch-target guidance; sized up for this modal's real touch use. */}
 				<HalfStarInput value={state.rating ?? 0} onChange={onStar} size={38} />
-				<span className="mono" style={{ fontSize: 12, color: 'var(--color-subtle)' }}>
-					{state.rating != null ? state.rating.toFixed(1) : '평가하기'}
+				<span className="mono" style={{ fontSize: 'var(--text-xs)', color: 'var(--color-subtle)' }}>
+					{state.rating != null ? state.rating.toFixed(1) : '평가 남기기'}
 				</span>
-				{saving && <span className="mono" style={{ fontSize: 10.5, color: 'var(--color-faded)' }}>저장 중</span>}
+				{saving && <span className="mono" style={{ fontSize: 'var(--text-xs)', color: 'var(--color-faded)' }}>저장 중</span>}
 				{undo && !saving && (
-					<button type="button" onClick={onUndo} className="mono" style={{ fontSize: 10.5, background: 'none', border: 'none', padding: 0, color: 'var(--color-subtle)', textDecoration: 'underline', cursor: 'pointer' }}>
+					<button type="button" onClick={onUndo} className="mono" style={{ fontSize: 'var(--text-xs)', background: 'none', border: 'none', padding: 0, color: 'var(--color-subtle)', textDecoration: 'underline', cursor: 'pointer' }}>
 						되돌리기
 					</button>
 				)}
@@ -687,38 +721,34 @@ function MemoRatingBlock({ albumId }: { albumId: string | undefined }) {
 				aria-label="한 줄 감상"
 				className="sans memo-rating-comment"
 			/>
-			{err && <div className="sans" style={{ fontSize: 11.5, color: 'var(--color-danger, #c0392b)' }}>{err}</div>}
+			{err && <div className="sans" style={{ fontSize: 'var(--text-xs)', color: 'var(--color-danger, #c0392b)' }}>{err}</div>}
 		</div>
 	)
 }
 
-function MemoWindow({ album, onClose, onMemoSaved, published }: { album: DetailTarget, onClose: () => void, onMemoSaved?: (itemId: string, memo: { note: string | null, prepTonight: boolean }) => void, published?: MemberReview }) {
+function MemoWindow({ album, isOwner, onClose, onMemoSaved, published }: { album: DetailTarget, isOwner: boolean, onClose: () => void, onMemoSaved?: (itemId: string, memo: { note: string | null, prepTonight: boolean }) => void, published?: MemberReview }) {
   const cardRef = useRef<HTMLDivElement>(null)
+  // Dropped on 평가한 앨범 from outside every bucket: there is no row to keep a memo on.
+  const hasMemo = isRealBucketRow(album.bucketId)
   // ESC + focus trap + focus restore. autoFocus off so MemoBody's own autoFocus
   // owns initial focus (the textarea, not the ✕) — zero-friction 쓰레기통 intent.
-  useDismissable(true, onClose, cardRef, { autoFocus: false, inertBackground: true })
+  useDismissable(true, onClose, cardRef, { autoFocus: !hasMemo, inertBackground: true })
   // Freeze the page behind the scrim (else the profile scrolls under the modal).
   useScrollLock()
 
   // The memo window owns one shared lyrics/research context panel. It opens in
   // the dock on desktop and floats on mobile; tab changes never remount panes.
   const mobile = useIsMobileHost()
-  // Owner-only affordance inside this window (the 전체 에디터 hand-off below).
-  // Fail-closed and resolved separately from "am I signed in?", because after
-  // FEAT-multi-user-accounts every member passes that check.
-  const [isOwner, setIsOwner] = useState(false)
-  useEffect(() => {
-    let alive = true
-    void isOwnerUser().then(v => alive && setIsOwner(v))
-    return () => {
-      alive = false
-    }
-  }, [])
+  // `isOwner` gates the 전체 에디터 hand-off and the research note, which the backend
+  // serves to the owner only. The dashboard already knows it before this window can
+  // open, and the first size below depends on it — never look it up again in here.
   // Research is open by default on desktop (docked). On a phone the panel is a
   // floating modal that would cover the memo, so it opens only on request there.
   // Read the media query synchronously: useIsMobileHost starts at false.
-  const [panelOpen, setPanelOpen] = useState(() => Boolean(album.focusResearch) || (Boolean(album.albumId) && !isMobileHostNow()))
+  const [panelRequested, setPanelOpen] = useState(() => Boolean(album.focusResearch) || (Boolean(album.albumId) && !isMobileHostNow()))
   const [tab, setTab] = useState<ContextPanelTab>('research')
+  // Lyrics are for everyone; the research tab does not exist for a member.
+  const panelOpen = panelRequested && (isOwner || tab === 'lyrics')
   // A panel opened by an explicit click takes focus; the default-open one must
   // leave it on the memo textarea.
   const panelFocus = useRef(album.focusResearch ?? false)
@@ -747,7 +777,11 @@ function MemoWindow({ album, onClose, onMemoSaved, published }: { album: DetailT
   const closePanel = () => setPanelOpen(false)
   const dockCapable = panelOpen && !mobile
   const slotReserved = dockCapable && (dock.docked || dock.dragging)
-  const [contentRect, setContentRect] = useState<Rect>(() => initialMemoRect(panelOpen))
+  // The size the user chose. What is shown (`contentRect`) is narrower while the dock
+  // needs the room, and returns to the chosen size when the dock goes away.
+  const [chosenRect, setChosenRect] = useState<Rect>(() => initialMemoRect(panelOpen))
+  const contentWidth = slotReserved ? fitBesideDock(chosenRect.width) : chosenRect.width
+  const contentRect = useMemo(() => ({ ...chosenRect, width: contentWidth }), [chosenRect, contentWidth])
   const [surfaceMounted, setSurfaceMounted] = useState(false)
   const dockWidth = memoDockWidth(contentRect.width)
   const outerWidth = contentRect.width + (slotReserved ? dockWidth : 0)
@@ -761,7 +795,7 @@ function MemoWindow({ album, onClose, onMemoSaved, published }: { album: DetailT
   useLayoutEffect(() => {
 	if (mobile)
 		return
-	setContentRect((current) => {
+	setChosenRect((current) => {
 		const position = clampSurfacePosition(current, { width: outerWidth, height: current.height }, { width: window.innerWidth, height: window.innerHeight })
 		return position.left === current.left && position.top === current.top ? current : { ...current, ...position }
 	})
@@ -771,9 +805,10 @@ function MemoWindow({ album, onClose, onMemoSaved, published }: { album: DetailT
 	if (mobile)
 		return
 	const onResize = () => {
-		setContentRect((current) => {
+		setChosenRect((current) => {
 			const fitted = resizeSurfaceRect(current, 'se', { dx: 0, dy: 0 }, memoConstraints(), { width: window.innerWidth, height: window.innerHeight })
-			const position = clampSurfacePosition(fitted, { width: fitted.width + (slotReserved ? memoDockWidth(fitted.width) : 0), height: fitted.height }, { width: window.innerWidth, height: window.innerHeight })
+			const shown = slotReserved ? fitBesideDock(fitted.width) : fitted.width
+			const position = clampSurfacePosition(fitted, { width: shown + (slotReserved ? memoDockWidth(shown) : 0), height: fitted.height }, { width: window.innerWidth, height: window.innerHeight })
 			const next = { ...fitted, ...position }
 			writeStoredRect(MEMO_GEOMETRY_KEY, next)
 			return next
@@ -785,9 +820,11 @@ function MemoWindow({ album, onClose, onMemoSaved, published }: { album: DetailT
 
   const getContentRect = useCallback(() => contentRect, [contentRect])
   const commitContentRect = useCallback((rect: Rect) => {
-	setContentRect(rect)
-	writeStoredRect(MEMO_GEOMETRY_KEY, rect)
-  }, [])
+	// An edge that leaves the width alone must not store the width the dock narrowed.
+	const next = rect.width === contentRect.width ? { ...rect, width: chosenRect.width } : rect
+	setChosenRect(next)
+	writeStoredRect(MEMO_GEOMETRY_KEY, next)
+  }, [chosenRect.width, contentRect.width])
   const resizeHandleProps = useResizableSurface({
 	panelRef: cardRef,
 	enabled: !mobile && surfaceMounted,
@@ -811,9 +848,8 @@ function MemoWindow({ album, onClose, onMemoSaved, published }: { album: DetailT
 	enabled: !mobile && surfaceMounted,
 	getRect: getOuterRect,
 	onCommit: (rect) => {
-		const next = { ...contentRect, left: rect.left, top: rect.top }
-		setContentRect(next)
-		writeStoredRect(MEMO_GEOMETRY_KEY, { left: next.left, top: next.top })
+		setChosenRect(current => ({ ...current, left: rect.left, top: rect.top }))
+		writeStoredRect(MEMO_GEOMETRY_KEY, { left: rect.left, top: rect.top })
 	},
   })
 
@@ -878,10 +914,10 @@ function MemoWindow({ album, onClose, onMemoSaved, published }: { album: DetailT
         </button>
 
         <div className="memo-lg-bar" {...moveHandlers}>
-          <span className="kicker">버킷 · 앨범 메모</span>
+          <span className="kicker">{hasMemo ? '메모' : '평가'}</span>
         </div>
 
-        <div className="memo-lg-grid">
+        <div className="memo-lg-grid" style={hasMemo || isOwner ? undefined : { gridTemplateColumns: 'minmax(0, 1fr)' }}>
           {/* left — album identity (the subject of the memo, not an aside) */}
           <div className="memo-info">
             <MemoAlbumCardAdapter
@@ -899,20 +935,23 @@ function MemoWindow({ album, onClose, onMemoSaved, published }: { album: DetailT
           </div>
 
           {/* right — the memo (쓰레기통) */}
+          {(hasMemo || isOwner) && (
           <section className="memo-main">
-            <div className="memo-main-head">
-              <span className="kicker">버킷 · 메모</span>
-              <span className="memo-main-sub serif italic">떠오른 대로 던져두는 곳</span>
-              {album.albumId && (
-                <button type="button" className="memo-context-open mono" onClick={openResearch}>리서치 노트 열기</button>
-              )}
-            </div>
-            <MemoBody value={text} onChange={onText} autoFocus minHeight={180} />
-            <GrowEmptyHint show={grow && empty} />
-            <div className="memo-modal-foot">
-              <GrowToggle on={grow} onToggle={onToggle} />
-              <SaveStateDot phase={save} />
-            </div>
+            {album.albumId && isOwner && (
+              <div className="memo-main-head">
+                <button type="button" className="memo-context-open mono" onClick={openResearch}>조사 노트</button>
+              </div>
+            )}
+            {hasMemo && (
+              <>
+                <MemoBody value={text} onChange={onText} autoFocus minHeight={180} />
+                <GrowEmptyHint show={grow && empty} />
+                <div className="memo-modal-foot">
+                  <GrowToggle on={grow} onToggle={onToggle} />
+                  <SaveStateDot phase={save} />
+                </div>
+              </>
+            )}
             {/* FEAT-album-review-authoring Step 4 — owner-only. The memo window
                 opens for ANY member's own bucket album (the branch above needs
                 only writable + a bucket-item handle), so this link offered the
@@ -920,10 +959,11 @@ function MemoWindow({ album, onClose, onMemoSaved, published }: { album: DetailT
                 itself stays theirs; only the editor hand-off is gated. */}
             {isOwner && (
               <div className="memo-write-link">
-                <a href={`/write?album=${album.albumId}`}>전체 에디터에서 작성 →</a>
+                <a href={`/write?album=${album.albumId}`}>평론 쓰기 →</a>
               </div>
             )}
           </section>
+          )}
         </div>
        </div>
 
@@ -933,7 +973,7 @@ function MemoWindow({ album, onClose, onMemoSaved, published }: { album: DetailT
             floating panel is being dragged. */}
         {dockCapable && (
           <div className={`lys-dock-slot${slotReserved ? '' : ' is-collapsed'}`} aria-hidden="true">
-            <div className={`lys-dock-hint${dock.dragging && !dock.docked ? ' is-shown' : ''}${dock.expect ? ' is-expect' : ''}`}>여기에 도킹</div>
+            <div className={`lys-dock-hint${dock.dragging && !dock.docked ? ' is-shown' : ''}${dock.expect ? ' is-expect' : ''}`}>여기에 붙이기</div>
           </div>
         )}
 		{!mobile && surfaceMounted && SURFACE_RESIZE_EDGES.map(edge => (
@@ -954,6 +994,7 @@ function MemoWindow({ album, onClose, onMemoSaved, published }: { album: DetailT
 	albumId={album.albumId}
 	track={track}
 	tab={tab}
+	showResearch={isOwner}
 	onTabChange={setTab}
 	onClose={closePanel}
 	hostRef={cardRef}
@@ -983,26 +1024,22 @@ function MinimalBody({ album }: { album: DetailTarget }) {
   return (
     <div className="album-modal__detail">
       <div className="album-modal__plate album-modal__plate--identity-only">
-        <Header cover={album.cover} title={album.track || album.album} artist={album.artist} meta={[]} kicker={album.track ? '트랙' : '앨범'} modalPlate />
+        <Header cover={album.cover} title={album.track || album.album} artist={album.artist} meta={[]} kicker={album.track ? '곡' : undefined} modalPlate />
       </div>
       <div className="album-modal__body">
        <div className="album-modal__minimal-meta">
         {album.rating != null ?
           <Stars score={album.rating} size={18} /> :
-          <span className="unrated">미평가</span>}
-        <div className="sans" style={{ fontSize: 13.5, color: 'var(--color-subtle)', marginTop: 10, lineHeight: 1.7 }}>
-          {hasMeta ?
-            (
-              <>
-                {album.track && `수록: ${album.album}`}
-                {album.track && (album.genre || album.year) && ' · '}
-                {album.genre && <GenreLink label={album.genre} />}
-                {album.genre && album.year && ' · '}
-                {album.year && `${album.year}년`}
-              </>
-            ) :
-            '추가 정보 없음'}
-        </div>
+          <span className="unrated">평가 전</span>}
+        {hasMeta && (
+          <div className="sans" style={{ fontSize: 13.5, color: 'var(--color-subtle)', marginTop: 10, lineHeight: 1.7 }}>
+            {album.track && `수록: ${album.album}`}
+            {album.track && (album.genre || album.year) && ' · '}
+            {album.genre && <GenreLink label={album.genre} />}
+            {album.genre && album.year && ' · '}
+            {album.year && `${album.year}년`}
+          </div>
+        )}
        </div>
       </div>
     </div>

@@ -13,6 +13,7 @@ import type { AlbumDetail as AlbumDetailResp, MusicArtist, MusicTrack } from '@l
 import type { ReactNode } from 'react'
 import { useEffect, useState } from 'react'
 import { fetchAlbumDetail, getCachedAlbumDetail } from '@lib/albumDetail'
+import { creditsGuests } from '@lib/displayTitle'
 import { memberRef } from '@lib/entityDrag'
 import { artistHref } from '@lib/entityLinks'
 import { TrackRow } from '../shared/TrackRow'
@@ -39,16 +40,16 @@ export type OnPlayTrack = (trackId: string, title: string) => void
 export type AlbumLyricsMeta = Omit<LyricsSheetMeta, 'track'>
 
 // ── header (cover + title + meta) ────────────────────────────────────────────
-export function Header({ cover, title, artist, meta, kicker, actions, modalPlate = false }: { cover?: string | null, title: string, artist?: string, meta: string[], kicker: string, actions?: ReactNode, modalPlate?: boolean }) {
+export function Header({ cover, title, artist, meta, kicker, actions, modalPlate = false }: { cover?: string | null, title: string, artist?: string, meta: string[], kicker?: string, actions?: ReactNode, modalPlate?: boolean }) {
   if (!modalPlate) {
     return (
       <div style={{ display: 'flex', gap: 16, alignItems: 'flex-start', paddingRight: 28 }}>
         <div style={{ width: 110, flex: '0 0 auto' }}><AlbumArt url={cover} label={title} /></div>
         <div style={{ minWidth: 0, flex: 1, paddingTop: 2 }}>
-          <div className="kicker" style={{ marginBottom: 5 }}>{kicker}</div>
+          {kicker && <div className="kicker" style={{ marginBottom: 5 }}>{kicker}</div>}
           <h2 className="serif italic" style={{ fontSize: 25, fontWeight: 500, lineHeight: 1.14, margin: 0 }}>{title}</h2>
           {artist && <div className="sans" style={{ fontSize: 13, color: 'var(--color-subtle)', marginTop: 6 }}>{artist}</div>}
-          {meta.length > 0 && <div className="mono" style={{ fontSize: 10.5, letterSpacing: '0.04em', color: 'var(--color-faded)', marginTop: 10, lineHeight: 1.5 }}>{meta.join(' · ')}</div>}
+          {meta.length > 0 && <div className="mono" style={{ fontSize: 'var(--text-xs)', letterSpacing: '0.04em', color: 'var(--color-faded)', marginTop: 10, lineHeight: 1.5 }}>{meta.join(' · ')}</div>}
         </div>
       </div>
     )
@@ -57,7 +58,7 @@ export function Header({ cover, title, artist, meta, kicker, actions, modalPlate
     <header className="album-modal__header">
       <div className="album-modal__cover"><AlbumArt url={cover} label={title} /></div>
       <div className="album-modal__identity">
-        <div className="kicker album-modal__kicker">{kicker}</div>
+        {kicker && <div className="kicker album-modal__kicker">{kicker}</div>}
         <h2 className="serif italic album-modal__title">{title}</h2>
         {artist && <div className="serif album-modal__artist">{artist}</div>}
         {meta.length > 0 && (
@@ -95,11 +96,11 @@ export function Tracklist({ tracks, onOpenLyrics, onAddTrack, onPlayTrack, album
 	as="li"
 	no={t.track_no ?? '·'}
 	title={t.title}
-	titleSuffix={t.feat_artist_names.length > 0 ?
-                <span className="sans" style={{ fontSize: 11.5, color: 'var(--color-faded)' }}>{` feat. ${t.feat_artist_names.join(', ')}`}</span> :
+	titleSuffix={t.feat_artist_names.length > 0 && !creditsGuests(t.title) ?
+                <span className="sans" style={{ fontSize: 'var(--text-xs)', color: 'var(--color-faded)' }}>{` feat. ${t.feat_artist_names.join(', ')}`}</span> :
                 undefined}
 	cells={t.duration_sec != null ?
-                <span className="mono album-modal__track-time" style={{ fontSize: 11, color: 'var(--color-faded)', flex: '0 0 auto' }}>{fmtTime(t.duration_sec)}</span> :
+                <span className="mono album-modal__track-time" style={{ fontSize: 'var(--text-xs)', color: 'var(--color-faded)', flex: '0 0 auto' }}>{fmtTime(t.duration_sec)}</span> :
                 undefined}
 	actions={{
                 ...(onOpenLyrics && sid ? { lyrics: () => onOpenLyrics(sid, { track: t.title, ...albumMeta }) } : {}),
@@ -177,6 +178,8 @@ export interface AlbumDetailViewProps {
    * Defaults to true (every other caller passes a genuine DB id).
    */
   interactive?: boolean
+  /** Set when the catalog does not have this album (see OpenAlbumDetail.notInCatalog). */
+  notInCatalog?: { artistId?: string | null }
   /**
    * FIX-auth-identity-lifecycle Step 2 — open the rating editor as soon as the
    * block has loaded my current 평가. Set only by the post-login resume; ignored
@@ -186,8 +189,8 @@ export interface AlbumDetailViewProps {
 }
 
 // Fetch DB metadata (cover/tracklist/artists) then render header + artists +
-// tracklist. On fetch failure it degrades to header + a release-year line.
-export function AlbumDetailView({ albumId, title, artist, cover, year, onOpenLyrics, onAddTrack, onPlayTrack, enableDrag, hideArtists, topSlot, headerActions, interactive = true, openRating = false }: AlbumDetailViewProps) {
+// tracklist. On fetch failure it degrades to header + a one-line error.
+export function AlbumDetailView({ albumId, title, artist, cover, year, onOpenLyrics, onAddTrack, onPlayTrack, enableDrag, hideArtists, topSlot, headerActions, interactive = true, notInCatalog, openRating = false }: AlbumDetailViewProps) {
   const seed = getCachedAlbumDetail(albumId)
   const [data, setData] = useState<AlbumDetailResp | null>(seed)
   const [state, setState] = useState<'loading' | 'ok' | 'error'>(seed ? 'ok' : 'loading')
@@ -240,7 +243,7 @@ export function AlbumDetailView({ albumId, title, artist, cover, year, onOpenLyr
   return (
     <div className="album-modal__detail">
       <div className={`album-modal__plate${!interactive && !topSlot ? ' album-modal__plate--identity-only' : ''}`}>
-        <Header cover={a?.cover_url ?? cover} title={displayTitle} artist={displayArtist} meta={headerMeta} kicker="앨범" actions={headerActions} modalPlate />
+        <Header cover={a?.cover_url ?? cover} title={displayTitle} artist={displayArtist} meta={headerMeta} actions={headerActions} modalPlate />
         {topSlot}
         {/* FEAT-multi-user Phase 1: public community rating + signed-in write panel.
             Renders on every album surface (public overlay + member modal) EXCEPT
@@ -253,7 +256,18 @@ export function AlbumDetailView({ albumId, title, artist, cover, year, onOpenLyr
         (state === 'error' || !data) ?
           (
             <div className="album-modal__state">
-              <div className="sans">{year ? `${year}년 발매` : '상세 정보를 불러오지 못했습니다'}</div>
+              {!notInCatalog ?
+                <div className="sans">불러오지 못했어요</div> :
+                (
+                  <>
+                    <div className="sans">아직 buckit에 없는 앨범이에요</div>
+                    {notInCatalog.artistId && (
+                      <a className="sans" href={artistHref(notInCatalog.artistId)} style={{ display: 'inline-block', padding: '12px 0', color: 'inherit', textDecoration: 'underline', textUnderlineOffset: 3 }}>
+                        {`${artist ?? '아티스트'}의 다른 앨범 보기 →`}
+                      </a>
+                    )}
+                  </>
+                )}
             </div>
           ) :
           (
@@ -262,7 +276,7 @@ export function AlbumDetailView({ albumId, title, artist, cover, year, onOpenLyr
                 <Tracklist tracks={data.tracks} onOpenLyrics={onOpenLyrics} onAddTrack={onAddTrack} onPlayTrack={onPlayTrack} albumId={albumId} enableDrag={enableDrag} albumMeta={albumMeta} /> :
                 (
                   <div className="album-modal__state">
-                    <div className="sans">{year ? `${year}년 발매` : '발매 정보 없음'}</div>
+                    <div className="sans">수록곡 정보가 없어요</div>
                   </div>
                 )}
               {!hideArtists && <Artists artists={data.artists} />}

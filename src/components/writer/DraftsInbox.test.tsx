@@ -9,7 +9,7 @@ vi.mock('../../scripts/write/api', () => ({
 
 const DRAFT: PostListItem = {
   album_cover_url: null,
-  category: '앨범 리뷰',
+  category: '앨범 평론',
   description: '',
   id: 'draft-1',
   posted_date: '2026-08-05',
@@ -24,7 +24,7 @@ describe('draftsInbox', () => {
   it('renders and closes through the button, scrim, and Escape but not the inbox body', () => {
     const onClose = vi.fn()
     render(<DraftsInbox drafts={[]} currentPostId={null} onDeleted={vi.fn()} onClose={onClose} />)
-    const dialog = screen.getByRole('dialog', { name: '임시 저장함' })
+    const dialog = screen.getByRole('dialog', { name: '초안' })
 
     fireEvent.click(dialog)
     expect(onClose).not.toHaveBeenCalled()

@@ -38,6 +38,6 @@ describe('boardTabHref', () => {
 describe('dashboardTabHref', () => {
 	it('works for other dashboard tabs too', () => {
 		at('/members/?u=me')
-		expect(dashboardTabHref('integration')).toBe('/members/?u=me&tab=integration')
+		expect(dashboardTabHref('stats')).toBe('/members/?u=me&tab=stats')
 	})
 })

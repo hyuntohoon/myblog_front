@@ -58,6 +58,15 @@ export default function ResearchNote({ albumId, variant = 'panel', auto = true }
 	const isOpen = docMode || open
 	const [action, setAction] = useState<null | 'refine' | 'restart'>(null)
 	const [instr, setInstr] = useState('')
+	const [requestFailed, setRequestFailed] = useState(false)
+	/** A failed request keeps the form, and what was typed in it. */
+	const request = async (send: () => Promise<boolean>) => {
+		setRequestFailed(false)
+		if (!await send())
+			return setRequestFailed(true)
+		setAction(null)
+		setInstr('')
+	}
 
 	const md = note?.result_md ?? null
 	const busy = loading
@@ -66,7 +75,7 @@ export default function ResearchNote({ albumId, variant = 'panel', auto = true }
 	if (!loaded && !note && loading) {
 		return (
 			<div className={`rsh rsh--${variant}`}>
-				<div className="rsh-loading">조사 정보를 불러오는 중…</div>
+				<div className="rsh-loading">불러오는 중…</div>
 			</div>
 		)
 	}
@@ -78,17 +87,17 @@ export default function ResearchNote({ albumId, variant = 'panel', auto = true }
 				{error ?
 					(
 						<div className="rsh-empty">
-							<p className="rsh-empty-msg">조사 정보를 불러오지 못했습니다.</p>
+							<p className="rsh-empty-msg">불러오지 못했어요.</p>
 							<button type="button" className="rsh-btn" onClick={() => void reload()}>다시 시도</button>
 						</div>
 					) :
 					(
 						<div className="rsh-empty">
-							<p className="rsh-empty-msg">아직 이 앨범의 조사 노트가 없습니다.</p>
+							<p className="rsh-empty-msg">아직 조사 노트가 없어요.</p>
 							<button type="button" className="rsh-btn rsh-btn-primary" disabled={busy} onClick={() => void trigger()}>
-								{busy ? '대기열에 추가 중…' : '🔎 조사하기'}
+								{busy ? '요청 중…' : '🔎 조사하기'}
 							</button>
-							<p className="rsh-empty-hint">웹을 조사해 크레딧·샘플·계보 등 근거를 모읍니다. 보통 3–8분.</p>
+							<p className="rsh-empty-hint">웹에서 크레딧과 샘플 정보를 찾아요. 3~8분 걸려요.</p>
 						</div>
 					)}
 			</div>
@@ -103,10 +112,10 @@ export default function ResearchNote({ albumId, variant = 'panel', auto = true }
 
 	const headInner = (
 		<span className="rsh-head-l">
-			<span className="rsh-kicker">리서치 노트</span>
+			<span className="rsh-kicker">조사 노트</span>
 			<StatusBadge status={status} />
 			{note.refine_count > 0 && (
-				<span className="rsh-refcount">{`보강 ${note.refine_count}회`}</span>
+				<span className="rsh-refcount">{`추가 조사 ${note.refine_count}회`}</span>
 			)}
 		</span>
 	)
@@ -125,12 +134,12 @@ export default function ResearchNote({ albumId, variant = 'panel', auto = true }
 			{/* live caption — shown even while collapsed so progress is never hidden */}
 			{active && (
 				<div className="rsh-caption rsh-caption--run">
-					{refineInFlight ? '기존 노트에 보강 조사 중…' : '웹을 조사하고 있습니다… 보통 3–8분 걸립니다.'}
+					{refineInFlight ? '추가로 조사하는 중…' : '조사 중이에요. 3~8분 걸려요.'}
 				</div>
 			)}
 			{status === 'failed' && (
 				<div className="rsh-caption rsh-caption--fail">
-					{`조사에 실패했습니다${note.error ? ` · ${note.error}` : ''}`}
+					조사하지 못했어요. 다시 시도해 주세요.
 				</div>
 			)}
 
@@ -140,7 +149,7 @@ export default function ResearchNote({ albumId, variant = 'panel', auto = true }
 						(docMode ?
 							<NoteBody md={md} /> :
 							<div className="rsh-prose">{renderMarkdown(md)}</div>) :
-						<p className="rsh-caption">{active ? '결과가 생성되면 여기에 표시됩니다.' : '내용이 없습니다.'}</p>}
+						!active && <p className="rsh-caption">내용이 없어요.</p>}
 
 					{(note.model || note.finished_at) && (
 						<div className="rsh-meta">
@@ -150,16 +159,17 @@ export default function ResearchNote({ albumId, variant = 'panel', auto = true }
 						</div>
 					)}
 
+					{requestFailed && <div className="rsh-caption rsh-caption--fail" role="alert">요청하지 못했어요. 다시 시도해 주세요.</div>}
 					{/* actions */}
 					{action === null && (
 						<div className="rsh-actions">
 							{status === 'failed' && (
-								<button type="button" className="rsh-btn rsh-btn-primary" disabled={busy} onClick={() => void trigger()}>다시 시도</button>
+								<button type="button" className="rsh-btn rsh-btn-primary" disabled={busy} onClick={() => void request(trigger)}>다시 시도</button>
 							)}
 							{status === 'done' && (
 								<>
-									<button type="button" className="rsh-btn" disabled={busy} onClick={() => setAction('refine')}>보강</button>
-									<button type="button" className="rsh-btn rsh-btn-danger" disabled={busy} onClick={() => setAction('restart')}>처음부터</button>
+									<button type="button" className="rsh-btn" disabled={busy} onClick={() => setAction('refine')}>추가 조사</button>
+									<button type="button" className="rsh-btn rsh-btn-danger" disabled={busy} onClick={() => setAction('restart')}>다시 조사</button>
 								</>
 							)}
 						</div>
@@ -172,7 +182,7 @@ export default function ResearchNote({ albumId, variant = 'panel', auto = true }
 								className="rsh-textarea"
 								rows={3}
 								autoFocus
-								placeholder="예: 샘플 출처를 더 확인해줘 / 프로듀서 크레딧을 보강해줘"
+								placeholder="예: 샘플 출처, 프로듀서 크레딧"
 								value={instr}
 								onChange={e => setInstr(e.target.value)}
 							/>
@@ -183,6 +193,7 @@ export default function ResearchNote({ albumId, variant = 'panel', auto = true }
 									onClick={() => {
 										setAction(null)
 										setInstr('')
+										setRequestFailed(false)
 									}}
 								>
 									취소
@@ -192,12 +203,10 @@ export default function ResearchNote({ albumId, variant = 'panel', auto = true }
 									className="rsh-btn rsh-btn-primary"
 									disabled={busy || !instr.trim()}
 									onClick={() => {
-										void refine(instr.trim())
-										setAction(null)
-										setInstr('')
+										void request(() => refine(instr.trim()))
 									}}
 								>
-									보강 요청
+									추가 조사
 								</button>
 							</div>
 						</div>
@@ -205,19 +214,27 @@ export default function ResearchNote({ albumId, variant = 'panel', auto = true }
 
 					{action === 'restart' && (
 						<div className="rsh-confirm">
-							<p className="rsh-confirm-msg">기존 노트를 지우고 처음부터 다시 조사합니다. 되돌릴 수 없습니다.</p>
+							<p className="rsh-confirm-msg">지금 노트를 지우고 다시 조사해요. 되돌릴 수 없어요.</p>
 							<div className="rsh-actions">
-								<button type="button" className="rsh-btn-ghost" onClick={() => setAction(null)}>취소</button>
+								<button
+									type="button"
+									className="rsh-btn-ghost"
+									onClick={() => {
+									setAction(null)
+									setRequestFailed(false)
+								}}
+								>
+									취소
+								</button>
 								<button
 									type="button"
 									className="rsh-btn rsh-btn-danger"
 									disabled={busy}
 									onClick={() => {
-										void restart()
-										setAction(null)
+										void request(restart)
 									}}
 								>
-									처음부터 다시
+									지우고 다시 조사
 								</button>
 							</div>
 						</div>

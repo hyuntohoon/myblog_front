@@ -168,6 +168,26 @@ describe('transport capability splits 403 from 404', () => {
       .toEqual({ ok: false, reason: 'no-capability' })
   })
 
+  it.each([
+    ['Spotify\'s usual body', { error: { status: 403, message: 'Player command failed: Restriction violated', reason: 'UNKNOWN' } }],
+    ['a named reason', { error: { status: 403, message: 'x', reason: 'ALREADY_PAUSED' } }],
+  ])('a 403 for a restriction is not a capability refusal: %s', async (_, body) => {
+    install({ mode: () => json(body, 403) })
+
+    await expect(sendPlayerCommand({ kind: 'pause' })).resolves.toEqual({ ok: false, reason: 'transient', restricted: true })
+    // Volume keeps its own reading: the device has no volume control.
+    await expect(sendPlaybackMode({ kind: 'volume', percent: 50 })).resolves.toEqual({ ok: false, reason: 'unsupported-on-device' })
+  })
+
+  it.each([
+    ['Premium', { error: { status: 403, message: 'Player command failed: Premium required', reason: 'PREMIUM_REQUIRED' } }],
+    ['scope', { error: { status: 403, message: 'Insufficient client scope' } }],
+  ])('a 403 about the account stays no-capability: %s', async (_, body) => {
+    install({ mode: () => json(body, 403) })
+
+    await expect(sendPlayerCommand({ kind: 'pause' })).resolves.toEqual({ ok: false, reason: 'no-capability' })
+  })
+
   it('404 is no-active-device — recoverable, there is just nowhere to send it', async () => {
     install({ mode: () => json({}, 404) })
 

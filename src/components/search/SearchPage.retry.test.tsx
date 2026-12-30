@@ -8,7 +8,7 @@
 // nothing on screen. The first cut of retryAll() called runDbSearch() directly
 // *and* bumped the tick that re-runs the effect calling the core's setQuery;
 // setQuery invalidates the search sequence and aborts the in-flight request, so
-// the retry cancelled itself and settled on 일치하는 결과 없음. Only a real core
+// the retry cancelled itself and settled on 결과가 없어요. Only a real core
 // with a real (stubbed) wire shows that, which is how the browser found it.
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -51,15 +51,15 @@ describe('/search retry against the real search core', () => {
 
 		render(<SearchPage />)
 
-		await screen.findByText('검색 결과를 불러오지 못했습니다.')
+		await screen.findByText('검색하지 못했어요.')
 		fireEvent.click(screen.getByRole('button', { name: '다시 시도' }))
 
 		// the assertion that matters: results, not merely "a search was started"
 		await waitFor(() => {
 			expect(screen.getByRole('heading', { name: 'Miles Davis' })).toBeTruthy()
 		})
-		expect(screen.queryByText('검색 결과를 불러오지 못했습니다.')).toBeNull()
-		expect(screen.queryByText('일치하는 결과가 없습니다.')).toBeNull()
+		expect(screen.queryByText('검색하지 못했어요.')).toBeNull()
+		expect(screen.queryByText('결과가 없어요.')).toBeNull()
 	})
 
 	it('reconnects the 평론 index on retry rather than replaying its failure', async () => {

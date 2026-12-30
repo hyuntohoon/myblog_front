@@ -111,7 +111,7 @@ async function openFromSession(...[row, state]: Parameters<PlaybackEntryHandler>
   if (!spotifyTrackId) {
     playbackSession.reportNotice({
       tone: 'error',
-      message: '이 곡의 가사를 열 수 없어요. Spotify에서 트랙을 찾지 못했어요',
+      message: '이 곡은 가사를 볼 수 없어요',
       reason: 'unresolvable',
     })
     return

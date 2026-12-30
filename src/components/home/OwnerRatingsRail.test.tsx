@@ -71,7 +71,7 @@ describe('ownerRatingsRail', () => {
 		expect(screen.getByText('Album 1')).toBeInTheDocument()
 		expect(screen.getByText('청춘의 출사표')).toBeInTheDocument()
 		expect(screen.getByRole('img', { name: '별점 4.0 / 5' })).toBeInTheDocument()
-		expect(screen.getByRole('link', { name: '전체 평가 →' })).toHaveAttribute('href', OWNER_MEMBER_HREF)
+		expect(screen.getByRole('link', { name: '모두 보기 →' })).toHaveAttribute('href', OWNER_MEMBER_HREF)
 		expect(document.body.textContent).not.toMatch(/리뷰|평론/)
 	})
 

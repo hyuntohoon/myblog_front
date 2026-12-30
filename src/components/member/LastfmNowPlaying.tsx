@@ -92,14 +92,18 @@ export function LastfmNowPlaying() {
     )
   }
 
+  // Not "not connected": the read failed, so nobody knows.
+  if (st.load === 'error' && !st.lastfm)
+    return <p className="sans" style={{ margin: 0, padding: '4px 2px', fontSize: 13, color: 'var(--color-subtle)' }}>불러오지 못했어요.</p>
+
   // 미연동 — a quiet, actionable prompt (the widget is addable before connecting).
   if (!st.lastfm) {
     return (
       <div style={{ display: 'flex', flexDirection: 'column', gap: 10, padding: '4px 2px' }}>
         <p className="sans" style={{ margin: 0, fontSize: 13, color: 'var(--color-subtle)' }}>
-          Last.fm이 연동되어 있지 않아요. 사용자 이름을 연결하면 지금 듣는 곡이 여기에 표시돼요.
+          Last.fm을 연결하면 재생 중인 곡이 보여요.
         </p>
-        <a href="/settings" className="mono" style={{ fontSize: 11, letterSpacing: '.06em', color: 'var(--color-accent)', textDecoration: 'none' }}>설정에서 연결 →</a>
+        <a href="/settings" className="mono" style={{ fontSize: 'var(--text-xs)', letterSpacing: '.06em', color: 'var(--color-accent)', textDecoration: 'none' }}>설정에서 연결 →</a>
       </div>
     )
   }
@@ -116,9 +120,7 @@ export function LastfmNowPlaying() {
         <Equalizer playing={false} h={14} />}
 
       <div style={{ flex: 1, minWidth: 140 }}>
-        <div className="kicker" style={{ marginBottom: 4, whiteSpace: 'nowrap', color: playing ? 'var(--color-accent)' : 'var(--color-faded)' }}>
-          {playing ? '● 재생 중' : 'NOW PLAYING'}
-        </div>
+        {playing && <div className="kicker" style={{ marginBottom: 4, whiteSpace: 'nowrap', color: 'var(--color-accent)' }}>● 재생 중</div>}
         {playing ?
           (
             <>
@@ -128,11 +130,11 @@ export function LastfmNowPlaying() {
               </div>
             </>
           ) :
-          <div className="serif italic" style={{ fontSize: 17, color: 'var(--color-subtle)' }}>{isError ? '사용자를 찾지 못했어요' : '재생 중 아님'}</div>}
+          <div className="serif italic" style={{ fontSize: 17, color: 'var(--color-subtle)' }}>{isError ? '사용자를 찾지 못했어요' : '재생 중인 곡이 없어요'}</div>}
       </div>
 
       <div style={{ marginLeft: 'auto', display: 'inline-flex', alignItems: 'center', gap: 8, whiteSpace: 'nowrap', flex: '0 0 auto' }}>
-        <span className="mono" style={{ fontSize: 10.5, color: isError ? 'var(--color-accent)' : 'var(--color-faded)', letterSpacing: '.04em' }}>
+        <span className="mono" style={{ fontSize: 'var(--text-xs)', color: isError ? 'var(--color-accent)' : 'var(--color-faded)', letterSpacing: '.04em' }}>
           {isError ? '설정에서 확인' : (freshness ? `@${st.lastfm.username} · ${freshness}` : `@${st.lastfm.username}`)}
         </span>
         <button

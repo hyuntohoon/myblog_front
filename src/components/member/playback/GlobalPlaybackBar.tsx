@@ -136,7 +136,7 @@ function DiscoveryFailedPill() {
 	aria-busy={retrying}
 	aria-label={retrying ? '재생 정보를 다시 확인하는 중' : '재생 정보를 불러오지 못했어요. 다시 시도'}
     >
-      <span className="pbp-discovery-text">{retrying ? '확인하는 중…' : '재생 정보를 못 불러왔어요 · 다시 시도'}</span>
+      <span className="pbp-discovery-text">{retrying ? '확인하는 중…' : '불러오지 못했어요 · 다시 시도'}</span>
     </button>
   )
 }
@@ -289,7 +289,7 @@ export function GlobalPlaybackBar({ playbackPanelOpen, onOpenPlaybackPanel }: Gl
   const displayedNotice = notice ?? model.state.notice?.message
 
   return (
-    <section ref={barRef} className="global-playback-bar" role="region" aria-label="전역 재생 제어" data-mobile-layout="three-group" style={progressStyle}>
+    <section ref={barRef} className="global-playback-bar" role="region" aria-label="재생 바" data-mobile-layout="three-group" style={progressStyle}>
       <div className="global-playback-main">
         <div className="deck-identity-zone">
           <PlaybackIdentity row={shownRow} external={shownExternal} compact pending={pending} pendingTitle={model.state.pendingLabel} />
@@ -356,10 +356,10 @@ export function GlobalPlaybackBar({ playbackPanelOpen, onOpenPlaybackPanel }: Gl
           <button
 	type="button"
 	className="deck-icon-button"
-	aria-label="재생 대기열 열기"
+	aria-label="대기열 열기"
 	aria-expanded={playbackPanelOpen}
 	aria-controls={GLOBAL_PLAYBACK_PANEL_ID}
-	title="재생 대기열"
+	title="대기열"
 	onClick={onOpenPlaybackPanel}
           >
             <QueueGlyph />

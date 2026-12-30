@@ -19,9 +19,9 @@ function show(msg: string, failed = false) {
 function connectFailureMessage(e: unknown): string {
 	if (e instanceof SpotifyConnectError) {
 		if (e.status === 400)
-			return '인증 코드가 만료됐어요. 설정에서 다시 연결해 주세요.'
+			return '연결하지 못했어요. 설정에서 다시 시도해 주세요.'
 		if (e.status === 503)
-			return '아직 연결을 받을 준비가 안 됐어요. 잠시 후 설정에서 다시 시도해 주세요.'
+			return '지금은 연결할 수 없어요. 잠시 후 설정에서 다시 시도해 주세요.'
 	}
 	return '연결하지 못했어요. 설정에서 다시 시도해 주세요.'
 }
@@ -37,11 +37,11 @@ async function run() {
 
 	const code = qs.get('code')
 	if (!code) {
-		show('연결 코드가 없어요. 설정에서 다시 시도해 주세요.', true)
+		show('연결하지 못했어요. 설정에서 다시 시도해 주세요.', true)
 		return
 	}
 	if (!consumeSpotifyState(qs.get('state'))) {
-		show('연결 요청을 확인하지 못했어요. 설정에서 다시 시도해 주세요.', true)
+		show('연결하지 못했어요. 설정에서 다시 시도해 주세요.', true)
 		return
 	}
 	if (!isLoggedIn()) {
@@ -58,7 +58,7 @@ async function run() {
 		show(connectFailureMessage(e), true)
 		return
 	}
-	show('연결됐어요. 설정으로 돌아갑니다…')
+	show('연결했어요. 이동하는 중…')
 	location.replace('/settings/')
 }
 

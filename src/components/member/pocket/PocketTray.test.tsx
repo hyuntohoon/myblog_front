@@ -1,17 +1,20 @@
 import type { PocketLeaf } from '@lib/pocketBuckit/leaf'
-import { render, screen } from '@testing-library/react'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { POCKET_DESIGN_DEFAULTS } from '@lib/pocketBuckit/design'
+import { fireEvent, render, screen } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { PB_BOARD_DROP_EVENT } from '@lib/pocketBuckit/events'
+import { POCKET_DESIGN } from '@lib/pocketBuckit/design'
 import { PocketTray } from './PocketTray'
 import { usePocket } from './PocketBuckitProvider'
 
+const drag = vi.hoisted(() => ({ payload: null as unknown }))
 vi.mock('@lib/auth', () => ({ isLoggedIn: () => true }))
 vi.mock('@lib/owner', () => ({ isOwnerUser: () => false }))
 vi.mock('@lib/pocketBuckit/boardDnd', () => ({
-  boardDragAccepts: () => false,
+  boardDragAccepts: () => drag.payload !== null,
   externalAlbumCopy: () => null,
-  getBoardDnd: () => null,
-  useBoardDnd: () => null,
+  externalTrackCopy: (p: unknown) => p,
+  getBoardDnd: () => drag.payload,
+  useBoardDnd: () => drag.payload,
 }))
 vi.mock('./PocketBuckitProvider', () => ({ usePocket: vi.fn() }))
 
@@ -36,7 +39,7 @@ function leaf(index: number): PocketLeaf {
 
 function pocketValue(shell: 'f2' | 'f6' = 'f2'): ReturnType<typeof usePocket> {
   return {
-    design: { ...POCKET_DESIGN_DEFAULTS, shell },
+    design: { ...POCKET_DESIGN, shell },
     leaves: Array.from({ length: 7 }, (_, index) => leaf(index + 1)),
     open: true,
     setOpen: vi.fn(),
@@ -51,6 +54,7 @@ function pocketValue(shell: 'f2' | 'f6' = 'f2'): ReturnType<typeof usePocket> {
     runUndo: vi.fn(),
     reorderBucket: vi.fn(),
     dropExternalAlbum: vi.fn(),
+    dropExternalTrack: vi.fn(),
   } as unknown as ReturnType<typeof usePocket>
 }
 
@@ -63,7 +67,7 @@ describe('pocketTray overflow=more', () => {
     render(<PocketTray />)
 
     expect(screen.getAllByRole('button', { name: /버킷 열기$/ })).toHaveLength(6)
-    const more = screen.getByRole('link', { name: '숨겨진 버킷 1개 전체 페이지에서 보기' })
+    const more = screen.getByRole('link', { name: '버킷 1개 더 보기' })
     expect(more).toHaveAttribute('href', '/members/?me&tab=bucket')
     expect(more).toHaveClass('lchip')
     expect(more).toHaveStyle({ opacity: '0.7' })
@@ -74,12 +78,33 @@ describe('pocketTray overflow=more', () => {
 
     render(<PocketTray />)
 
-    const more = screen.getByRole('link', { name: '숨겨진 버킷 1개 전체 페이지에서 보기' })
+    const more = screen.getByRole('link', { name: '버킷 1개 더 보기' })
     expect(more).toHaveClass('schip')
     expect(more).toHaveStyle({
       opacity: '1',
       color: 'var(--color-text)',
       background: 'color-mix(in srgb, var(--color-accent) 14%, var(--color-bg))',
     })
+  })
+})
+
+describe('pocketTray song drop', () => {
+  afterEach(() => {
+    drag.payload = null
+  })
+
+  it('completes a dropped song itself, so it works on a page without the bucket board', () => {
+    drag.payload = { trackId: 'track-1', albumId: null, title: '곡' }
+    const value = pocketValue()
+    mockUsePocket.mockReturnValue(value)
+    const forwarded = vi.fn()
+    window.addEventListener(PB_BOARD_DROP_EVENT, forwarded)
+    render(<PocketTray />)
+
+    fireEvent.drop(screen.getAllByRole('button', { name: /버킷 열기$/ })[0])
+
+    expect(value.dropExternalTrack).toHaveBeenCalledWith('bucket-1', drag.payload)
+    expect(forwarded).not.toHaveBeenCalled()
+    window.removeEventListener(PB_BOARD_DROP_EVENT, forwarded)
   })
 })

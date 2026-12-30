@@ -1,7 +1,7 @@
 // FEAT-global-search — the header search field + instant dropdown island.
 // Replaces the Pagefind ⌘K dialog as the site's single global search. Public =
 // DB-only (no Spotify candidate rows). Dropdown groups 평론(reviews, from the
-// build-time index) + 아티스트/앨범/트랙 (unified search); artist/review rows
+// build-time index) + 아티스트/앨범/곡 (unified search); artist/review rows
 // navigate (hub / review page), album/track rows open the app-wide album
 // overlay (ARCH-entity-interaction-unify Step 3; id-less rows stay static).
 // Enter on an active row navigates or opens; otherwise → the full /search page.
@@ -10,6 +10,7 @@ import type { ReviewHit } from '@lib/reviewIndex'
 import type { AlbumHit, TrackHit } from '@lib/useMusicSearch'
 import { filterReviews, loadReviews } from '@lib/reviewIndex'
 import { useMusicSearch } from '@lib/useMusicSearch'
+import { isApplePlatform } from '@lib/platform'
 import { artistHref, openAlbum, openTrackAlbum, reviewHref } from '@lib/entityLinks'
 import { ResultRow } from './atoms'
 
@@ -52,6 +53,10 @@ export default function HeaderSearch() {
 	const [mobOpen, setMobOpen] = useState(false)
 	const [activeIdx, setActiveIdx] = useState(-1)
 	const [reviews, setReviews] = useState<ReviewHit[]>([])
+	// The text the last finished DB search was for. Until it matches the field,
+	// zero rows mean "not searched yet", not "no results".
+	const [searchedFor, setSearchedFor] = useState('')
+	const sentRef = useRef('')
 	const inputRef = useRef<HTMLInputElement>(null)
 	const wrapRef = useRef<HTMLDivElement>(null)
 	const debounceRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
@@ -74,6 +79,11 @@ export default function HeaderSearch() {
 		document.addEventListener('astro:after-swap', onSwap)
 		return () => document.removeEventListener('astro:after-swap', onSwap)
 	}, [])
+
+	// The hint names the key this keyboard has. Set after mount: the static HTML
+	// is one file for every platform.
+	const [apple, setApple] = useState(false)
+	useEffect(() => setApple(isApplePlatform()), [])
 
 	// ⌘K / Ctrl+K focuses the field (the single global owner, post-Pagefind)
 	useEffect(() => {
@@ -102,6 +112,13 @@ export default function HeaderSearch() {
 		return () => window.removeEventListener('mousedown', onDown)
 	}, [open, mobOpen])
 
+	// A closed dropdown has no active row: Enter after Escape searches instead of
+	// opening the row the arrows had reached.
+	useEffect(() => {
+		if (!open)
+			setActiveIdx(-1)
+	}, [open])
+
 	// focus the field as soon as the mobile overlay opens
 	useEffect(() => {
 		if (mobOpen)
@@ -115,11 +132,17 @@ export default function HeaderSearch() {
 		const v = q.trim()
 		if (!v) {
 			setReviews([])
+			sentRef.current = ''
 			setCoreQuery('')
 			return
 		}
 		debounceRef.current = setTimeout(() => {
-			setCoreQuery(v)
+			// Setting the same query again would cancel its running search without
+			// starting another.
+			if (sentRef.current !== v) {
+				sentRef.current = v
+				setCoreQuery(v)
+			}
 			loadReviews()
 				.then(idx => setReviews(filterReviews(idx, v).slice(0, DROPDOWN_LIMIT)))
 				// FIX-user-flow-state-consistency leg 3 — the index rejects on failure
@@ -132,8 +155,16 @@ export default function HeaderSearch() {
 
 	// run the DB search once the core query catches up
 	useEffect(() => {
-		if (s.query.trim())
-			runDbSearch()
+		if (!s.query.trim())
+			return
+		let alive = true
+		void runDbSearch().then(() => {
+			if (alive)
+				setSearchedFor(s.query)
+		})
+		return () => {
+			alive = false
+		}
 	}, [s.query, runDbSearch])
 
 	const artists = s.artists.slice(0, DROPDOWN_LIMIT)
@@ -142,8 +173,7 @@ export default function HeaderSearch() {
 	const total = reviews.length + artists.length + albums.length + tracks.length
 
 	// FIX-user-flow-state-consistency leg 3 — the dropdown branched on
-	// `total === 0` alone, and so told the reader ‘q’ 검색 결과 없음 — 철자를
-	// 확인하거나… in three different situations: while the request was still in
+	// `total === 0` alone, and so told the reader ‘q’ 검색 결과 없음 in three different situations: while the request was still in
 	// flight (a false negative on every search, for the length of its round
 	// trip), after it failed outright, and when the answer really was empty.
 	// `s.loading` and `s.searchFailed` were both on the hook and neither was
@@ -156,8 +186,10 @@ export default function HeaderSearch() {
 				s.searchFailed ?
 					'failed' :
 					total === 0 ?
-						'empty' :
+						(searchedFor === q.trim() ? 'empty' : 'loading') :
 						'results'
+	// An empty query has nothing to list, so focus alone opens no dropdown.
+	const dropOpen = open && dropState !== 'idle'
 
 	// ARCH-entity-interaction-unify Step 3: album/track rows open the app-wide
 	// overlay (no page) instead of navigating; close the dropdown on open.
@@ -234,8 +266,6 @@ export default function HeaderSearch() {
 	let cursor = -1
 	const idx = () => (cursor += 1)
 
-	const footLabel = q.trim() ? `‘${q.trim()}’ 전체 결과 보기` : '둘러보기 — 전체 카탈로그'
-
 	function onInput(e: React.ChangeEvent<HTMLInputElement>) {
 		setQ(e.target.value)
 		setOpen(true)
@@ -250,13 +280,32 @@ export default function HeaderSearch() {
 		submitAll(q)
 	}
 
+	// Tab moved focus out of the search. A null relatedTarget is a pointer press on
+	// something unfocusable (or a button, in Safari) and is left to the outside-press
+	// handler, so pressing a result never closes the list under it.
+	function onBlur(e: React.FocusEvent) {
+		const to = e.relatedTarget as Node | null
+		if (!to || wrapRef.current?.contains(to))
+			return
+		setOpen(false)
+		setMobOpen(false)
+	}
+
+	// Escape from a row or button inside the list; the field handles its own.
+	function onWrapKeyDown(e: React.KeyboardEvent) {
+		if (e.key !== 'Escape' || e.target === inputRef.current)
+			return
+		inputRef.current?.focus()
+		setOpen(false)
+	}
+
 	function onMobClose() {
 		setMobOpen(false)
 		setOpen(false)
 	}
 
 	return (
-		<div className={`gs-search${mobOpen ? ' gs-mob-open' : ''}`} ref={wrapRef}>
+		<div className={`gs-search${mobOpen ? ' gs-mob-open' : ''}`} ref={wrapRef} onBlur={onBlur} onKeyDown={onWrapKeyDown}>
 			<button
 				type="button"
 				className="gs-mob-trigger"
@@ -279,13 +328,13 @@ export default function HeaderSearch() {
 					name="q"
 					className="gs-input"
 					value={q}
-					placeholder="아티스트 · 앨범 · 트랙 · 평론 검색"
+					placeholder="앨범, 아티스트, 곡"
 					aria-label="검색"
 					onChange={onInput}
 					onFocus={() => setOpen(true)}
 					onKeyDown={onKeyDown}
 					role="combobox"
-					aria-expanded={open}
+					aria-expanded={dropOpen}
 					aria-controls="gs-drop"
 				/>
 				{q ?
@@ -299,7 +348,7 @@ export default function HeaderSearch() {
 							✕
 						</button>
 					) :
-					<kbd className="gs-kbd mono">⌘K</kbd>}
+					<kbd className="gs-kbd mono">{apple ? '⌘K' : 'Ctrl K'}</kbd>}
 			</label>
 			{mobOpen && (
 				<button
@@ -312,13 +361,12 @@ export default function HeaderSearch() {
 				</button>
 			)}
 
-			{open && !onSearchPage && (
+			{dropOpen && !onSearchPage && (
 				<div className="gs-drop" id="gs-drop" role="listbox">
 					<div className="gs-drop-scroll">
-						{dropState === 'idle' && <DropNote lead="무엇을 찾으시나요?" sub="아티스트 · 앨범 · 트랙 · 평론을 한 곳에서" />}
 						{dropState === 'loading' && <DropNote lead="검색 중…" />}
-						{dropState === 'failed' && <DropNote lead="검색을 불러오지 못했습니다" sub="서버 또는 네트워크 문제입니다. 잠시 후 다시 시도해 주세요" />}
-						{dropState === 'empty' && <DropNote lead={`‘${q.trim()}’ 검색 결과 없음`} sub="철자를 확인하거나 다른 키워드로 시도해 보세요" />}
+						{dropState === 'failed' && <DropNote lead="검색하지 못했어요" sub="잠시 후 다시 시도해 주세요" />}
+						{dropState === 'empty' && <DropNote lead={`‘${q.trim()}’ 검색 결과 없음`} />}
 						{dropState === 'results' && (
 									<div className="gs-drop-body">
 										{reviews.length > 0 && (
@@ -335,7 +383,6 @@ export default function HeaderSearch() {
 															active={i === activeIdx}
 															onHover={() => setActiveIdx(i)}
 															idAttr={i}
-															trailing={<span className="gs-row-go mono" aria-hidden="true">평론 →</span>}
 															action={{ type: 'navigate', href: reviewHref(r.slug) }}
 														/>
 													)
@@ -357,7 +404,6 @@ export default function HeaderSearch() {
 															active={i === activeIdx}
 															onHover={() => setActiveIdx(i)}
 															idAttr={i}
-															trailing={a.id ? <span className="gs-row-go mono" aria-hidden="true">허브 →</span> : undefined}
 															action={a.id ? { type: 'navigate', href: artistHref(a.id) } : { type: 'static' }}
 														/>
 													)
@@ -378,7 +424,6 @@ export default function HeaderSearch() {
 															active={i === activeIdx}
 															onHover={() => setActiveIdx(i)}
 															idAttr={i}
-															trailing={a.id ? <span className="gs-row-go mono" aria-hidden="true">상세 →</span> : undefined}
 															action={a.id ? { type: 'button', onClick: () => openAlbumRow(a) } : { type: 'static' }}
 														/>
 													)
@@ -386,7 +431,7 @@ export default function HeaderSearch() {
 											</Group>
 										)}
 										{tracks.length > 0 && (
-											<Group label="트랙" count={tracks.length}>
+											<Group label="곡" count={tracks.length}>
 												{tracks.map((t) => {
 													const i = idx()
 													return (
@@ -399,7 +444,6 @@ export default function HeaderSearch() {
 															active={i === activeIdx}
 															onHover={() => setActiveIdx(i)}
 															idAttr={i}
-															trailing={t.albumId ? <span className="gs-row-go mono" aria-hidden="true">앨범 →</span> : undefined}
 															action={t.albumId ? { type: 'button', onClick: () => openTrackRow(t) } : { type: 'static' }}
 														/>
 													)
@@ -415,7 +459,7 @@ export default function HeaderSearch() {
 						onMouseDown={onFootDown}
 					>
 						<span className="mono gs-foot-all">
-{footLabel}
+{`‘${q.trim()}’ 전체 결과 보기`}
 <span aria-hidden="true"> →</span>
       </span>
 						<span className="gs-foot-hints mono">

@@ -139,7 +139,7 @@ describe('youTubePlayerDock visibility lifecycle', () => {
     render(<YouTubePlayerDock onChooseVideo={vi.fn()} />)
 
     expect(mocks.setHost).not.toHaveBeenCalled()
-    expect(screen.getByRole('status')).toHaveTextContent('480px')
+    expect(screen.getByRole('status')).toHaveTextContent('화면이 좁아 영상을 볼 수 없어요')
     expect(screen.queryByRole('region', { name: 'YouTube 플레이어' })).not.toBeInTheDocument()
   })
 })

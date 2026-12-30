@@ -26,13 +26,13 @@ function bucket(over: Partial<BoardBucket> = {}): BoardBucket {
 const OPTS = { order: 'pinned' as const, treeDepth: 0 as const }
 
 describe('bucketsToLeaves — the playback leaf', () => {
-  const queue = bucket({ id: 'pq', name: '재생 대기열', kind: PLAYBACK_KIND, type: PLAYBACK_TYPE })
+  const queue = bucket({ id: 'pq', name: '대기열', kind: PLAYBACK_KIND, type: PLAYBACK_TYPE })
 
   it('queues rather than collects, and takes tracks AND albums', () => {
     const [leaf] = bucketsToLeaves([queue], OPTS)
     expect(leaf.action).toBe('queue')
-    expect(leaf.verb).toBe('재생 대기열에 추가')
-    expect(leaf.accepts).toBe('트랙 · 앨범')
+    expect(leaf.verb).toBe('대기열에 담기')
+    expect(leaf.accepts).toBe('곡, 앨범')
   })
 
   it('is marked ordered — its position IS the play order', () => {

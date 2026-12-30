@@ -123,9 +123,9 @@ export default function AddAlbumModal({ bucketName, onAdd, onClose, existingAlbu
       const outcome = await onAdd({ id: albumId, title: hit.title })
       if (outcome.status === 'added')
         // 충돌 #1's class: `alreadyReviewed` is an album this member has RATED.
-        setNotice(outcome.alreadyReviewed ? `“${hit.title}” 담음 · 이미 평가한 앨범이에요` : `“${hit.title}” 담았습니다`)
+        setNotice(outcome.alreadyReviewed ? `“${hit.title}” 담았어요. 이미 평가한 앨범이에요` : `“${hit.title}” 담았어요`)
       else if (outcome.status === 'conflict')
-        setNotice(`“${hit.title}” 은 이미 이 버킷에 있어요`)
+        setNotice('이미 이 버킷에 있어요')
       else
         setNotice(outcome.message)
     }
@@ -153,7 +153,7 @@ export default function AddAlbumModal({ bucketName, onAdd, onClose, existingAlbu
             <input
 	ref={inputRef}
 	className="qb-modal-search-input"
-	placeholder="앨범을 검색…"
+	placeholder="앨범 검색"
 	value={search.query}
 	onChange={onQueryChange}
 	onKeyDown={onKeyDown}
@@ -167,16 +167,16 @@ export default function AddAlbumModal({ bucketName, onAdd, onClose, existingAlbu
 	className="qb-modal-spotify-btn"
 	onClick={doSpotify}
 	disabled={search.loading || search.spotifyCooldown}
-	title={search.spotifyCooldown ? '잠시 후 다시 시도 (Spotify 쿨다운)' : 'Spotify에서 검색 + DB 동기화'}
+	title={search.spotifyCooldown ? '잠시 후 다시 시도해 주세요' : undefined}
           >
-            Spotify 싱크
+            Spotify에서 찾기
           </button>
         </div>
 
         {statusText && <p className="qb-modal-status">{statusText}</p>}
         {search.syncRequested && (
           <button type="button" className="qb-modal-refresh mono" onClick={() => void search.runDbSearch()} disabled={search.loading}>
-            {search.loading ? '불러오는 중…' : '카탈로그 새로고침'}
+            {search.loading ? '불러오는 중…' : '다시 검색'}
           </button>
         )}
 

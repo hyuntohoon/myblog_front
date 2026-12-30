@@ -11,7 +11,7 @@ afterEach(() => {
   setMode.mockReset()
 })
 
-const slider = () => screen.getByLabelText('음량') as HTMLInputElement
+const slider = () => screen.getByLabelText('볼륨') as HTMLInputElement
 
 describe('volume slider', () => {
   it('sends the chosen volume', () => {

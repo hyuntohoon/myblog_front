@@ -16,8 +16,8 @@ import { TrackRow } from './TrackRow'
 describe('trackRow — identity actions', () => {
 	it('open wraps only the identity cell in a button', () => {
 		const fire = vi.fn()
-		render(<TrackRow title="Track A" actions={{ open: { fire, title: '작품 상세' } }} />)
-		fireEvent.click(screen.getByTitle('작품 상세'))
+		render(<TrackRow title="Track A" actions={{ open: { fire, title: '앨범 보기' } }} />)
+		fireEvent.click(screen.getByTitle('앨범 보기'))
 		expect(fire).toHaveBeenCalledTimes(1)
 		expect(screen.getAllByRole('button')).toHaveLength(1) // just the identity button, no whole-row wrapper
 	})
@@ -43,8 +43,8 @@ describe('trackRow — identity actions', () => {
 	it('open wins if both open and openLyrics are somehow granted', () => {
 		const openFire = vi.fn()
 		const lyricsFire = vi.fn()
-		render(<TrackRow title="Track A" actions={{ open: { fire: openFire, title: '작품 상세' }, openLyrics: { fire: lyricsFire, title: '가사 보기' } }} />)
-		fireEvent.click(screen.getByTitle('작품 상세'))
+		render(<TrackRow title="Track A" actions={{ open: { fire: openFire, title: '앨범 보기' }, openLyrics: { fire: lyricsFire, title: '가사 보기' } }} />)
+		fireEvent.click(screen.getByTitle('앨범 보기'))
 		expect(openFire).toHaveBeenCalledTimes(1)
 		expect(lyricsFire).not.toHaveBeenCalled()
 	})

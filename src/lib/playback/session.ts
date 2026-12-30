@@ -29,7 +29,7 @@ import type { OwnershipMessage } from './ownership'
 import { captureAuthEpoch, isAuthEpochCurrent, subscribeAuthIdentity } from '@lib/authIdentity'
 import { deleteBucketItem, replacePlaybackQueue } from '@lib/buckets'
 import { bucketStore } from '@lib/pocketBuckit/bucketStore'
-import { getInPageDeviceId, getStreamingToken, IN_PAGE_MESSAGE, MYBLOG_PLAYBACK_CHANGED } from '@lib/spotifyPlayback'
+import { getInPageDeviceId, getStreamingToken, IN_PAGE_MESSAGE, MYBLOG_PLAYBACK_CHANGED, noteActiveDevice } from '@lib/spotifyPlayback'
 import { closeYouTubePlayer, getActiveProvider, getTrackLiked, getYouTubeNowPlaying, listDevices, play, providerStore, sendPlaybackMode, sendPlayerCommand, setTrackLiked, transferPlayback, tryPlayYouTubeTrack } from './provider'
 import { rememberSpotifyLibraryProbe, rememberSpotifyTransportProbe } from '@lib/spotifyCapability'
 import { readLivePlayback } from '@components/member/lyrics/playback.api'
@@ -52,6 +52,11 @@ export interface SessionNotice {
    * one, and surfaces branch on `reason` to decide whether to offer a retry.
    */
   reason?: PlayFailure['reason'] | 'no-active-device'
+  /**
+   * The row whose START failed, for 다시 시도. Absent on every other failure: after a
+   * failed pause, seek or skip, "retry" would restart a song nobody asked to restart.
+   */
+  retryItemId?: string
 }
 
 /**
@@ -201,7 +206,8 @@ type SessionCommand =
 	{ kind: 'next' } |
 	{ kind: 'previous' } |
 	{ kind: 'mode', cmd: PlaybackModeCommand } |
-	{ kind: 'transfer', deviceId: string } |
+	/** `keepPaused` is absent from a tab older than the field: the transfer then plays, as it did. */
+	{ kind: 'transfer', deviceId: string, keepPaused?: boolean } |
 	/**
 	 * "기기 다시 찾기". A mirror lists devices for its own picker perfectly well,
 	 * but the RECOVERY is the owner's to make: `noActiveDevice` is broadcast
@@ -217,31 +223,22 @@ type SessionCommand =
 	 */
 	{ kind: 'queue-jump', items: QueueEntry[], index: number, context: JumpContext | null }
 
-interface BroadcastSessionState {
-  currentItemId: string | null
-  /**
-   * Carried across tabs for the same reason `currentItemId` is: after #348 the
-   * session can be describing playback that matches no queue row, and that is the
-   * only field saying so. Leaving it out would make a mirror render "nothing is
-   * playing" while the owner is showing a track — worse than before mirroring,
-   * because the mirror looks confidently wrong rather than empty.
-   */
-  external: ExternalNowPlaying | null
-  playing: boolean
+/**
+ * What describes THIS TAB and is not sent to the others. Every other key describes
+ * Spotify and is shared: a new key of `PlaybackSessionState` that is neither listed
+ * here nor sent and applied below is a type error. `external` and `noActiveDevice`
+ * are shared so a mirror neither looks empty while the owner shows a song nor offers
+ * a transport the owner knows is dead; `activeDeviceId` so that a tab left alone
+ * still knows where the sound is.
+ */
+type TabOnlyKey =
+	'capabilityTier' | 'devices' | 'liked' | 'reconnect' | 'discoveryFailed' |
+	'busy' | 'pendingItemId' | 'pendingLabel' | 'transportBusy' |
+	'isOwner' | 'ownerPresent' | 'ownerRung'
+type SharedSessionState = Omit<PlaybackSessionState, TabOnlyKey>
+/** `performance.now()` differs per document, so the anchor crosses in epoch time. */
+type BroadcastSessionState = Omit<SharedSessionState, 'anchor'> & {
   anchor: { ms: number, anchorEpochMs: number } | null
-  durationMs: number | null
-  rung: PlayRung | null
-  degraded: boolean
-  device: PlaybackDevice | null
-  /**
-   * Carried across tabs because it describes SPOTIFY, not this tab: a mirror whose
-   * owner just learned there is no device must not keep offering a live transport.
-   */
-  noActiveDevice: boolean
-  shuffle: boolean | null
-  repeat: RepeatMode | null
-  volumePercent: number | null
-  notice: SessionNotice | null
 }
 
 const EMPTY: PlaybackSessionState = {
@@ -312,11 +309,14 @@ let reissueBusyTries = 0
 // the same reason as the block above: `patch()` re-decides the timer. The block
 // that owns it is at `armExternalWatch`.
 const externalWatchers = new Set<symbol>()
+const idleWatchers = new Set<symbol>()
 let externalWatchTimer: ReturnType<typeof setTimeout> | null = null
 let externalWatchFailures = 0
 let externalWatchBlocked = false
 let externalWatchReading = false
 let externalPausedSinceMs: number | null = null
+let playbackSignalRun = 0
+let lastSignalReadMs = Number.NEGATIVE_INFINITY
 
 function patch(p: Partial<PlaybackSessionState>): void {
   const previousItemId = current.currentItemId
@@ -354,6 +354,7 @@ function patch(p: Partial<PlaybackSessionState>): void {
  * any window width, including one that varies per request.
  */
 let localWriteSeq = 0
+let lastLocalWriteMs = Number.NEGATIVE_INFINITY
 let adoptionGeneration = 0
 let liveSync: Promise<void> | null = null
 
@@ -505,11 +506,18 @@ let playbackChangeAdoption: Promise<LivePlayback | null> | null = null
  */
 type IntentKey = 'transport' | 'seek' | 'mode:shuffle' | 'mode:repeat' | 'mode:volume'
 const intentInFlight = new Set<IntentKey>()
-const intentPending = new Map<IntentKey, () => Promise<unknown>>()
+const intentPending = new Map<IntentKey, { run: () => Promise<unknown>, atMs: number }>()
+
+/**
+ * A remembered ⏮ ⏯ ⏭ or seek older than this is dropped, with the failure sentence:
+ * behind a command that stalled until its timeout, it would move the player seconds
+ * after the press. Modes are exempt — a late volume is still the volume asked for.
+ */
+const PENDING_INTENT_MAX_AGE_MS = 3_000
 
 async function coalesced<T>(key: IntentKey, run: () => Promise<T>): Promise<T | null> {
   if (intentInFlight.has(key)) {
-    intentPending.set(key, run)
+    intentPending.set(key, { run, atMs: performance.now() })
     return null
   }
   intentInFlight.add(key)
@@ -523,10 +531,14 @@ async function coalesced<T>(key: IntentKey, run: () => Promise<T>): Promise<T | 
       if (!next)
         return result
       intentPending.delete(key)
+      if (!key.startsWith('mode:') && performance.now() - next.atMs > PENDING_INTENT_MAX_AGE_MS) {
+        authoritativePatch({ notice: noticeForCommand({ ok: false, reason: 'transient' }) })
+        return result
+      }
       // Deliberately NOT returned to this caller — its own intent already ran and
       // its outcome is what it asked about. The drained one belongs to the press
       // that was pended, which was told `null` at the time.
-      await next()
+      await next.run()
     }
   }
   finally {
@@ -638,6 +650,9 @@ function writeReconnectFlag(on: boolean): void {
 
 function authoritativePatch(p: Partial<PlaybackSessionState>): void {
   localWriteSeq += 1
+  // Only what a late answer could undo: a notice alone changes nothing on screen.
+  if ('playing' in p || 'currentItemId' in p || 'anchor' in p)
+    lastLocalWriteMs = performance.now()
   patch(p)
 }
 
@@ -660,6 +675,7 @@ function broadcastState(): void {
     degraded: current.degraded,
     device: current.device,
     noActiveDevice: current.noActiveDevice,
+    activeDeviceId: current.activeDeviceId,
     shuffle: current.shuffle,
     repeat: current.repeat,
     volumePercent: current.volumePercent,
@@ -678,7 +694,7 @@ function applyBroadcastState(payload: unknown): void {
         wallMs: performance.now() - (Date.now() - state.anchor.anchorEpochMs),
       } :
     null
-  patch({
+  const shared: SharedSessionState = {
     currentItemId: state.currentItemId,
     external: state.external,
     playing: state.playing,
@@ -688,12 +704,13 @@ function applyBroadcastState(payload: unknown): void {
     degraded: state.degraded,
     device: state.device,
     noActiveDevice: state.noActiveDevice ?? false,
+    activeDeviceId: state.activeDeviceId ?? null,
     shuffle: state.shuffle,
     repeat: state.repeat,
     volumePercent: state.volumePercent,
     notice: state.notice,
-    ownerRung: state.rung,
-  })
+  }
+  patch({ ...shared, ownerRung: state.rung })
 }
 
 async function gate(command: SessionCommand): Promise<boolean> {
@@ -777,14 +794,14 @@ function noticeForFailure(f: PlayFailure): SessionNotice {
  */
 function noticeForCommand(r: Exclude<PlayerCommandOutcome, { ok: true }>): SessionNotice {
   if (r.reason === 'no-capability')
-    return { tone: 'error', message: '이 계정/기기에선 재생 제어를 사용할 수 없어요', reason: 'no-capability' }
+    return { tone: 'error', message: '이 계정이나 기기에서는 조작할 수 없어요', reason: 'no-capability' }
   // Step 3 — a SEPARATE sentence, because the member's next action is different.
   // "이 계정에선 안 돼요" is a dead end; this one names the thing that fixes it.
   if (r.reason === 'no-active-device')
-    return { tone: 'error', message: 'Spotify에 재생 중인 기기가 없어요. 앱에서 재생을 시작하면 여기서 조작할 수 있어요', reason: 'no-active-device' }
+    return { tone: 'error', message: '재생 중인 기기가 없어요. Spotify 앱에서 재생을 시작해 주세요', reason: 'no-active-device' }
   if (r.reason === 'token')
-    return { tone: 'error', message: '제어에 실패했어요. 잠시 후 다시 시도해 주세요', reason: 'token' }
-  return { tone: 'error', message: '제어에 실패했어요. 잠시 후 다시 시도해 주세요', reason: 'transient' }
+    return { tone: 'error', message: '조작하지 못했어요. 잠시 후 다시 시도해 주세요', reason: 'token' }
+  return { tone: 'error', message: '조작하지 못했어요. 잠시 후 다시 시도해 주세요', reason: 'transient' }
 }
 
 /**
@@ -798,9 +815,9 @@ function noticeForCommand(r: Exclude<PlayerCommandOutcome, { ok: true }>): Sessi
  * `confirmRemote: false` where the device was demonstrably playing a moment ago (a
  * natural advance, ⏮) — see `PlayOptions`. A fresh press keeps the default.
  */
-async function playFrom(index: number, opts?: PlayOptions): Promise<PlayOutcome | null> {
+async function playFrom(index: number, opts?: PlayOptions, offerRetry = true): Promise<PlayOutcome | null> {
   try {
-    return await playFromIndex(index, opts)
+    return await playFromIndex(index, opts, offerRetry)
   }
   catch (e) {
     // Every return path clears `pendingItemId`; a throw must not leave the bar
@@ -811,11 +828,13 @@ async function playFrom(index: number, opts?: PlayOptions): Promise<PlayOutcome 
   }
 }
 
-async function playFromIndex(index: number, opts: PlayOptions | undefined): Promise<PlayOutcome | null> {
+async function playFromIndex(index: number, opts: PlayOptions | undefined, offerRetry: boolean): Promise<PlayOutcome | null> {
   const rows = queueRows()
   const head = rows[index]
   if (!head)
     return null
+  const startFailed = (f: PlayFailure): SessionNotice =>
+    offerRetry ? { ...noticeForFailure(f), retryItemId: head.itemId } : noticeForFailure(f)
   patch({ busy: true, pendingItemId: head.itemId, pendingLabel: null })
   // IDENTITY-ALIGNED (ARCH-playback-authority-convergence Step 1). `resolveTail`
   // used to hand back a filtered `string[]`, so a head that could not resolve made
@@ -826,7 +845,7 @@ async function playFromIndex(index: number, opts: PlayOptions | undefined): Prom
   const tail = await resolveTail(tailRowsFrom(rows.slice(index)))
   if (tail.resolved.length === 0) {
     const unresolvable: PlayFailure = { ok: false, reason: 'unresolvable', message: '이 곡을 재생할 수 없어요.' }
-    authoritativePatch({ busy: false, pendingItemId: null, notice: noticeForFailure(unresolvable) })
+    authoritativePatch({ busy: false, pendingItemId: null, notice: startFailed(unresolvable) })
     return unresolvable
   }
   const started = tail.resolved[0]
@@ -838,7 +857,7 @@ async function playFromIndex(index: number, opts: PlayOptions | undefined): Prom
   if (!r.ok) {
     // T2: a play failure PRESERVES the queue. Nothing is removed, nothing is
     // reordered — the rows stay exactly as they were and only the notice changes.
-    authoritativePatch({ busy: false, pendingItemId: null, notice: noticeForFailure(r) })
+    authoritativePatch({ busy: false, pendingItemId: null, notice: startFailed(r) })
     return r
   }
   // AUTHORITATIVE: this is the local action's own confirmed result. `play()` just
@@ -857,7 +876,7 @@ async function playFromIndex(index: number, opts: PlayOptions | undefined): Prom
     playing: true,
     rung: r.rung,
     degraded: r.degraded,
-    anchor: { ms: 0, wallMs: performance.now() },
+    anchor: r.anchor ?? { ms: 0, wallMs: performance.now() },
     durationMs: null,
     // Rung 2 MUST say it is degraded — the shipped ladder makes that the caller's
     // obligation and both forms are callers. `IN_PAGE_MESSAGE` is that sentence.
@@ -922,10 +941,10 @@ const QUEUE_REISSUE_DEBOUNCE_MS = 300
  * order that will play. Saying so is the difference between a queue that lies and
  * a queue that admits it (the RFC's own "no silent failures").
  */
-const QUEUE_REISSUE_FAILED = '대기열 순서를 재생기에 반영하지 못했어요. 잠시 후 다시 시도해 주세요'
+const QUEUE_REISSUE_FAILED = '바꾼 순서대로 재생하지 못해요. 잠시 후 다시 시도해 주세요'
 
 /** A takeover that could not move the audio must not move the lease either. */
-const TAKEOVER_FAILED = '재생 제어를 가져오지 못했어요. 잠시 후 다시 시도해 주세요'
+const TAKEOVER_FAILED = '이 탭에서 재생하지 못했어요. 잠시 후 다시 시도해 주세요'
 
 /**
  * The rows that will play AFTER the current one, as a comparable signature.
@@ -1371,6 +1390,7 @@ async function adoptLive(seen?: LivePlayback): Promise<LivePlayback | null> {
   // A read that got this far carries a device and a track, whatever else it says:
   // the recoverable half of the capability split is over (E1).
   deviceSeen()
+  noteActiveDevice(live.deviceId ?? null)
   const device: PlaybackDevice | null = live.deviceId ?
 {
     id: live.deviceId,
@@ -1473,10 +1493,10 @@ export interface ReplaceOutcome {
 
 export interface UndoOutcome { ok: boolean, message: string }
 
-const REPLACE_FAILED = '재생 대기열을 바꾸지 못했어요'
+const REPLACE_FAILED = '대기열을 바꾸지 못했어요'
 const UNDO_FAILED = '이전 대기열을 되돌리지 못했어요'
 /** Reused verbatim from the board's album-expansion path — one sentence per situation. */
-const NO_TRACKS = '이 앨범은 아직 트랙 정보가 없어요'
+const NO_TRACKS = '이 앨범은 아직 곡 정보가 없어요'
 
 /**
  * The most track ids one replace may carry — the endpoint's own `track_ids` bound
@@ -1543,10 +1563,10 @@ function rereadAfterFailedReplace(): void {
 
 function replacedMessage(intent: ReplaceIntent, count: number, degraded: boolean): string {
   const head = intent.kind === 'album' ?
-    `재생 대기열을 이 앨범 ${count}곡으로 바꿨어요` :
+    `대기열을 이 앨범 ${count}곡으로 바꿨어요` :
     intent.kind === 'tracks' ?
-      `재생 대기열을 고른 ${count}곡으로 바꿨어요` :
-      '재생 대기열을 이 곡으로 바꿨어요'
+      `대기열을 고른 ${count}곡으로 바꿨어요` :
+      '대기열을 이 곡으로 바꿨어요'
   // Rung 2's quality limit was said by the surfaces this replaces; keep saying it.
   const tail = degraded ? ` · ${IN_PAGE_MESSAGE}` : ''
   return `${head}${tail}`
@@ -1571,7 +1591,7 @@ async function undoReplace(bucketId: string, trackIds: string[]): Promise<UndoOu
     // addresses a row that no longer exists. Clear it before asking what is live.
     authoritativePatch({ currentItemId: null })
     await syncFromLive()
-    return { ok: true, message: '이전 재생 대기열로 되돌렸어요' }
+    return { ok: true, message: '이전 대기열로 되돌렸어요' }
   }
   catch {
     rereadAfterFailedReplace()
@@ -1697,6 +1717,9 @@ async function toggleLiked(): Promise<SetTrackLikedOutcome | null> {
   }
 }
 
+/** The volume the device last had, for a rollback: during a drag the screen is ahead of it. */
+let deviceVolume: number | null = null
+
 async function setMode(cmd: PlaybackModeCommand): Promise<PlaybackModeOutcome | null> {
   if (getActiveProvider() === 'youtube')
     return { ok: false, reason: 'no-capability' }
@@ -1711,6 +1734,12 @@ async function setMode(cmd: PlaybackModeCommand): Promise<PlaybackModeOutcome | 
   // threw away every value a volume drag produced while one request was in
   // flight — the last one included, so the speaker settled on whichever value
   // happened to win the race rather than on where the member left the slider.
+  if (cmd.kind === 'volume') {
+    if (intentInFlight.has('mode:volume')) // remembered, not sent yet: the thumb must stay under the pointer
+      authoritativePatch({ volumePercent: cmd.percent })
+    else
+      deviceVolume = current.volumePercent
+  }
   return coalesced(`mode:${cmd.kind}` as const, () => runMode(cmd))
 }
 
@@ -1730,7 +1759,7 @@ async function runMode(cmd: PlaybackModeCommand): Promise<PlaybackModeOutcome> {
   const before = {
     shuffle: current.shuffle,
     repeat: current.repeat,
-    volumePercent: current.volumePercent,
+    volumePercent: cmd.kind === 'volume' ? deviceVolume : current.volumePercent,
   }
   let optimisticPatch: Partial<PlaybackSessionState>
   if (cmd.kind === 'shuffle')
@@ -1742,6 +1771,8 @@ async function runMode(cmd: PlaybackModeCommand): Promise<PlaybackModeOutcome> {
   authoritativePatch(optimisticPatch)
   const r = await sendPlaybackMode(cmd)
   if (r.ok) {
+    if (cmd.kind === 'volume')
+      deviceVolume = cmd.percent
     deviceSeen()
     return r
   }
@@ -1750,6 +1781,8 @@ async function runMode(cmd: PlaybackModeCommand): Promise<PlaybackModeOutcome> {
     authoritativePatch({ volumePercent: before.volumePercent })
   }
   else if (r.reason === 'no-capability') {
+    // Refused, so the device still has the old value.
+    authoritativePatch(rollbackFor(cmd, before))
     rememberSpotifyTransportProbe('no-capability')
     patch({ capabilityTier: 'fallback' })
   }
@@ -1765,6 +1798,9 @@ async function runMode(cmd: PlaybackModeCommand): Promise<PlaybackModeOutcome> {
     patch({ noActiveDevice: true, notice: noticeForCommand({ ok: false, reason: 'no-active-device' }) })
   }
   else {
+    // Back to the last known value first: after a drag two failures can share one
+    // read, which the second makes stale, and nothing else would correct the thumb.
+    authoritativePatch(rollbackFor(cmd, before))
     // The old card reconciled transient/token failures with its ordinary one-shot.
     void syncFromLive()
   }
@@ -1792,7 +1828,12 @@ async function refreshDevices() {
   return r
 }
 
-async function transferTo(deviceId: string, opts?: { raiseInPageFirst?: boolean, keepPaused?: boolean }): Promise<TransferOutcome> {
+export type DeviceTransferResult =
+	TransferOutcome |
+	/** Handed to the owning tab, which moves the sound (or says it could not). */
+	{ ok: false, reason: 'forwarded' }
+
+async function transferTo(deviceId: string, opts?: { raiseInPageFirst?: boolean, keepPaused?: boolean }): Promise<DeviceTransferResult> {
   // GATED (ARCH-playback-authority-convergence Step 1), and the two halves are
   // gated DIFFERENTLY on purpose.
   //
@@ -1809,8 +1850,11 @@ async function transferTo(deviceId: string, opts?: { raiseInPageFirst?: boolean,
     if (!await playbackOwnership.ensureOwner())
       return { ok: false, reason: 'transient' }
   }
-  else if (!current.isOwner && !await gate({ kind: 'transfer', deviceId })) {
-    return { ok: false, reason: 'transient' }
+  else if (!current.isOwner) {
+    // `gate` also answers false when nobody owned playback and the claim failed.
+    const forwarded = current.ownerPresent
+    if (!await gate({ kind: 'transfer', deviceId, keepPaused: opts?.keepPaused }))
+      return { ok: false, reason: forwarded ? 'forwarded' : 'transient' }
   }
   const r = await transferPlayback(deviceId, opts)
   if (!r.ok)
@@ -1870,6 +1914,8 @@ async function runSeek(target: number, onReanchored?: () => void): Promise<Playe
   if (!result.ok) {
     recordControlFailure(result)
     authoritativePatch({ notice: noticeForCommand(result) })
+    if (isRestricted(result))
+      void syncFromLive()
     return result
   }
 
@@ -2107,6 +2153,24 @@ async function jumpToSpotifyQueue(items: QueueEntry[], index: number, context: J
   return { ok: false, reason: 'unconfirmed' }
 }
 
+function isRestricted(r: PlayerCommandOutcome): boolean {
+  return !r.ok && r.reason === 'transient' && r.restricted === true
+}
+
+/**
+ * Pause or resume. A restriction usually means Spotify is already there — paused on
+ * the phone a moment ago — so read once, and call it done when that is the case.
+ */
+async function sendPlaying(playing: boolean): Promise<PlayerCommandOutcome> {
+  const r = await sendPlayerCommand({ kind: playing ? 'play' : 'pause' })
+  if (isRestricted(r)) {
+    await syncFromLive()
+    if (current.playing === playing)
+      return { ok: true }
+  }
+  return r
+}
+
 async function runTogglePlay(): Promise<void> {
   // Anything we can SEE, we can control. Gating this on `currentItemId` was the
   // shipped bug: a track playing from an album page or a phone showed up nowhere
@@ -2132,14 +2196,14 @@ async function runTogglePlay(): Promise<void> {
     // applied would be a worse failure than the stale order it is protecting.
   }
   // No `busy` here either — see `runSeek`. ⏯⏯ is the same double-press ⏭⏭ is.
-  const r = await sendPlayerCommand({ kind: current.playing ? 'pause' : 'play' })
+  const nowPlaying = !current.playing
+  const r = await sendPlaying(nowPlaying)
   if (!r.ok) {
     recordControlFailure(r)
     authoritativePatch({ notice: noticeForCommand(r) })
     return
   }
   deviceSeen()
-  const nowPlaying = !current.playing
   // AUTHORITATIVE — this is exactly the RFC's own recorded bug ("start playback
   // and the panel shows ▶, pause and it snaps back to Ⅱ"): `sendPlayerCommand`
   // already dispatched `MYBLOG_PLAYBACK_CHANGED` before returning here, which may
@@ -2172,6 +2236,41 @@ function startingPlay(): boolean {
   return current.pendingItemId !== null || current.pendingLabel !== null
 }
 
+/**
+ * When ⏭/⏮ reads back where the new song is, after the play was accepted. Late enough
+ * for a slow device to have started; the one read is all it gets.
+ */
+export const SKIP_CONFIRM_MS = 1_500
+
+/**
+ * ⏭/⏮ inside the queue. They skip the ladder's read-back (the device was just playing),
+ * so the position starts as a guess of 0; one read, 1:1 with the press, measures it.
+ */
+async function skipTo(index: number): Promise<void> {
+  const sentMs = performance.now()
+  const r = await playFrom(index, { confirmRemote: false }, false)
+  if (r?.ok)
+    void confirmSkipPosition(sentMs)
+}
+
+async function confirmSkipPosition(sentMs: number): Promise<void> {
+  const { anchor } = current
+  const trackId = currentSpotifyTrackId()
+  if (!trackId)
+    return
+  await new Promise(resolve => setTimeout(resolve, SKIP_CONFIRM_MS))
+  // Any newer press, seek, pause or adoption has replaced the guess already.
+  if (current.anchor !== anchor)
+    return
+  const live = await readLivePlayback()
+  // An answer that still names the song just left — or this one from before the skip,
+  // further along than the time since — must not be adopted: it would put the old row
+  // back as current, near its end, where the next change deletes it as finished.
+  if (current.anchor !== anchor || live.state !== 'playing' || live.trackId !== trackId || (live.progressMs ?? 0) > live.readAtMs - sentMs)
+    return
+  await adoptLive(live)
+}
+
 async function runNext(): Promise<void> {
   if (getActiveProvider() === 'youtube')
     return
@@ -2191,8 +2290,12 @@ async function runPrevious(): Promise<void> {
   if (!current.currentItemId && current.external)
     return externalAdvance('previous')
   const i = rowIndex(current.currentItemId)
-  if (i > 0 && (current.isOwner || await gate({ kind: 'previous' })))
-    await playFrom(i - 1, { confirmRemote: false })
+  if (i < 0 || !(current.isOwner || await gate({ kind: 'previous' })))
+    return
+  if (i > 0)
+    await skipTo(i - 1)
+  else // Nothing before the first row: back to the start of its song.
+    await seekTo(0)
 }
 
 export const playbackSession = {
@@ -2423,6 +2526,7 @@ export const playbackSession = {
     const rows = queueRows()
     const i = rows.findIndex(r => r.itemId === itemId)
     const { bucket } = playbackQueue()
+    const spotifyTrackId = currentSpotifyTrackId()
     // The DELETE endpoint does not mutate bucketStore. Remove the confirmed
     // membership here, while its old index is still knowable, so that index now
     // addresses the successor rather than replaying the deleted row.
@@ -2434,8 +2538,24 @@ export const playbackSession = {
       await playbackSession.playAt(after[nextIdx].itemId)
       return
     }
-    clearBoundaryCheck()
-    authoritativePatch({ currentItemId: null, playing: false, anchor: null, rung: null, degraded: false })
+    if (wasPlaying) {
+      if (!current.isOwner && !await gate({ kind: 'toggle-play' }))
+        return
+      // Still sounding, no longer a row of ours: keep it on the bar until the pause lands.
+      const row = rows[i]
+      authoritativePatch({
+        currentItemId: null,
+        external: {
+          title: row?.title ?? null,
+          artist: row?.artist ?? null,
+          albumCoverUrl: row?.cover ?? null,
+          spotifyTrackId,
+          spotifyAlbumId: null,
+          deviceName: current.device?.name ?? null,
+        },
+      })
+    }
+    await stopAtQueueEnd()
   },
 
   /** Warm the tail's URIs while the user is looking at the queue, so a tap costs no request. */
@@ -2690,16 +2810,21 @@ function soundsInThisTab(): boolean {
   return current.rung === 'in-page'
 }
 
+/** How much of the current track is left by our clock; null when its length is unknown. */
+function remainingMs(): number | null {
+  const row = queueRows()[rowIndex(current.currentItemId)]
+  const duration = current.durationMs ?? (row?.durationSec != null ? row.durationSec * 1000 : null)
+  return duration == null ? null : duration - positionNow()
+}
+
 function scheduleBoundaryCheck(): void {
   clearBoundaryCheck()
   if (!needsBoundaryRead())
     return
-  const i = rowIndex(current.currentItemId)
-  const row = i < 0 ? null : queueRows()[i]
-  const duration = current.durationMs ?? (row?.durationSec != null ? row.durationSec * 1000 : null)
-  if (duration == null)
+  const row = queueRows()[rowIndex(current.currentItemId)] ?? null
+  const remaining = remainingMs()
+  if (remaining == null)
     return
-  const remaining = duration - positionNow()
   const delay = Math.max(500, remaining + BOUNDARY_BUFFER_MS)
   const endingUri = currentSpotifyUri()
   boundaryTimer = setTimeout(() => {
@@ -2838,7 +2963,14 @@ async function runCompletionBurst(endingUri: string | null): Promise<void> {
 //   · it stops on an answer asking again cannot fix (401/403/429) and after
 //     `EXTERNAL_WATCH_FAILURE_BUDGET` failures in a row, until some other read —
 //     a lifecycle event, a press — gets an answer.
+//
+// The mini window asks with `whileIdle` (owner decision 2026-12-24). It is left open
+// with nothing else to wake it, so it is also watched while nothing is known or a
+// pause has outlasted the limit, every `EXTERNAL_IDLE_INTERVAL_MS`, and a stopped
+// watch asks again after `EXTERNAL_BLOCKED_RETRY_MS` instead of waiting for a press.
 export const EXTERNAL_WATCH_INTERVAL_MS = 10_000
+export const EXTERNAL_IDLE_INTERVAL_MS = 5_000
+export const EXTERNAL_BLOCKED_RETRY_MS = 60_000
 export const EXTERNAL_SEEK_TOLERANCE_MS = 2_000
 export const EXTERNAL_PAUSED_WATCH_MS = 5 * 60_000
 export const EXTERNAL_WATCH_FAILURE_BUDGET = 3
@@ -2850,18 +2982,31 @@ function clearExternalWatch(): void {
   }
 }
 
-function shouldWatchExternal(): boolean {
-  if (externalWatchers.size === 0 || externalWatchBlocked)
-    return false
-  if (document.visibilityState === 'hidden' || getActiveProvider() === 'youtube')
-    return false
-  if (!isReader() || soundsInThisTab())
-    return false
+/** This tab may read, and nothing else tells it what is sounding. */
+function mayReadExternal(): boolean {
+  return externalWatchers.size > 0 && document.visibilityState !== 'hidden' && getActiveProvider() !== 'youtube' && isReader() && !soundsInThisTab()
+}
+
+/** A mini window in a second browser tab may not read: the owner tab, perhaps hidden, does. */
+function asksOwnerWhileIdle(): boolean {
+  return idleWatchers.size > 0 && !isReader() && !current.playing && document.visibilityState !== 'hidden' && getActiveProvider() !== 'youtube'
+}
+
+/** How long until the next read; null when there must not be one. */
+function externalWatchDelay(): number | null {
+  if (asksOwnerWhileIdle())
+    return EXTERNAL_IDLE_INTERVAL_MS
+  if (!mayReadExternal())
+    return null
+  if (externalWatchBlocked)
+    return idleWatchers.size > 0 ? EXTERNAL_BLOCKED_RETRY_MS : null
   if (current.playing)
-    return true
+    return EXTERNAL_WATCH_INTERVAL_MS
+  if (idleWatchers.size > 0)
+    return EXTERNAL_IDLE_INTERVAL_MS
   // Paused, or nothing known at all — `armExternalWatch` keeps the stamp null for
   // the latter, so an idle session is never watched.
-  return externalPausedSinceMs != null && performance.now() - externalPausedSinceMs < EXTERNAL_PAUSED_WATCH_MS
+  return externalPausedSinceMs != null && performance.now() - externalPausedSinceMs < EXTERNAL_PAUSED_WATCH_MS ? EXTERNAL_WATCH_INTERVAL_MS : null
 }
 
 /** Re-decide the timer. Called on every state change, so it must stay cheap. */
@@ -2872,12 +3017,13 @@ function armExternalWatch(): void {
     externalPausedSinceMs = null
   else
     externalPausedSinceMs ??= performance.now()
-  if (!shouldWatchExternal()) {
+  const delay = externalWatchDelay()
+  if (delay === null) {
     clearExternalWatch()
     return
   }
   if (externalWatchTimer === null && !externalWatchReading)
-    externalWatchTimer = setTimeout(externalWatchTick, EXTERNAL_WATCH_INTERVAL_MS)
+    externalWatchTimer = setTimeout(externalWatchTick, delay)
 }
 
 /** Any answer from Spotify restarts the interval and lifts a stop. */
@@ -2907,12 +3053,21 @@ function externalChange(live: Extract<LivePlayback, { state: 'playing' | 'paused
 
 async function externalWatchTick(): Promise<void> {
   externalWatchTimer = null
-  if (!shouldWatchExternal())
+  if (externalWatchDelay() === null)
     return
-  if (settlingPlayback()) {
-    armExternalWatch()
-    return
-  }
+  if (asksOwnerWhileIdle())
+    playbackOwnership.post({ type: 'sync-request' })
+  else if (!settlingPlayback())
+    await readExternal()
+  armExternalWatch()
+}
+
+/**
+ * Read once and adopt only a change. False when the answer agreed with the session,
+ * so a caller that KNOWS something changed can ask again; true when asking again
+ * would add nothing (adopted, superseded) or the read failed: the watch owns retries.
+ */
+async function readExternal(): Promise<boolean> {
   const seq = localWriteSeq
   const generation = adoptionGeneration
   const provider = providerStore.getSnapshot()
@@ -2926,44 +3081,116 @@ async function externalWatchTick(): Promise<void> {
   }
   // The same fences an adoption has: a newer write, adoption or provider wins.
   const superseded = localWriteSeq !== seq || adoptionGeneration !== generation || providerStore.getSnapshot() !== provider || settlingPlayback()
-  if (!superseded && shouldWatchExternal()) {
-    if (live.state === 'unavailable') {
-      externalWatchFailures++
-      if (!live.retryable || externalWatchFailures >= EXTERNAL_WATCH_FAILURE_BUDGET)
-        externalWatchBlocked = true
-    }
-    else if (live.state === 'idle') {
-      // Not adopted on one read: Connect reports a transitional idle between two
-      // tracks, and adopting it would end this watch while the next song starts.
-      // The boundary burst already knows how to tell that from a real stop.
-      externalWatchFailures = 0
-      const i = rowIndex(current.currentItemId)
-      await confirmCompletion(currentSpotifyUri(), i < 0 ? null : queueRows()[i] ?? null)
-    }
-    else {
-      externalWatchFailures = 0
-      if (externalChange(live))
-        await adoptWithPrefetch(live)
-    }
+  if (superseded || !mayReadExternal())
+    return true
+  if (live.state === 'unavailable') {
+    externalWatchFailures++
+    if (!live.retryable || externalWatchFailures >= EXTERNAL_WATCH_FAILURE_BUDGET)
+      externalWatchBlocked = true
+    return true
   }
-  armExternalWatch()
+  externalWatchFailures = 0
+  if (externalWatchBlocked)
+    externalAnswered()
+  if (live.state === 'idle') {
+    if (nothingKnown()) {
+      clearDiscoveryRetry()
+      if (current.discoveryFailed)
+        patch({ discoveryFailed: false })
+      return false
+    }
+    // Not adopted on one read: Connect reports a transitional idle between two
+    // tracks, and adopting it would end this watch while the next song starts.
+    // The boundary burst already knows how to tell that from a real stop.
+    const i = rowIndex(current.currentItemId)
+    await confirmCompletion(currentSpotifyUri(), i < 0 ? null : queueRows()[i] ?? null)
+    return true
+  }
+  if (!externalChange(live)) {
+    // Same song, but it still says where the sound is and that a device exists.
+    noteActiveDevice(live.deviceId ?? null)
+    deviceSeen()
+    return false
+  }
+  await adoptWithPrefetch(live)
+  return true
+}
+
+// ── playback signal (owner decision 2026-12-24) ──────────────────────────────────
+// The Buckit Mini desktop app hears from Windows the moment the Spotify app on this
+// PC changes track or play state, and dispatches `PLAYBACK_SIGNAL_EVENT`. It carries
+// no payload: Windows knows no Spotify track id, so the answer still comes from
+// Spotify, through the same quiet compare-then-adopt read the watch makes.
+//
+// Spotify's API can trail its own app, so a read that still agrees with the session
+// is asked again, at these times after the signal. The first change ends it.
+//
+// The member's own press raises the same signal, and a read right after it can return
+// the state the press just left — adopting that would flip the button back. A read is
+// therefore skipped while a command settles and for `LOCAL_WRITE_SETTLE_MS` after it;
+// the last one falls outside that window and checks the result once.
+export const PLAYBACK_SIGNAL_EVENT = 'buckit:media-changed'
+export const PLAYBACK_SIGNAL_READS_MS = [0, 600, 1_500, 3_000] as const
+export const LOCAL_WRITE_SETTLE_MS = 2_000
+/** Signals closer together than this (a run of skips) wait for the second read. */
+const PLAYBACK_SIGNAL_FLOOR_MS = 1_000
+/** Spotify's longest crossfade. */
+const CROSSFADE_MAX_MS = 12_000
+
+/**
+ * A queue row about to finish. With a crossfade the next song starts, and signals,
+ * seconds before this row's end; read then, `adoptLive()` would take the change for a
+ * skip and keep the finished row. The boundary check reads just after the end instead.
+ */
+function endingSoon(): boolean {
+  const left = remainingMs()
+  return current.currentItemId != null && current.playing && left != null && left > BOUNDARY_BUFFER_MS && left <= CROSSFADE_MAX_MS + BOUNDARY_BUFFER_MS
+}
+
+async function onPlaybackSignal(): Promise<void> {
+  const run = ++playbackSignalRun
+  const signalledAt = performance.now()
+  const track = currentSpotifyTrackId()
+  const { playing } = current
+  for (const at of PLAYBACK_SIGNAL_READS_MS) {
+    const wait = signalledAt + at - performance.now()
+    if (wait > 0)
+      await new Promise(resolve => setTimeout(resolve, wait))
+    // A newer signal took over, or the change already arrived some other way.
+    if (run !== playbackSignalRun || !mayReadExternal() || currentSpotifyTrackId() !== track || current.playing !== playing)
+      return
+    const now = performance.now()
+    if (settlingPlayback() || endingSoon() || now - lastLocalWriteMs < LOCAL_WRITE_SETTLE_MS || (at === 0 && now - lastSignalReadMs < PLAYBACK_SIGNAL_FLOOR_MS))
+      continue
+    lastSignalReadMs = now
+    const done = await readExternal()
+    armExternalWatch()
+    if (done)
+      return
+  }
 }
 
 /**
  * Ask for the external watch while a surface that shows WHICH song is playing is
  * up (the lyrics viewer, the global bar). Returns the release. Ref-counted: two
- * surfaces share one timer. See the block header above.
+ * surfaces share one timer. `whileIdle` is the mini window's. See the block header.
  */
-function watchExternalPlayback(): () => void {
+function watchExternalPlayback({ whileIdle = false } = {}): () => void {
   const watcher = Symbol('external watch')
-  if (externalWatchers.size === 0)
+  if (externalWatchers.size === 0) {
     document.addEventListener('visibilitychange', armExternalWatch)
+    window.addEventListener(PLAYBACK_SIGNAL_EVENT, onPlaybackSignal)
+  }
   externalWatchers.add(watcher)
+  if (whileIdle)
+    idleWatchers.add(watcher)
   armExternalWatch()
   return () => {
     externalWatchers.delete(watcher)
+    idleWatchers.delete(watcher)
     if (externalWatchers.size === 0) {
       document.removeEventListener('visibilitychange', armExternalWatch)
+      window.removeEventListener(PLAYBACK_SIGNAL_EVENT, onPlaybackSignal)
       clearExternalWatch()
       externalPausedSinceMs = null
     }
@@ -2976,6 +3203,9 @@ function resetExternalWatch(): void {
   externalWatchBlocked = false
   externalWatchReading = false
   externalPausedSinceMs = null
+  playbackSignalRun++
+  lastSignalReadMs = Number.NEGATIVE_INFINITY
+  lastLocalWriteMs = Number.NEGATIVE_INFINITY
 }
 
 /**
@@ -2995,6 +3225,29 @@ async function externalAdvance(cause: 'next' | 'previous'): Promise<void> {
   else
     recordControlFailure(r)
   authoritativePatch({ notice: r.ok ? null : noticeForCommand(r) })
+  if (isRestricted(r))
+    void syncFromLive()
+}
+
+function clearNowPlaying(): void {
+  clearBoundaryCheck()
+  authoritativePatch({ currentItemId: null, external: null, playing: false, anchor: null, rung: null, degraded: false })
+}
+
+/**
+ * Nothing follows the song the member left. Stop the sound before taking the bar
+ * away; if the pause fails, the bar and its controls stay with the song.
+ */
+async function stopAtQueueEnd(): Promise<void> {
+  if (current.playing) {
+    const r = await sendPlaying(false)
+    if (!r.ok) {
+      recordControlFailure(r)
+      authoritativePatch({ notice: noticeForCommand(r) })
+      return
+    }
+  }
+  clearNowPlaying()
 }
 
 /**
@@ -3036,18 +3289,57 @@ async function advance(cause: 'completed' | 'skip'): Promise<void> {
   // After a skip it is still there, so the next track is `i + 1`.
   const nextIdx = cause === 'completed' ? i : i + 1
   if (nextIdx >= after.length) {
-    clearBoundaryCheck()
-    authoritativePatch({ currentItemId: null, playing: false, anchor: null, rung: null, degraded: false })
+    // A completed last song has already stopped by itself.
+    if (cause === 'completed')
+      clearNowPlaying()
+    else
+      await stopAtQueueEnd()
     return
   }
-  await playFrom(nextIdx, { confirmRemote: false })
+  if (cause === 'completed')
+    await playFrom(nextIdx, { confirmRemote: false })
+  else
+    await skipTo(nextIdx)
+}
+
+/** The latest forwarded `play-at`, so an earlier one still reading the tree gives way to it. */
+let playAtPress = 0
+
+/**
+ * A mirror asked for a row of its own tree, which this tab's cached copy may not have
+ * yet (it was queued over there). Read the tree ONCE and look again; a row still
+ * missing after that is gone, and `playAt` leaves it alone.
+ */
+async function playAtForMirror(itemId: string): Promise<void> {
+  const press = ++playAtPress
+  if (rowIndex(itemId) < 0) {
+    await bucketStore.ensureFresh(true)
+    if (press !== playAtPress || !current.isOwner)
+      return
+  }
+  await playbackSession.playAt(itemId)
+}
+
+const TRANSFER_FAILED = '기기를 바꾸지 못했어요. 잠시 후 다시 시도해 주세요'
+
+/** The picker that asked is in another tab and closed on "sent", so a failure is said here. */
+async function transferForMirror(deviceId: string, keepPaused: boolean | undefined): Promise<void> {
+  const r = await playbackSession.transferTo(deviceId, { keepPaused })
+  if (r.ok) {
+    if (current.notice?.message === TRANSFER_FAILED)
+      patch({ notice: null })
+  }
+  else if (r.reason !== 'forwarded') {
+    const message = r.reason === 'no-capability' ? '기기 전환은 Spotify Premium이 필요해요' : TRANSFER_FAILED
+    patch({ notice: { tone: 'error', message, reason: r.reason } })
+  }
 }
 
 async function executeCommand(command: SessionCommand): Promise<void> {
   if (!current.isOwner)
     return
   if (command.kind === 'play-at')
-    await playbackSession.playAt(command.itemId)
+    await playAtForMirror(command.itemId)
   else if (command.kind === 'toggle-play')
     await playbackSession.togglePlay()
   else if (command.kind === 'seek')
@@ -3059,7 +3351,7 @@ async function executeCommand(command: SessionCommand): Promise<void> {
   else if (command.kind === 'mode')
     await playbackSession.setMode(command.cmd)
   else if (command.kind === 'transfer')
-    await playbackSession.transferTo(command.deviceId)
+    await transferForMirror(command.deviceId, command.keepPaused)
   else if (command.kind === 'refresh-devices')
     await playbackSession.refreshDevices()
   else

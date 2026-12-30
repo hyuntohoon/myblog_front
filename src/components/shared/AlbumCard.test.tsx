@@ -108,12 +108,12 @@ describe('albumCard — declared capabilities', () => {
 				data={DATA}
 				layout="grid"
 				capabilities={{
-					add: { fire, label: '앨범 동작', content: '⋯', className: 'surface-action' },
+					add: { fire, label: '앨범 메뉴', content: '⋯', className: 'surface-action' },
 				}}
 			/>,
 		)
 
-		const action = screen.getByRole('button', { name: '앨범 동작' })
+		const action = screen.getByRole('button', { name: '앨범 메뉴' })
 		expect(action).toHaveTextContent('⋯')
 		expect(action).toHaveClass('surface-action')
 		expect(action.closest('.album-card__cover')).toBeInTheDocument()

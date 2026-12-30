@@ -11,7 +11,7 @@ import '@styles/member.css'
 ---
 
 <Layout>
-  <Seo slot="seo" forceTitle="설정" description="계정 설정 — 핸들·표시 이름 변경, 계정 삭제." />
+  <Seo slot="seo" forceTitle="설정" description="계정 설정" />
 
   <SkipNavContent>
     <div class="settings-wrap">
@@ -22,9 +22,21 @@ import '@styles/member.css'
 
 <style>
   .settings-wrap {
-    max-width: var(--measure);
-    margin: 0 auto;
-    padding: 34px 20px 80px;
+    padding: 34px 0 80px;
+  }
+  .settings-wrap :global(.settings-cards) {
+    display: grid;
+    gap: 18px;
+  }
+  @media (width >= 900px) {
+    .settings-wrap :global(.settings-cards) {
+      grid-template: auto 1fr / repeat(2, minmax(0, 1fr));
+      align-items: start;
+    }
+    /* 연결 is the tall one: it stands beside 프로필 and 계정 삭제. */
+    .settings-wrap :global(.settings-cards > :nth-child(2)) {
+      grid-area: 1 / 2 / span 2;
+    }
   }
 </style>
 

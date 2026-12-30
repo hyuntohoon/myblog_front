@@ -182,7 +182,7 @@ describe('globalPlaybackBar', () => {
     }))
 
     const pill = screen.getByRole('button', { name: /재생 정보를 불러오지 못했어요/ })
-    expect(screen.queryByRole('region', { name: '전역 재생 제어' })).toBeNull()
+    expect(screen.queryByRole('region', { name: '재생 바' })).toBeNull()
     fireEvent.click(pill)
     expect(session.syncFromLive).toHaveBeenCalledOnce()
     expect(pill).toBeDisabled()
@@ -196,7 +196,7 @@ describe('globalPlaybackBar', () => {
   // is the second surface that asks for the external watch — a phone skip must reach
   // it without the lyrics viewer open.
   it('asks for the external watch while it shows a song, and releases it when the song goes', () => {
-    session.state = activeState({ currentItemId: null, external: { title: 'Phone song', artist: 'Artist', albumCoverUrl: null, spotifyTrackId: 'sp-1', spotifyAlbumId: null, deviceName: 'Phone' } })
+    session.state = activeState({ currentItemId: null, external: { title: 'Phone song', artist: '아티스트', albumCoverUrl: null, spotifyTrackId: 'sp-1', spotifyAlbumId: null, deviceName: 'Phone' } })
     const { rerender, unmount } = render(<GlobalPlaybackBar playbackPanelOpen={false} onOpenPlaybackPanel={vi.fn()} />)
     expect(session.watchExternalPlayback).toHaveBeenCalledOnce()
     expect(session.release).not.toHaveBeenCalled()
@@ -257,7 +257,7 @@ describe('globalPlaybackBar', () => {
     expect(isGlobalPlaybackBarVisible({ ...EMPTY_STATE, currentItemId: 'item-1', playing: false })).toBe(true)
     expect(isGlobalPlaybackBarVisible({
       ...EMPTY_STATE,
-      external: { title: 'External', artist: 'Artist', albumCoverUrl: null, spotifyTrackId: 'sp-1', spotifyAlbumId: null, deviceName: null },
+      external: { title: 'External', artist: '아티스트', albumCoverUrl: null, spotifyTrackId: 'sp-1', spotifyAlbumId: null, deviceName: null },
     })).toBe(true)
   })
 
@@ -368,12 +368,12 @@ describe('globalPlaybackBar', () => {
     const openPanel = vi.fn()
     render(<GlobalPlaybackBar playbackPanelOpen onOpenPlaybackPanel={openPanel} />)
 
-    const queue = screen.getByRole('button', { name: '재생 대기열 열기' })
+    const queue = screen.getByRole('button', { name: '대기열 열기' })
     expect(queue).toHaveAttribute('aria-controls', 'global-playback-panel')
     expect(queue).toHaveAttribute('aria-expanded', 'true')
     fireEvent.click(queue)
     expect(openPanel).toHaveBeenCalledOnce()
-    expect(screen.queryByLabelText('재생 대기열 플레이어')).not.toBeInTheDocument()
+    expect(screen.queryByLabelText('대기열')).not.toBeInTheDocument()
   })
 
   it('opens current queue and external lyrics directly without opening the queue', () => {
@@ -384,7 +384,7 @@ describe('globalPlaybackBar', () => {
     const { rerender } = render(<GlobalPlaybackBar playbackPanelOpen={false} onOpenPlaybackPanel={openPanel} />)
     fireEvent.click(screen.getByRole('button', { name: '현재 곡 가사 열기' }))
     expect(lyrics.open).toHaveBeenLastCalledWith(current, session.state)
-    session.state = activeState({ currentItemId: null, external: { title: 'External song', artist: 'Artist', albumCoverUrl: null, spotifyTrackId: 'external-id', spotifyAlbumId: null, deviceName: 'Living room' } })
+    session.state = activeState({ currentItemId: null, external: { title: 'External song', artist: '아티스트', albumCoverUrl: null, spotifyTrackId: 'external-id', spotifyAlbumId: null, deviceName: 'Living room' } })
     rerender(<GlobalPlaybackBar playbackPanelOpen={false} onOpenPlaybackPanel={openPanel} />)
     fireEvent.click(screen.getByRole('button', { name: '현재 곡 가사 열기' }))
     expect(lyrics.open).toHaveBeenLastCalledWith(null, session.state)
@@ -419,7 +419,7 @@ describe('globalPlaybackBar', () => {
     bucketStore.setTree([queueBucket([row()])])
     session.state = activeState()
     const { unmount } = render(<GlobalPlaybackBar playbackPanelOpen={false} onOpenPlaybackPanel={vi.fn()} />)
-    const bar = screen.getByRole('region', { name: '전역 재생 제어' })
+    const bar = screen.getByRole('region', { name: '재생 바' })
     vi.spyOn(bar, 'getBoundingClientRect').mockReturnValue({ height: 237.5 } as DOMRect)
     act(() => resize())
     expect(document.documentElement.style.getPropertyValue('--global-player-h')).toBe('238px')
@@ -451,7 +451,7 @@ describe('globalPlaybackBar', () => {
     session.state = activeState()
     render(<GlobalPlaybackBar playbackPanelOpen={false} onOpenPlaybackPanel={vi.fn()} />)
 
-    const deck = screen.getByRole('region', { name: '전역 재생 제어' })
+    const deck = screen.getByRole('region', { name: '재생 바' })
     expect(deck).toHaveAttribute('data-mobile-layout', 'three-group')
     expect(screen.getByRole('button', { name: '좋아요' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: '셔플 켜기' })).toBeInTheDocument()
@@ -459,7 +459,7 @@ describe('globalPlaybackBar', () => {
     expect(screen.getByRole('button', { name: '재생' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: '다음 곡' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /반복/ })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: '재생 대기열 열기' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: '대기열 열기' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: '재생 기기 바꾸기' })).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: '볼륨 조절' }))
     expect(screen.getByRole('slider', { name: '볼륨' })).toBeInTheDocument()

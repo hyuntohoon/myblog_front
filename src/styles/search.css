@@ -27,7 +27,7 @@
 	display: inline-flex;
 	align-items: center;
 	gap: 5px;
-	font-size: 10px;
+	font-size: var(--text-3xs);
 	letter-spacing: .08em;
 	text-transform: uppercase;
 	color: var(--color-spotify);
@@ -38,13 +38,11 @@
 	white-space: nowrap;
 }
 .gs-srcdot { width: 6px; height: 6px; border-radius: 50%; background: var(--color-spotify); flex: 0 0 auto; }
-.gs-unrated { font-size: 10px; letter-spacing: .1em; text-transform: uppercase; color: var(--color-faded); }
+.gs-unrated { font-size: var(--text-3xs); letter-spacing: .1em; text-transform: uppercase; color: var(--color-faded); }
 
 /* ── results page shell ───────────────────────────────────────── */
 .gs-main {
-	max-width: 1200px;
-	margin: 0 auto;
-	padding: clamp(26px, 4vw, 46px) clamp(16px, 4vw, 40px) 64px;
+	padding: clamp(26px, 4vw, 46px) 0 64px;
 	container: gsmain / inline-size;
 }
 
@@ -115,7 +113,7 @@
 .gs-pill:hover:not(:disabled) { border-color: var(--color-text); }
 .gs-pill.is-on { background: var(--color-text); color: var(--color-bg); border-color: var(--color-text); }
 .gs-pill:disabled { opacity: .4; cursor: default; }
-.gs-pill-n { font-size: 10px; opacity: .7; }
+.gs-pill-n { font-size: var(--text-3xs); opacity: .7; }
 .gs-pill.is-on .gs-pill-n { opacity: .8; }
 
 /* sections */
@@ -146,9 +144,11 @@ a.gs-acard:hover { border-color: var(--color-text); transform: translateY(-2px);
 .gs-acard-name { font-size: clamp(19px, 2vw, 23px); font-weight: 500; letter-spacing: -.02em; line-height: 1.1; overflow-wrap: anywhere; margin: 0; }
 a.gs-acard:hover .gs-acard-name { color: var(--color-accent); }
 .gs-acard-genres { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
-.gs-genre { font-size: 10px; letter-spacing: .04em; color: var(--color-subtle); border: 1px solid var(--color-border); padding: 3px 8px; white-space: nowrap; }
-.gs-acard-go { display: block; margin-top: 11px; font-size: 10px; letter-spacing: .1em; text-transform: uppercase; color: var(--color-faded); }
-a.gs-acard:hover .gs-acard-go { color: var(--color-accent); }
+.gs-genre { font-size: var(--text-3xs); letter-spacing: .04em; color: var(--color-subtle); border: 1px solid var(--color-border); padding: 3px 8px; white-space: nowrap; }
+/* 전체 — small cards, four in a row (two on a phone) */
+.gs-agrid.is-compact { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.is-compact .gs-acard { gap: 10px; padding: 8px 10px; min-height: 60px; }
+.is-compact .gs-acard-name { font-size: var(--text-md); line-height: 1.15; }
 
 /* album / review cards (review = album card + stars + BNM badge) */
 .gs-albgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); gap: clamp(22px, 2.6vw, 32px) clamp(16px, 2vw, 24px); }
@@ -168,7 +168,7 @@ a.gs-acard:hover .gs-acard-go { color: var(--color-accent); }
 .gs-albcard-body { display: block; margin-top: 12px; text-decoration: none; color: inherit; }
 .gs-albcard-body:hover .gs-albcard-title { color: var(--color-accent); }
 .gs-albcard-stars { min-height: 16px; display: flex; align-items: center; gap: 8px; }
-.gs-bnm-badge { font-size: 9px; letter-spacing: .1em; text-transform: uppercase; color: #fff; background: var(--color-accent); padding: 3px 6px; border-radius: 2px; }
+.gs-bnm-badge { font-size: var(--text-3xs); letter-spacing: .1em; text-transform: uppercase; color: #fff; background: var(--color-accent); padding: 3px 6px; border-radius: 2px; }
 .gs-albcard-title { font-size: 16px; font-weight: 500; letter-spacing: -.01em; line-height: 1.2; margin: 8px 0 0; text-wrap: pretty; overflow-wrap: anywhere; }
 .gs-albcard-open:hover .gs-albcard-title { color: var(--color-accent); }
 .gs-albcard-meta { font-size: var(--text-xs); color: var(--color-faded); margin: 6px 0 0; letter-spacing: .01em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -275,13 +275,15 @@ button.gs-trk:hover .gs-trk-title { color: var(--color-accent); }
 /* responsive */
 @container gsmain (max-width: 720px) {
 	.gs-agrid { grid-template-columns: 1fr; }
+	.gs-agrid.is-compact { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+	.is-compact .gs-acard { gap: 8px; padding-inline: 8px; }
 	.gs-albgrid { grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); }
 }
 
 /* ════ header search field + instant dropdown ════════════════════ */
 /* Compact by default; expands on focus so the input lines up with its (wider)
    dropdown — the two used to mismatch (300px input vs 440px right-anchored drop). */
-.gs-search { position: relative; width: clamp(150px, 22vw, 300px); transition: width .18s cubic-bezier(.2, .7, .2, 1); }
+.gs-search { position: relative; width: clamp(150px, 22vw, 320px); transition: width .18s cubic-bezier(.2, .7, .2, 1); }
 .gs-search:focus-within { width: clamp(320px, 34vw, 420px); }
 .gs-field {
 	display: flex;
@@ -315,7 +317,7 @@ button.gs-trk:hover .gs-trk-title { color: var(--color-accent); }
 }
 .gs-input::placeholder { color: var(--color-faded); font-style: italic; }
 .gs-kbd {
-	font-size: 10px;
+	font-size: var(--text-3xs);
 	letter-spacing: .04em;
 	color: var(--color-faded);
 	border: 1px solid var(--color-border);
@@ -436,8 +438,8 @@ button.gs-trk:hover .gs-trk-title { color: var(--color-accent); }
 .gs-group { padding: 4px 0; }
 .gs-group + .gs-group { border-top: 1px solid var(--color-border-soft); margin-top: 2px; }
 .gs-group-head { display: flex; align-items: baseline; justify-content: space-between; padding: 9px 16px 5px; }
-.gs-group-label { font-size: 10px; letter-spacing: .18em; text-transform: uppercase; color: var(--color-faded); }
-.gs-group-count { font-size: 10px; color: var(--color-faded); }
+.gs-group-label { font-size: var(--text-3xs); letter-spacing: .18em; text-transform: uppercase; color: var(--color-faded); }
+.gs-group-count { font-size: var(--text-3xs); color: var(--color-faded); }
 .gs-group-rows { display: flex; flex-direction: column; }
 
 .gs-row {
@@ -482,7 +484,7 @@ button.gs-trk:hover .gs-trk-title { color: var(--color-accent); }
 }
 .gs-row-go {
 	flex: 0 0 auto;
-	font-size: 10px;
+	font-size: var(--text-3xs);
 	letter-spacing: .08em;
 	text-transform: uppercase;
 	color: var(--color-faded);
@@ -509,7 +511,7 @@ button.gs-trk:hover .gs-trk-title { color: var(--color-accent); }
 /* right-aligned trailing affordance for the action surfaces (담기 / 담김 / 현재) */
 .gs-row-tag {
 	flex: 0 0 auto;
-	font-size: 10px;
+	font-size: var(--text-3xs);
 	letter-spacing: .08em;
 	text-transform: uppercase;
 	color: var(--color-faded);
@@ -535,7 +537,7 @@ button.gs-trk:hover .gs-trk-title { color: var(--color-accent); }
 	text-align: left;
 	cursor: pointer;
 }
-.gs-foot-all { font-size: 11.5px; letter-spacing: .02em; color: var(--color-text); font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.gs-foot-all { font-size: var(--text-xs); letter-spacing: .02em; color: var(--color-text); font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .gs-drop-foot:hover .gs-foot-all { color: var(--color-accent); }
 .gs-foot-hints { display: flex; gap: 12px; flex: 0 0 auto; }
 .gs-foot-hints > span { display: inline-flex; align-items: center; gap: 4px; font-size: var(--text-3xs); letter-spacing: .04em; color: var(--color-faded); white-space: nowrap; }

@@ -90,7 +90,7 @@ function periodLabel(p: Period): string {
 }
 
 const selectStyle: React.CSSProperties = {
-	fontSize: 11.5,
+	fontSize: 'var(--text-xs)',
 	padding: '5px 8px',
 	background: 'var(--color-bg)',
 	border: '1px solid var(--color-border-soft)',
@@ -105,7 +105,7 @@ function Panel({ title, right, children }: { title: string, right?: React.ReactN
 	return (
 		<div className="panel" style={{ padding: 18, display: 'flex', flexDirection: 'column' }}>
 			<div style={{ display: 'flex', alignItems: 'baseline', gap: 10, marginBottom: 16 }}>
-				<span className="mono" style={{ fontSize: 11.5, fontWeight: 500, letterSpacing: '.1em', textTransform: 'uppercase' }}>{title}</span>
+				<span className="mono" style={{ fontSize: 'var(--text-xs)', fontWeight: 500, letterSpacing: '.1em', textTransform: 'uppercase' }}>{title}</span>
 				{right && <span style={{ marginLeft: 'auto' }}>{right}</span>}
 			</div>
 			<div style={{ flex: 1 }}>{children}</div>
@@ -159,19 +159,17 @@ function LifetimeHero({ totals, period }: { totals: StreamRank, period: Period }
 	const live = totals.live_streams ?? 0
 	const estimated = live > 0
 	const ranged = period.kind !== 'all'
-	const scope = ranged ? periodLabel(period) : (live > 0 ? '평생 + 라이브' : '평생 기록')
-	const tail = ranged ?
-		(live > 0 ? ` · 라이브 ${live.toLocaleString()}회 포함` : '') :
-		(horizon ? ` · ${horizon}까지 임포트${live > 0 ? ` · 이후 ${live.toLocaleString()}회 라이브` : ''}` : '')
+	const scope = ranged ? periodLabel(period) : '전체 기간'
+	const tail = !ranged && horizon ? ` · ${horizon}까지 Spotify 기록` : ''
 	return (
 		<div className="panel" style={{ padding: '22px 20px', display: 'flex', flexWrap: 'wrap', alignItems: 'baseline', gap: '6px 28px', marginBottom: 16 }}>
 			<div style={{ display: 'flex', alignItems: 'baseline', gap: 9 }}>
 				<span className="serif" style={{ fontSize: 38, lineHeight: 1, color: 'var(--color-accent)' }}>{`${estimated ? '≈' : ''}${(totals.total_ms / 3.6e6).toFixed(0)}`}</span>
-				<span className="mono" style={{ fontSize: 11, letterSpacing: '.1em', textTransform: 'uppercase', color: 'var(--color-faded)' }}>{estimated ? '시간 청취 (추정)' : '시간 청취'}</span>
+				<span className="mono" style={{ fontSize: 'var(--text-xs)', letterSpacing: '.1em', textTransform: 'uppercase', color: 'var(--color-faded)' }}>{estimated ? '시간 청취 (추정)' : '시간 청취'}</span>
 			</div>
 			<div style={{ display: 'flex', alignItems: 'baseline', gap: 9 }}>
 				<span className="serif" style={{ fontSize: 38, lineHeight: 1 }}>{totals.total_streams.toLocaleString()}</span>
-				<span className="mono" style={{ fontSize: 11, letterSpacing: '.1em', textTransform: 'uppercase', color: 'var(--color-faded)' }}>회 재생</span>
+				<span className="mono" style={{ fontSize: 'var(--text-xs)', letterSpacing: '.1em', textTransform: 'uppercase', color: 'var(--color-faded)' }}>회 재생</span>
 			</div>
 			<span className="meta" style={{ marginLeft: 'auto', color: 'var(--color-faded)' }}>{`${scope}${tail}`}</span>
 		</div>
@@ -204,7 +202,7 @@ function AlbumList({ items, metric, onSelect }: { items: StreamAlbumRank['items'
 					{}
 				return (
 					<div key={it.album.id} {...drill} style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-						<span className="mono" style={{ fontSize: 11, width: 18, flex: '0 0 auto', textAlign: 'right', color: i === 0 ? 'var(--color-accent)' : 'var(--color-faded)' }}>{i + 1}</span>
+						<span className="mono" style={{ fontSize: 'var(--text-xs)', width: 18, flex: '0 0 auto', textAlign: 'right', color: i === 0 ? 'var(--color-accent)' : 'var(--color-faded)' }}>{i + 1}</span>
 						{it.album.cover_url ?
 							<img src={it.album.cover_url} alt="" width={40} height={40} style={{ flex: '0 0 auto', objectFit: 'cover', borderRadius: 2 }} /> :
 							<div style={{ width: 40, height: 40, flex: '0 0 auto', background: 'var(--color-border-soft)' }} />}
@@ -212,7 +210,7 @@ function AlbumList({ items, metric, onSelect }: { items: StreamAlbumRank['items'
 							<div style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{it.album.title}</div>
 							<div className="meta" style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', color: 'var(--color-faded)' }}>{(it.album.artist_names ?? []).join(', ')}</div>
 						</div>
-						<span className="mono" style={{ fontSize: 11, flex: '0 0 auto', color: 'var(--color-subtle)' }}>{fmtVal(it.value)}</span>
+						<span className="mono" style={{ fontSize: 'var(--text-xs)', flex: '0 0 auto', color: 'var(--color-subtle)' }}>{fmtVal(it.value)}</span>
 					</div>
 				)
 			})}
@@ -224,7 +222,7 @@ function AlbumList({ items, metric, onSelect }: { items: StreamAlbumRank['items'
 function EraHistogram({ era, metric }: { era: StreamRank, metric: StreamMetric }) {
 	const items = era.items ?? []
 	if (!items.length)
-		return <div className="meta">연대 정보 없어요.</div>
+		return <div className="meta">연대 정보가 없어요.</div>
 	const max = Math.max(1, ...items.map(it => it.value))
 	const top = items.reduce((a, b) => (b.value > a.value ? b : a), items[0])
 	const fmtVal = (v: number) => (metric === 'time' ? fmtDur(v) : `${v.toLocaleString()}회`)
@@ -238,7 +236,7 @@ function EraHistogram({ era, metric }: { era: StreamRank, metric: StreamMetric }
 						<div style={{ flex: 1, height: 4, background: 'var(--color-border-soft)', overflow: 'hidden' }}>
 							<div style={{ width: `${(it.value / max) * 100}%`, height: '100%', background: hot ? 'var(--color-accent)' : 'var(--color-text)', opacity: hot ? 1 : 0.4 }} />
 						</div>
-						<span className="mono" style={{ fontSize: 11, color: 'var(--color-faded)', minWidth: 48, textAlign: 'right' }}>{fmtVal(it.value)}</span>
+						<span className="mono" style={{ fontSize: 'var(--text-xs)', color: 'var(--color-faded)', minWidth: 48, textAlign: 'right' }}>{fmtVal(it.value)}</span>
 					</div>
 				)
 			})}
@@ -258,18 +256,18 @@ function RetroPanel({ retro, metric }: { retro: Retrospective, metric: StreamMet
 			<div>
 				<div className="meta" style={{ marginBottom: 10, color: 'var(--color-faded)' }}>연도별</div>
 				{years.length === 0 ?
-					<div className="meta">기록 없어요.</div> :
+					<div className="meta">기록이 없어요.</div> :
 					(
 							<div style={{ display: 'flex', flexDirection: 'column', gap: 9 }}>
 								{years.map((y) => {
 									const hot = val(y) === max
 									return (
 										<div key={y.year} style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-											<span className="mono" style={{ fontSize: 12, width: 42, flex: '0 0 auto', color: hot ? 'var(--color-accent)' : 'var(--color-text)' }}>{y.year}</span>
+											<span className="mono" style={{ fontSize: 'var(--text-xs)', width: 42, flex: '0 0 auto', color: hot ? 'var(--color-accent)' : 'var(--color-text)' }}>{y.year}</span>
 											<div style={{ flex: 1, height: 4, background: 'var(--color-border-soft)', overflow: 'hidden' }}>
 												<div style={{ width: `${(val(y) / max) * 100}%`, height: '100%', background: hot ? 'var(--color-accent)' : 'var(--color-text)', opacity: hot ? 1 : 0.4 }} />
 											</div>
-											<span className="mono" style={{ fontSize: 11, color: 'var(--color-faded)', minWidth: 48, textAlign: 'right' }}>{fmtVal(val(y))}</span>
+											<span className="mono" style={{ fontSize: 'var(--text-xs)', color: 'var(--color-faded)', minWidth: 48, textAlign: 'right' }}>{fmtVal(val(y))}</span>
 										</div>
 									)
 								})}
@@ -277,9 +275,9 @@ function RetroPanel({ retro, metric }: { retro: Retrospective, metric: StreamMet
 						)}
 			</div>
 			<div>
-				<div className="meta" style={{ marginBottom: 10, color: 'var(--color-faded)' }}>{`오늘 이날 (${retro.today_kst})`}</div>
+				<div className="meta" style={{ marginBottom: 10, color: 'var(--color-faded)' }}>{`예전 오늘 (${retro.today_kst})`}</div>
 				{otd.length === 0 ?
-					<div className="meta">예전 오늘 들은 기록이 아직 없어요.</div> :
+					<div className="meta">기록이 없어요.</div> :
 					(
 							<div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
 								{otd.map((it, i) => (
@@ -289,7 +287,7 @@ function RetroPanel({ retro, metric }: { retro: Retrospective, metric: StreamMet
 											<span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', display: 'block' }}>{it.track_name ?? '(알 수 없음)'}</span>
 											<span className="meta" style={{ color: 'var(--color-faded)' }}>{it.artist_name ?? ''}</span>
 										</div>
-										<span className="mono" style={{ fontSize: 11, flex: '0 0 auto', color: 'var(--color-subtle)' }}>{`${it.plays}회`}</span>
+										<span className="mono" style={{ fontSize: 'var(--text-xs)', flex: '0 0 auto', color: 'var(--color-subtle)' }}>{`${it.plays}회`}</span>
 									</div>
 								))}
 							</div>
@@ -350,7 +348,7 @@ function ClockPanel({ clock, metric }: { clock: StreamClock | null, metric: Stre
 		<div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
 			{CLOCK_WEEKDAYS.map(w => (
 				<div key={w.d} style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-					<span className="mono" style={{ fontSize: 10, width: 16, flex: '0 0 auto', color: 'var(--color-faded)' }}>{w.l}</span>
+					<span className="mono" style={{ fontSize: 'var(--text-3xs)', width: 16, flex: '0 0 auto', color: 'var(--color-faded)' }}>{w.l}</span>
 					<div style={{ display: 'flex', gap: 2, flex: 1 }}>
 						{Array.from({ length: 24 }, (_, h) => {
 							const v = grid.get(`${w.d}-${h}`) ?? 0
@@ -368,7 +366,7 @@ function ClockPanel({ clock, metric }: { clock: StreamClock | null, metric: Stre
 			))}
 			<div style={{ display: 'flex', gap: 2, paddingLeft: 22 }}>
 				{Array.from({ length: 24 }, (_, h) => (
-					<span key={h} className="mono" style={{ flex: 1, textAlign: 'center', fontSize: 8.5, color: 'var(--color-faded)' }}>{h % 6 === 0 ? h : ''}</span>
+					<span key={h} className="mono" style={{ flex: 1, textAlign: 'center', fontSize: 'var(--text-3xs)', color: 'var(--color-faded)' }}>{h % 6 === 0 ? h : ''}</span>
 				))}
 			</div>
 			{peak && <div className="meta" style={{ marginTop: 4, color: 'var(--color-faded)' }}>{`가장 많이 들은 시간 · ${peakLabel}`}</div>}
@@ -385,7 +383,7 @@ function Stat({ value, unit, accent }: { value: string, unit: string, accent?: b
 	return (
 		<div style={{ display: 'flex', alignItems: 'baseline', gap: 7 }}>
 			<span className="serif" style={{ fontSize: 28, lineHeight: 1, color: accent ? 'var(--color-accent)' : 'var(--color-text)' }}>{value}</span>
-			<span className="mono" style={{ fontSize: 10.5, letterSpacing: '.08em', textTransform: 'uppercase', color: 'var(--color-faded)' }}>{unit}</span>
+			<span className="mono" style={{ fontSize: 'var(--text-xs)', letterSpacing: '.08em', textTransform: 'uppercase', color: 'var(--color-faded)' }}>{unit}</span>
 		</div>
 	)
 }
@@ -398,11 +396,11 @@ function MiniYears({ years, metric }: { years: NonNullable<StreamItemDetail['per
 		<div style={{ display: 'flex', flexDirection: 'column', gap: 7 }}>
 			{years.map(y => (
 				<div key={y.year} style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-					<span className="mono" style={{ fontSize: 11, width: 42, flex: '0 0 auto', color: 'var(--color-text)' }}>{y.year}</span>
+					<span className="mono" style={{ fontSize: 'var(--text-xs)', width: 42, flex: '0 0 auto', color: 'var(--color-text)' }}>{y.year}</span>
 					<div style={{ flex: 1, height: 4, background: 'var(--color-border-soft)', overflow: 'hidden' }}>
 						<div style={{ width: `${(val(y) / max) * 100}%`, height: '100%', background: 'var(--color-accent)' }} />
 					</div>
-					<span className="mono" style={{ fontSize: 10.5, color: 'var(--color-faded)', minWidth: 44, textAlign: 'right' }}>{fmtVal(val(y))}</span>
+					<span className="mono" style={{ fontSize: 'var(--text-xs)', color: 'var(--color-faded)', minWidth: 44, textAlign: 'right' }}>{fmtVal(val(y))}</span>
 				</div>
 			))}
 		</div>
@@ -415,9 +413,9 @@ function MiniTrackList({ items, metric }: { items: NonNullable<StreamItemDetail[
 		<div style={{ display: 'flex', flexDirection: 'column', gap: 7 }}>
 			{items.map((t, i) => (
 				<div key={t.spotify_track_uri ?? `${t.label}-${i}`} style={{ display: 'flex', alignItems: 'baseline', gap: 10 }}>
-					<span className="mono" style={{ fontSize: 11, width: 18, flex: '0 0 auto', textAlign: 'right', color: i === 0 ? 'var(--color-accent)' : 'var(--color-faded)' }}>{i + 1}</span>
+					<span className="mono" style={{ fontSize: 'var(--text-xs)', width: 18, flex: '0 0 auto', textAlign: 'right', color: i === 0 ? 'var(--color-accent)' : 'var(--color-faded)' }}>{i + 1}</span>
 					<span style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{t.label}</span>
-					<span className="mono" style={{ fontSize: 10.5, flex: '0 0 auto', color: 'var(--color-subtle)' }}>{fmtVal(t.value)}</span>
+					<span className="mono" style={{ fontSize: 'var(--text-xs)', flex: '0 0 auto', color: 'var(--color-subtle)' }}>{fmtVal(t.value)}</span>
 				</div>
 			))}
 		</div>
@@ -442,7 +440,7 @@ export function ItemDetailSlideover({ target, metric, period, onClose }: { targe
 		}
 	}, [target.type, target.id, metric, period])
 
-	const typeLabel = target.type === 'artist' ? '아티스트' : target.type === 'album' ? '앨범' : '트랙'
+	const typeLabel = target.type === 'artist' ? '아티스트' : target.type === 'album' ? '앨범' : '곡'
 	const estimated = (detail?.live_streams ?? 0) > 0
 	const span = detail ? [fmtDate(detail.first_listen), fmtDate(detail.last_listen)].filter(Boolean).join(' – ') : ''
 
@@ -452,7 +450,7 @@ export function ItemDetailSlideover({ target, metric, period, onClose }: { targe
 				<button type="button" className="iconbtn" onClick={onClose} aria-label="닫기" style={{ position: 'absolute', top: 16, right: 16, width: 30, height: 30, borderColor: 'var(--color-border-soft)' }}>✕</button>
 
 				<div style={{ marginBottom: 18, paddingRight: 36 }}>
-					<div className="mono" style={{ fontSize: 10.5, letterSpacing: '.12em', textTransform: 'uppercase', color: 'var(--color-faded)', marginBottom: 6 }}>{`${typeLabel}${period.kind !== 'all' ? ` · ${periodLabel(period)}` : ''}`}</div>
+					<div className="mono" style={{ fontSize: 'var(--text-xs)', letterSpacing: '.12em', textTransform: 'uppercase', color: 'var(--color-faded)', marginBottom: 6 }}>{`${typeLabel}${period.kind !== 'all' ? ` · ${periodLabel(period)}` : ''}`}</div>
 					<div className="serif" style={{ fontSize: 24, lineHeight: 1.15 }}>{detail?.label ?? target.label}</div>
 					{detail?.artist && <div className="meta" style={{ color: 'var(--color-faded)', marginTop: 4 }}>{detail.artist}</div>}
 					{/* FEAT-pocket-buckit Step 5 — add this album to a bucket (album reference
@@ -485,13 +483,13 @@ export function ItemDetailSlideover({ target, metric, period, onClose }: { targe
 												)}
 												{detail.top_tracks && detail.top_tracks.length > 0 && (
 													<div>
-														<div className="meta" style={{ marginBottom: 8, color: 'var(--color-faded)' }}>대표 트랙</div>
+														<div className="meta" style={{ marginBottom: 8, color: 'var(--color-faded)' }}>많이 들은 곡</div>
 														<MiniTrackList items={detail.top_tracks} metric={metric} />
 													</div>
 												)}
 												{detail.top_albums && detail.top_albums.length > 0 && (
 													<div>
-														<div className="meta" style={{ marginBottom: 8, color: 'var(--color-faded)' }}>대표 앨범</div>
+														<div className="meta" style={{ marginBottom: 8, color: 'var(--color-faded)' }}>많이 들은 앨범</div>
 														<AlbumList items={detail.top_albums} metric={metric} />
 													</div>
 												)}
@@ -516,6 +514,7 @@ export function ImportAnalysis({ chartStyle }: { chartStyle: ChartStyle }) {
 	const [drill, setDrill] = useState<{ type: DrillType, id: string, label: string } | null>(null)
 	const [loading, setLoading] = useState(true)
 	const [error, setError] = useState(false)
+	const [attempt, setAttempt] = useState(0)
 
 	// Retrospective is lifetime — also the source of the available 연도/시대 options. Fetch once.
 	useEffect(() => {
@@ -524,12 +523,13 @@ export function ImportAnalysis({ chartStyle }: { chartStyle: ChartStyle }) {
 		return () => {
 			on = false
 		}
-	}, [])
+	}, [attempt])
 
 	// Panels + hero re-fetch on metric or period (period ref is stable until the user changes it).
 	useEffect(() => {
 		let on = true
 		setLoading(true)
+		setError(false)
 		const range = periodRange(period)
 		Promise.all([
 			getStreamTopTracks(metric, range),
@@ -553,7 +553,7 @@ export function ImportAnalysis({ chartStyle }: { chartStyle: ChartStyle }) {
 		return () => {
 			on = false
 		}
-	}, [metric, period])
+	}, [metric, period, attempt])
 
 	// Clock — independent so its failure doesn't blank the panels.
 	useEffect(() => {
@@ -562,10 +562,17 @@ export function ImportAnalysis({ chartStyle }: { chartStyle: ChartStyle }) {
 		return () => {
 			on = false
 		}
-	}, [metric, period])
+	}, [metric, period, attempt])
 
-	if (error)
-		return <div className="meta" style={{ marginBottom: 26 }}>불러오지 못했어요. 잠시 후 다시 시도해 주세요.</div>
+	if (error) {
+		return (
+			<div className="meta" style={{ marginBottom: 26 }}>
+				불러오지 못했어요. 잠시 후 다시 시도해 주세요.
+				{' '}
+				<button type="button" className="mono" onClick={() => setAttempt(n => n + 1)}>다시 시도</button>
+			</div>
+		)
+	}
 	if (!data)
 		return <div className="meta" style={{ marginBottom: 26, color: 'var(--color-faded)' }}>불러오는 중…</div>
 
@@ -574,7 +581,7 @@ export function ImportAnalysis({ chartStyle }: { chartStyle: ChartStyle }) {
 		return (
 			<div className="panel" style={{ padding: 22, marginBottom: 26 }}>
 				<div className="meta" style={{ lineHeight: 1.6 }}>
-					아직 임포트한 스트리밍 기록이 없어요. Spotify에서 받은 확장 스트리밍 기록(GDPR)을 임포트하면 평생 재생·청취 시간 분석이 여기 표시됩니다.
+					아직 들은 기록이 없어요.
 				</div>
 			</div>
 		)
@@ -596,7 +603,7 @@ export function ImportAnalysis({ chartStyle }: { chartStyle: ChartStyle }) {
 	// bucket_item_snapshots row — a re-capture is a new member, never an update). The
 	// title doubles as the tile caption via `note` (no display brief in the contract).
 	const range = periodRange(period)
-	const snapshotTitle = `임포트 분석 · ${periodLabel(period)} · ${metric === 'time' ? `청취 ${fmtDur(totals.total_ms)}` : `재생 ${totals.total_streams.toLocaleString()}회`}`
+	const snapshotTitle = `들은 기록 · ${periodLabel(period)} · ${metric === 'time' ? fmtDur(totals.total_ms) : `${totals.total_streams.toLocaleString()}회`}`
 	const snapshotCapture = {
 		kind: 'period',
 		as_of: totals.as_of ?? new Date().toISOString(),
@@ -649,27 +656,23 @@ export function ImportAnalysis({ chartStyle }: { chartStyle: ChartStyle }) {
 				{dataDecades.length > 1 && (
 					<select
 						className="mono"
-						aria-label="시대 선택"
+						aria-label="연대 선택"
 						style={selectStyle}
 						value={period.kind === 'decade' ? String(period.decade) : ''}
 						onChange={e => e.target.value && setPeriod({ kind: 'decade', decade: Number(e.target.value) })}
 					>
-						<option value="">시대</option>
+						<option value="">연대</option>
 						{dataDecades.map(d => <option key={d} value={d}>{`${d}년대`}</option>)}
 					</select>
 				)}
-				<span className="meta" style={{ marginLeft: 'auto', color: 'var(--color-faded)' }}>{`${periodLabel(period)}${loading ? ' · 갱신 중…' : ''}`}</span>
+				{loading && <span className="meta" style={{ marginLeft: 'auto', color: 'var(--color-faded)' }}>불러오는 중…</span>}
 			</div>
 
 			<div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', marginBottom: 14 }}>
 				<Seg value={metric} onChange={v => setMetric(v as StreamMetric)} options={METRICS} />
-				<span className="meta" style={{ color: 'var(--color-faded)' }}>
-					{metric === 'time' ? '오래 들은 순' : '많이 들은 순'}
-					{!loading && metric === 'time' && live > 0 ? ' · 라이브 시간 추정' : ''}
-				</span>
 				{!empty && !loading && (
 					<span style={{ marginLeft: 'auto' }}>
-						<AddToBucketMenu item={{ itemType: 'snapshot', snapshot: snapshotCapture, title: snapshotTitle }} label="스냅샷 담기" />
+						<AddToBucketMenu item={{ itemType: 'snapshot', snapshot: snapshotCapture, title: snapshotTitle }} label="통계 담기" />
 					</span>
 				)}
 			</div>
@@ -677,7 +680,7 @@ export function ImportAnalysis({ chartStyle }: { chartStyle: ChartStyle }) {
 			{empty ?
 				(
 						<div className="panel" style={{ padding: 22 }}>
-							<div className="meta" style={{ lineHeight: 1.6 }}>{`‘${periodLabel(period)}’ 기간에는 청취 기록이 없어요. 다른 기간을 선택해 보세요.`}</div>
+							<div className="meta" style={{ lineHeight: 1.6 }}>이 기간에는 들은 기록이 없어요.</div>
 						</div>
 					) :
 				(
@@ -685,20 +688,20 @@ export function ImportAnalysis({ chartStyle }: { chartStyle: ChartStyle }) {
 							<LifetimeHero totals={totals} period={period} />
 
 							<div style={{ display: 'grid', gap: 16, gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))' }}>
-								<Panel title="트랙" right={<span className="meta" style={{ color: 'var(--color-faded)' }}>{`상위 ${trackItems.length}`}</span>}>
-									{trackItems.length === 0 ? <div className="meta">표시할 트랙이 없어요.</div> : <DistChart style={chartStyle} items={trackItems} unit={unit} onSelect={it => setDrill({ type: 'track', id: it.id ?? it.name, label: it.name })} />}
+								<Panel title="곡" right={<span className="meta" style={{ color: 'var(--color-faded)' }}>{`상위 ${trackItems.length}`}</span>}>
+									{trackItems.length === 0 ? <div className="meta">기록이 없어요.</div> : <DistChart style={chartStyle} items={trackItems} unit={unit} onSelect={it => setDrill({ type: 'track', id: it.id ?? it.name, label: it.name })} />}
 								</Panel>
 								<Panel title="아티스트" right={<span className="meta" style={{ color: 'var(--color-faded)' }}>{`상위 ${artistItems.length}`}</span>}>
-									{artistItems.length === 0 ? <div className="meta">표시할 아티스트가 없어요.</div> : <DistChart style={chartStyle} items={artistItems} unit={unit} onSelect={it => setDrill({ type: 'artist', id: it.id ?? it.name, label: it.name })} />}
+									{artistItems.length === 0 ? <div className="meta">기록이 없어요.</div> : <DistChart style={chartStyle} items={artistItems} unit={unit} onSelect={it => setDrill({ type: 'artist', id: it.id ?? it.name, label: it.name })} />}
 								</Panel>
 							</div>
 
 							<div style={{ display: 'grid', gap: 16, gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', marginTop: 16 }}>
-								<Panel title="앨범" right={<GateNote shown={data.albums.unresolved ?? 0} total={gateTotal} label="미수록" metric={metric} />}>
+								<Panel title="앨범" right={<GateNote shown={data.albums.unresolved ?? 0} total={gateTotal} label="앨범 정보 없음" metric={metric} />}>
 									<AlbumList items={data.albums.items} metric={metric} onSelect={a => setDrill({ type: 'album', id: a.id, label: a.title })} />
 								</Panel>
-								<Panel title="장르 분포" right={<GateNote shown={data.genre.unclassified ?? 0} total={gateTotal} label="미분류" metric={metric} />}>
-									{genreItems.length === 0 ? <div className="meta">표시할 장르가 없어요.</div> : <DistChart style={chartStyle} items={genreItems} unit={unit} />}
+								<Panel title="장르" right={<GateNote shown={data.genre.unclassified ?? 0} total={gateTotal} label="장르 없음" metric={metric} />}>
+									{genreItems.length === 0 ? <div className="meta">기록이 없어요.</div> : <DistChart style={chartStyle} items={genreItems} unit={unit} />}
 								</Panel>
 							</div>
 
@@ -706,13 +709,13 @@ export function ImportAnalysis({ chartStyle }: { chartStyle: ChartStyle }) {
 								<Panel title="연대">
 									<EraHistogram era={data.era} metric={metric} />
 								</Panel>
-								<Panel title="시간대 (KST)">
+								<Panel title="시간대">
 									<ClockPanel clock={clock} metric={metric} />
 								</Panel>
 							</div>
 
 							<div style={{ marginTop: 16 }}>
-								<Panel title="회고">
+								<Panel title="예전 기록">
 									{retro ? <RetroPanel retro={retro} metric={metric} /> : <div className="meta" style={{ color: 'var(--color-faded)' }}>불러오는 중…</div>}
 								</Panel>
 							</div>

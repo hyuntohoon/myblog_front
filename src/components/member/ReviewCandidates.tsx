@@ -26,7 +26,7 @@ const CANDIDATE_CARD_CSS = `
 .review-candidate-card .album-card__cover{border-radius:3px}
 .review-candidate-card .album-card__title{font-size:17px;line-height:var(--leading-tight)}
 .review-candidate-card .album-card__badge{max-width:calc(100% - 8px);left:4px;bottom:4px;padding:2px 4px;border-radius:3px;background:color-mix(in srgb,var(--color-bg) 88%,transparent);backdrop-filter:blur(3px)}
-.review-candidate-card .album-card__badge .unrated{font-size:9px;color:var(--color-subtle)}
+.review-candidate-card .album-card__badge .unrated{font-size:var(--text-3xs);color:var(--color-subtle)}
 .review-candidate-card .album-card__secondary{display:flex;align-items:center;gap:10px;min-width:0}
 .review-candidate-card .review-candidate-comment{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--color-subtle)}
 .review-candidate-card .review-candidate-write{flex:0 0 auto;margin-left:auto;color:inherit;text-decoration:none}
@@ -75,7 +75,7 @@ function NoCandidatesYet() {
 	return (
 		<div style={{ padding: '20px', border: '1px dashed var(--color-border)', borderRadius: 6 }}>
 			<p className="sans" style={{ margin: 0, fontSize: 'var(--text-base)', color: 'var(--color-subtle)', lineHeight: 'var(--leading-normal)' }}>
-				평론으로 쓰고 싶은 앨범에 표시를 남겨 두면 여기 모입니다. 표시는 나만 보이고, 아직 안 들은 앨범에도 찍어둘 수 있어요.
+				평론 쓸 앨범에 표시하면 여기 모여요. 나만 볼 수 있어요.
 			</p>
 			<a
 				href={boardTabHref()}
@@ -111,7 +111,7 @@ export function ReviewCandidates() {
 	return (
 		<div style={{ marginBottom: 30 }}>
 			<style>{CANDIDATE_CARD_CSS}</style>
-			<SectionTitle kicker={rows.length > 0 ? `${rows.length}개` : undefined} title="평론 쓸 것" />
+			<SectionTitle kicker={rows.length > 0 ? `${rows.length}개` : undefined} title="평론 쓸 앨범" />
 			{rows.length === 0 ?
 				<NoCandidatesYet /> :
 				(

@@ -12,7 +12,7 @@ import { nonCoalescingBlocked, playbackSession } from '@lib/playback/session'
 import { canControlPlayback } from '@lib/playback/ownership'
 import { PlaybackOwnerBanner } from './PlaybackOwnerBanner'
 import { bucketStore, useBucketStore } from '@lib/pocketBuckit/bucketStore'
-import { resolveDbAlbumId } from '@lib/spotifyCatalog'
+import { lookupCatalogAlbumId } from '@lib/spotifyCatalog'
 import { providerStore } from '@lib/playback/provider'
 import { observePlaybackLifecycle } from '@lib/playback/lifecycle'
 import { useDismissable } from '@lib/useDismissable'
@@ -138,7 +138,7 @@ function albumIdFor(row: BoardAlbum | null): string | null {
  * carries the Spotify album id (`adoptLive`, from the same one-shot read that
  * was already fetching it and dropping it), so it resolves through the SAME
  * `by-spotify` catalog lookup `NowPlaying`'s live artist/album links already use
- * — no new endpoint.
+ * — no new endpoint. A press that cannot open an album says why.
  */
 export function openPlaybackAlbum(row: BoardAlbum | null, external?: ExternalNowPlaying | null): void {
   const albumId = albumIdFor(row)
@@ -147,11 +147,23 @@ export function openPlaybackAlbum(row: BoardAlbum | null, external?: ExternalNow
     return
   }
   if (!row && external?.spotifyAlbumId) {
-    void resolveDbAlbumId(external.spotifyAlbumId).then((id) => {
-      if (id)
-        openAlbum({ albumId: id, artist: external.artist ?? undefined })
-    })
+    void lookupCatalogAlbumId(external.spotifyAlbumId).then(
+      (id) => {
+        if (id)
+          openAlbum({ albumId: id, artist: external.artist ?? undefined })
+        else
+          reportFailure('아직 buckit에 없는 앨범이에요')
+      },
+      () => reportFailure('앨범 정보를 불러오지 못했어요. 다시 시도해 주세요'),
+    )
+    return
   }
+  if (row || external)
+    reportFailure('이 곡은 앨범 정보를 볼 수 없어요')
+}
+
+function reportFailure(message: string): void {
+  playbackSession.reportNotice({ tone: 'error', message })
 }
 
 /**
@@ -190,7 +202,7 @@ export function PlaybackIdentity({ row, external, compact = false, pending = fal
           <div className="pbp-current-artist">{artist}</div>}
         {!pending && external && (
           <div className="pbp-current-outside">
-            {external.deviceName ? `${external.deviceName}에서 재생 중 · 대기열 밖` : '대기열 밖에서 재생 중'}
+            {external.deviceName ? `${external.deviceName}에서 재생 중 · 대기열에 없는 곡` : '대기열에 없는 곡'}
           </div>
         )}
       </div>
@@ -247,14 +259,15 @@ export function PlaybackEntries({ current, state, onOpenLyrics, onOpenTrackInfo 
   return (
     <div className="pbp-entries" role="group" aria-label="현재 곡 정보">
       <button type="button" onClick={() => onOpenLyrics(current, state)}>가사</button>
-      {onOpenTrackInfo && <button type="button" onClick={() => onOpenTrackInfo(current, state)}>트랙 정보</button>}
+      {onOpenTrackInfo && <button type="button" onClick={() => onOpenTrackInfo(current, state)}>곡 정보</button>}
       <button type="button" onClick={() => openPlaybackAlbum(current, state.external)}>앨범 정보</button>
     </div>
   )
 }
 
 export function PlaybackNotices({ state, queue }: { state: PlaybackSessionState, queue: BoardAlbum[] }) {
-  const retryId = state.currentItemId ?? queue[0]?.itemId ?? null
+  // Only a song that failed to start can be started again, and only while it is still queued.
+  const retryId = queue.find(row => row.itemId === state.notice?.retryItemId)?.itemId
   return (
     <>
       {state.degraded && state.notice?.tone === 'degraded' && (
@@ -266,16 +279,16 @@ export function PlaybackNotices({ state, queue }: { state: PlaybackSessionState,
           {/*
             A missing device is not retried by replaying the queue here — the
             member has to open a player first, and 다시 시도 would just fail again
-            and say the same sentence. 기기 다시 찾기 is the action that can
+            and say the same sentence. 기기 다시 검색 is the action that can
             actually clear it, and succeeding at it re-enables the transport
             (Step 3, E1).
           */}
           {state.notice.reason === 'no-active-device' ?
             (
-              <button type="button" onClick={() => void playbackSession.refreshDevices()}>기기 다시 찾기</button>
+              <button type="button" onClick={() => void playbackSession.refreshDevices()}>기기 다시 검색</button>
             ) :
-            (
-              <button type="button" disabled={!retryId || nonCoalescingBlocked(state)} onClick={() => retryId && void playbackSession.playAt(retryId)}>다시 시도</button>
+            retryId && (
+              <button type="button" disabled={nonCoalescingBlocked(state)} onClick={() => void playbackSession.playAt(retryId)}>다시 시도</button>
             )}
         </div>
       )}
@@ -289,13 +302,20 @@ async function removeQueueItem(itemId: string): Promise<void> {
     return
   try {
     await deleteBucketItem(bucket.id, itemId)
+  }
+  catch {
+    // The server did not confirm the membership change; leave the shared tree intact.
+    reportFailure('대기열에서 빼지 못했어요. 다시 시도해 주세요')
+    return
+  }
+  try {
     await playbackSession.onRemoved(itemId)
     // Non-current removals are outside the session transition; apply the confirmed
     // membership delete here. Current removal already did this, so the pass is idempotent.
     bucketStore.setTree(withoutQueueItems(bucketStore.getTree(), bucket.id, [itemId]))
   }
   catch {
-    // The server did not confirm the membership change; leave the shared tree intact.
+    // The row is gone; only moving on to the next song threw.
   }
 }
 
@@ -429,11 +449,11 @@ export function PlaybackQueue({ model, limit, removable = false }: { model: Play
   }
 
   return (
-    <div className="pbp-queue" aria-label="재생 대기열">
+    <div className="pbp-queue" aria-label="대기열">
       {full && rows.length > 0 && (
         <div className="pbp-queue-summary">
-          <span>{`${rows.length}곡 · ${formatTotalDuration(rows)} 총 재생 시간`}</span>
-          <button type="button" className="pbp-queue-playall" onClick={() => void playbackSession.playAt(rows[0].itemId)} disabled={nonCoalescingBlocked(model.state)}>전체재생</button>
+          <span>{`${rows.length}곡 · ${formatTotalDuration(rows)}`}</span>
+          <button type="button" className="pbp-queue-playall" onClick={() => void playbackSession.playAt(rows[0].itemId)} disabled={nonCoalescingBlocked(model.state)}>전체 재생</button>
         </div>
       )}
       {reorderable && <span className="pbp-sr-only" role="status" aria-live="polite">{liveMsg}</span>}
@@ -483,7 +503,7 @@ export function PlaybackQueue({ model, limit, removable = false }: { model: Play
                 <span className="pbp-queue-duration">{formatDuration(row)}</span>
               </button>
               {removable && (
-                <button type="button" className="pbp-queue-remove" onClick={() => void removeQueueItem(row.itemId)} aria-label={`${row.title} 대기열에서 제거`}>×</button>
+                <button type="button" className="pbp-queue-remove" onClick={() => void removeQueueItem(row.itemId)} aria-label={`${row.title} 대기열에서 빼기`}>×</button>
               )}
             </div>
           )
@@ -540,9 +560,9 @@ function MobilePlaybackPanel({ onClose, ...entries }: PlaybackEntryProps & { onC
   useScrollLock()
 
   return (
-    <section id={GLOBAL_PLAYBACK_PANEL_ID} ref={panelRef} className="pbp-panel is-mobile" role="dialog" aria-modal="true" aria-label="재생 대기열 플레이어">
+    <section id={GLOBAL_PLAYBACK_PANEL_ID} ref={panelRef} className="pbp-panel is-mobile" role="dialog" aria-modal="true" aria-label="대기열">
       <div className="pbp-head">
-        <span className="pbp-head-title">재생 대기열</span>
+        <span className="pbp-head-title">대기열</span>
         <button type="button" className="pbp-close" onClick={onClose} aria-label="닫기">✕</button>
       </div>
       {/*
@@ -558,7 +578,7 @@ function MobilePlaybackPanel({ onClose, ...entries }: PlaybackEntryProps & { onC
       <div className="pbp-mobile-tabs" role="group" aria-label="플레이어 진입">
         <span className="pbp-mobile-tab-current" aria-current="true">대기열</span>
         <button type="button" onClick={() => entries.onOpenLyrics(model.current, model.state)}>가사</button>
-        {entries.onOpenTrackInfo && <button type="button" onClick={() => entries.onOpenTrackInfo!(model.current, model.state)}>트랙 정보</button>}
+        {entries.onOpenTrackInfo && <button type="button" onClick={() => entries.onOpenTrackInfo!(model.current, model.state)}>곡 정보</button>}
         <button type="button" onClick={() => openPlaybackAlbum(model.current, model.state.external)}>앨범 정보</button>
       </div>
       <div className="pbp-body">
@@ -634,13 +654,13 @@ function DesktopPlaybackPanel({ onClose, ...entries }: PlaybackEntryProps & { on
   return (
     <>
       <div ref={slotRef} className="pbp-dock-slot" aria-hidden="true">
-        <div className={`pbp-dock-hint${dock.dragging && !dock.docked ? ' is-shown' : ''}${dock.expect ? ' is-expect' : ''}`}>여기에 도킹</div>
+        <div className={`pbp-dock-hint${dock.dragging && !dock.docked ? ' is-shown' : ''}${dock.expect ? ' is-expect' : ''}`}>여기에 붙이기</div>
       </div>
-      <section id={GLOBAL_PLAYBACK_PANEL_ID} ref={panelRef} className={`pbp-panel${dock.docked ? ' is-docked' : ' is-float'}${dockDragClass(dock)}`} role="region" aria-label="재생 대기열 플레이어">
+      <section id={GLOBAL_PLAYBACK_PANEL_ID} ref={panelRef} className={`pbp-panel${dock.docked ? ' is-docked' : ' is-float'}${dockDragClass(dock)}`} role="region" aria-label="대기열">
         <div className="pbp-head" {...handlers}>
-          <span className="pbp-head-title">재생 대기열</span>
+          <span className="pbp-head-title">대기열</span>
           <span className="pbp-head-actions">
-            <button type="button" className="pbp-place" onClick={togglePlacement}>{dock.docked ? '⇱ 분리' : '⇲ 도킹'}</button>
+            <button type="button" className="pbp-place" onClick={togglePlacement}>{dock.docked ? '⇱ 떼기' : '⇲ 붙이기'}</button>
             <button type="button" className="pbp-close" onClick={onClose} aria-label="닫기">✕</button>
           </span>
         </div>

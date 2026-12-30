@@ -1,5 +1,5 @@
 /**
- * "나를 위한 새 앨범" — latest releases from the member's tracked artists
+ * "내 아티스트 새 앨범" — latest releases from the member's tracked artists
  * (FEAT-for-you-releases Step 1; Spotify "New Releases for You" analog).
  * Sits directly below the catalog-wide 새 앨범 strip; personalized where that
  * one is global.
@@ -134,7 +134,7 @@ export function ForYouReleaseAlbumCardAdapter({ it }: { it: ReleaseFeedItem }) {
 	const absorbNote = absorb === 'pending' ?
 		'앨범 불러오는 중…' :
 		absorb === 'failed' ?
-			'아직 준비 중 · 잠시 후 다시 눌러 주세요' :
+			'준비 중이에요. 잠시 후 다시 눌러 주세요' :
 			null
 
 	return (
@@ -161,9 +161,9 @@ export function ForYouReleaseAlbumCardAdapter({ it }: { it: ReleaseFeedItem }) {
 				}}
 				secondaryLine={(
 					<>
-						<span className="mono" style={{ fontSize: 10.5, letterSpacing: '.03em' }}>{dateLabel(it)}</span>
+						<span className="mono" style={{ fontSize: 'var(--text-xs)', letterSpacing: '.03em' }}>{dateLabel(it)}</span>
 						{absorbNote && (
-							<span className="mono" role="status" style={{ display: 'block', fontSize: 10.5, marginTop: 2 }}>{absorbNote}</span>
+							<span className="mono" role="status" style={{ display: 'block', fontSize: 'var(--text-xs)', marginTop: 2 }}>{absorbNote}</span>
 						)}
 					</>
 				)}
@@ -213,15 +213,14 @@ export default function ForYouReleasesCard() {
 	return (
 		<section className="fyr-mod">
 			<style>{SCOPED_CSS}</style>
-			<div style={{ maxWidth: 'var(--home-measure)', margin: '0 auto', padding: '56px clamp(16px, 4vw, 30px) 0' }}>
+			<div style={{ paddingTop: 56 }}>
 				<SectionTitle
-					kicker="FOR YOU · 팔로우 아티스트"
-					title="나를 위한 새 앨범"
+					title="내 아티스트 새 앨범"
 					right={(
 						// Entry point to the personal radar (tracked-artist management
 						// lives there). Inside this component so it inherits the
 						// degradation contract — no card, no link.
-						<a className="fyr-radar mono" style={{ fontSize: 11, letterSpacing: '.06em', whiteSpace: 'nowrap' }} href="/radar/">레이더 →</a>
+						<a className="fyr-radar mono" style={{ fontSize: 'var(--text-xs)', letterSpacing: '.06em', whiteSpace: 'nowrap' }} href="/radar/">모두 보기 →</a>
 					)}
 				/>
 				<HomeStrip>

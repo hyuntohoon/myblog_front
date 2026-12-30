@@ -1,23 +1,23 @@
 import type { CSSProperties, KeyboardEvent, MouseEvent } from 'react'
-import type { DeviceListOutcome, PlaybackDevice, PlaybackModeOutcome, PlayerCommandOutcome, RepeatMode, TransferOutcome } from '@lib/spotifyPlayback'
+import type { DeviceListOutcome, PlaybackDevice, PlaybackModeOutcome, PlayerCommandOutcome, RepeatMode } from '@lib/spotifyPlayback'
 import type { SetTrackLikedOutcome } from '@lib/playback/provider'
-import type { LikedState, PlaybackModeCommand } from '@lib/playback/session'
+import type { DeviceTransferResult, LikedState, PlaybackModeCommand } from '@lib/playback/session'
 import { useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { playbackSession } from '@lib/playback/session'
 import { useDismissable } from '@lib/useDismissable'
 
 export const playbackControlCopy = {
-  unavailable: '이 계정/기기에선 재생 제어를 사용할 수 없어요',
+  unavailable: '이 계정이나 기기에서는 조작할 수 없어요',
   // E1 (Step 3). Review caught this file as the miss: the 403/404 split reached
   // `session.ts`, `NowPlaying`, the lyrics queue screen and `PlaybackNotices`, but
   // the two helpers the Global Player actually routes seek and modes through fell
   // to the generic "잠시 후 다시 시도" — the retry sentence, for the one failure a
   // retry cannot fix, shown beside the correct sentence at the same moment.
-  noDevice: 'Spotify에 재생 중인 기기가 없어요. 앱에서 재생을 시작해 주세요',
-  failed: '제어에 실패했어요. 잠시 후 다시 시도해 주세요',
-  likeFailed: '좋아요 변경에 실패했어요. 잠시 후 다시 시도해 주세요',
-  fixedVolume: '이 기기는 볼륨 조절을 지원하지 않아요',
+  noDevice: '재생 중인 기기가 없어요. Spotify 앱에서 재생을 시작해 주세요',
+  failed: '조작하지 못했어요. 잠시 후 다시 시도해 주세요',
+  likeFailed: '좋아요를 바꾸지 못했어요. 잠시 후 다시 시도해 주세요',
+  fixedVolume: '이 기기는 볼륨을 조절할 수 없어요',
   modeFailed: '설정을 바꾸지 못했어요. 잠시 후 다시 시도해 주세요',
 } as const
 
@@ -101,7 +101,7 @@ export function PlaybackModeControls({ shuffle, repeat, volumePercent, onSet, mi
     border: '1px solid transparent',
     background: 'transparent',
     color: on ? 'var(--color-accent)' : 'var(--color-faded)',
-    fontSize: micro ? 10 : 11,
+    fontSize: micro ? 'var(--text-3xs)' : 'var(--text-xs)',
     lineHeight: 1,
     cursor: 'pointer',
     padding: 0,
@@ -154,7 +154,7 @@ export function PlaybackLikeControl({ state, onToggle, size }: { state: LikedSta
   const style: CSSProperties = { width: size, height: size, border: 'none', background: 'none', display: 'grid', placeItems: 'center', flex: '0 0 auto', padding: 0, color: liked ? 'var(--color-accent)' : 'var(--color-text)', fontSize: Math.round(size * 0.62), lineHeight: 1, textDecoration: 'none', opacity: state === 'loading' || state === 'unknown' ? 0.38 : 1 }
   if (state === 'scope-missing') {
     return (
-      <a href="/members/?me&tab=integration" aria-label="좋아요 권한 재동의하기" title="좋아요 기능을 쓰려면 재동의가 필요해요" style={{ ...style, cursor: 'pointer', color: 'var(--color-faded)' }}>
+      <a href="/settings/" aria-label="Spotify 다시 연결" title="Spotify를 다시 연결하면 좋아요를 쓸 수 있어요" style={{ ...style, cursor: 'pointer', color: 'var(--color-faded)' }}>
         ♡
       </a>
     )
@@ -226,7 +226,7 @@ export function PlaybackDevicePicker({ name, devices, activeDeviceId, onRefresh,
   devices: PlaybackDevice[] | null
   activeDeviceId: string | null
   onRefresh: () => Promise<DeviceListOutcome>
-  onTransfer: (deviceId: string, options?: { raiseInPageFirst?: boolean }) => Promise<TransferOutcome>
+  onTransfer: (deviceId: string, options?: { raiseInPageFirst?: boolean }) => Promise<DeviceTransferResult>
   onSwitched: () => void
 }) {
   const [open, setOpen] = useState(false)
@@ -288,7 +288,7 @@ export function PlaybackDevicePicker({ name, devices, activeDeviceId, onRefresh,
     const result = await onRefresh()
     if (!result.ok) {
       setError(result.reason === 'no-capability' ?
-        '기기 목록은 Spotify Premium 계정에서 볼 수 있어요.' :
+        '기기 목록은 Spotify Premium이 필요해요.' :
         '기기 목록을 가져오지 못했어요.')
     }
   }
@@ -299,9 +299,10 @@ export function PlaybackDevicePicker({ name, devices, activeDeviceId, onRefresh,
     setBusy(device.id)
     const result = await onTransfer(device.id)
     setBusy(null)
-    if (!result.ok) {
+    // 'forwarded': the tab that owns playback has it, and says so if it fails.
+    if (!result.ok && result.reason !== 'forwarded') {
       setError(result.reason === 'no-capability' ?
-        '이 전환은 Spotify Premium 계정에서 사용할 수 있어요.' :
+        '기기 전환은 Spotify Premium이 필요해요.' :
         '기기를 바꾸지 못했어요.')
       return
     }
@@ -317,7 +318,7 @@ export function PlaybackDevicePicker({ name, devices, activeDeviceId, onRefresh,
     setBusy(null)
     if (!result.ok) {
       setError(result.reason === 'no-capability' ?
-        '이 브라우저 재생은 Spotify Premium 계정에서 사용할 수 있어요.' :
+        '이 브라우저에서 재생하려면 Spotify Premium이 필요해요.' :
         '이 브라우저로 옮기지 못했어요.')
       return
     }
@@ -335,18 +336,13 @@ export function PlaybackDevicePicker({ name, devices, activeDeviceId, onRefresh,
 	aria-expanded={open}
 	aria-label={name === null ? '재생 기기 선택' : '재생 기기 바꾸기'}
 	className="mono"
-	style={{ width: '100%', textAlign: 'left', borderTop: '1px solid var(--color-border-soft)', borderLeft: 0, borderRight: 0, borderBottom: 0, background: 'transparent', padding: '7px 16px 8px', fontSize: 10.5, letterSpacing: '.03em', color: 'var(--color-faded)', display: 'flex', alignItems: 'center', gap: 7, minWidth: 0, cursor: 'pointer' }}
+	style={{ width: '100%', textAlign: 'left', borderTop: '1px solid var(--color-border-soft)', borderLeft: 0, borderRight: 0, borderBottom: 0, background: 'transparent', padding: '7px 16px 8px', fontSize: 'var(--text-xs)', letterSpacing: '.03em', color: 'var(--color-faded)', display: 'flex', alignItems: 'center', gap: 7, minWidth: 0, cursor: 'pointer' }}
       >
         <DeviceGlyph />
         <span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', minWidth: 0 }}>
           {name === null ?
             '재생 기기 선택' :
-(
-            <>
-<span className="playback-device-prefix">Listening on </span>
-<span style={{ color: 'var(--color-subtle)' }}>{name}</span>
-            </>
-          )}
+<span style={{ color: 'var(--color-subtle)' }}>{name}</span>}
         </span>
         <span aria-hidden="true" style={{ marginLeft: 'auto', flex: '0 0 auto', opacity: 0.7 }}>{open ? '▾' : '▸'}</span>
       </button>
@@ -357,8 +353,8 @@ export function PlaybackDevicePicker({ name, devices, activeDeviceId, onRefresh,
 	aria-label="재생 기기"
 	style={{ position: 'fixed', left: placement.left, width: placement.width, bottom: placement.bottom, zIndex: 'calc(var(--z-pocket, 70) + 6)', ...placement.theme, background: placement.background ?? 'var(--color-bg)', border: '1px solid var(--color-border)', borderRadius: 7, boxShadow: '0 18px 44px rgba(0,0,0,.32)', padding: 5, maxHeight: 240, overflowY: 'auto' }}
         >
-          {devices == null && !error && <div className="mono" style={{ padding: '8px 9px', fontSize: 10.5, color: 'var(--color-faded)' }}>기기를 찾는 중…</div>}
-          {error && <div className="mono" style={{ padding: '8px 9px', fontSize: 10.5, color: 'var(--color-accent)' }}>{error}</div>}
+          {devices == null && !error && <div className="mono" style={{ padding: '8px 9px', fontSize: 'var(--text-xs)', color: 'var(--color-faded)' }}>기기를 찾는 중…</div>}
+          {error && <div className="mono" style={{ padding: '8px 9px', fontSize: 'var(--text-xs)', color: 'var(--color-accent)' }}>{error}</div>}
           {devices?.map(device => (
             <DeviceRow
 	key={device.id}
@@ -378,8 +374,8 @@ export function PlaybackDevicePicker({ name, devices, activeDeviceId, onRefresh,
             />
           )}
           {devices?.length === 0 && (
-            <div className="mono" style={{ padding: '6px 9px 8px', fontSize: 10, color: 'var(--color-faded)', lineHeight: 1.5 }}>
-              다른 기기가 없어요. Spotify 앱을 켜면 여기에 나타납니다.
+            <div className="mono" style={{ padding: '6px 9px 8px', fontSize: 'var(--text-3xs)', color: 'var(--color-faded)', lineHeight: 1.5 }}>
+              다른 기기가 없어요. Spotify 앱을 켜면 여기에 보여요.
             </div>
           )}
         </div>,
@@ -407,12 +403,12 @@ function DeviceRow({ label, sub, active, busy, onClick }: { label: string, sub?:
 	onClick={onClick}
 	disabled={busy}
 	className="mono"
-	style={{ display: 'flex', alignItems: 'center', gap: 7, width: '100%', textAlign: 'left', padding: '7px 9px', border: 0, borderRadius: 5, background: active ? 'var(--color-border-soft)' : 'transparent', color: 'var(--color-text)', fontSize: 11, cursor: busy ? 'default' : 'pointer', opacity: busy ? 0.55 : 1 }}
+	style={{ display: 'flex', alignItems: 'center', gap: 7, width: '100%', textAlign: 'left', padding: '7px 9px', border: 0, borderRadius: 5, background: active ? 'var(--color-border-soft)' : 'transparent', color: 'var(--color-text)', fontSize: 'var(--text-xs)', cursor: busy ? 'default' : 'pointer', opacity: busy ? 0.55 : 1 }}
     >
       <span aria-hidden="true" style={{ flex: '0 0 auto', width: 9, color: 'var(--color-accent)' }}>{active ? '●' : ''}</span>
       <span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', minWidth: 0 }}>{label}</span>
-      {sub && <span style={{ marginLeft: 'auto', flex: '0 0 auto', color: 'var(--color-faded)', fontSize: 9.5 }}>{sub}</span>}
-      {busy && <span style={{ marginLeft: 'auto', flex: '0 0 auto', color: 'var(--color-faded)', fontSize: 9.5 }}>옮기는 중…</span>}
+      {sub && <span style={{ marginLeft: 'auto', flex: '0 0 auto', color: 'var(--color-faded)', fontSize: 'var(--text-3xs)' }}>{sub}</span>}
+      {busy && <span style={{ marginLeft: 'auto', flex: '0 0 auto', color: 'var(--color-faded)', fontSize: 'var(--text-3xs)' }}>옮기는 중…</span>}
     </button>
   )
 }

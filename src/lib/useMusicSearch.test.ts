@@ -57,7 +57,7 @@ describe('useMusicSearch cancellation', () => {
       await first
     })
 
-    expect(result.current.status).not.toBe('검색 실패')
+    expect(result.current.status).not.toBe('검색하지 못했어요')
   })
 })
 
@@ -91,7 +91,7 @@ describe('useMusicSearch Spotify sync split', () => {
       album_ids: ['album-1', 'album-2'],
       market: 'KR',
     })
-    expect(result.current.status).toBe('Spotify 결과 · 동기화 요청됨')
+    expect(result.current.status).toBe('앨범을 추가하고 있어요. 잠시 후 다시 검색해 주세요.')
   })
 
   it('preserves candidate results and reports sync failure when POST is rejected', async () => {
@@ -108,7 +108,7 @@ describe('useMusicSearch Spotify sync split', () => {
     expect(result.current.albums).toHaveLength(1)
     expect(result.current.tracks).toHaveLength(1)
     expect(result.current.albums[0]?.title).toBe('Candidate album')
-    expect(result.current.status).toBe('Spotify 결과 · 동기화 요청 실패')
+    expect(result.current.status).toBe('앨범을 추가하지 못했어요. 다시 시도해 주세요.')
   })
 
   it('does not publish an old sync result after the query changes during POST', async () => {
@@ -168,7 +168,7 @@ describe('useMusicSearch failure signalling', () => {
     })
     expect(result.current.searchFailed).toBe(false)
     // a real empty answer must NOT read as a failure
-    expect(result.current.status).toBe('DB에 결과 없음')
+    expect(result.current.status).toBe('검색 결과가 없어요')
   })
 
   it('leaves searchFailed down when a search is merely superseded', async () => {

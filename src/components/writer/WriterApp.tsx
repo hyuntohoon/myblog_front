@@ -17,7 +17,7 @@ import { REVIEW_TAG_LABELS } from '../../lib/tags'
 import type { PostListItem } from '../../scripts/write/api'
 import { fetchPostById, listDrafts, publishToGit, readErrorDetail, savePost, updatePost } from '../../scripts/write/api'
 import { fetchArtistHero } from '../../scripts/write/artistApi'
-import { activeDraftId, loadDraftSlot, migrateLegacyDraft, removeDraftSlot, saveDraftSlot } from '../../scripts/write/draftStore'
+import { activeDraftId, findUnsavedSlot, isSlotKey, loadDraftSlot, migrateLegacyDraft, removeDraftSlot, saveDraftSlot } from '../../scripts/write/draftStore'
 import ResearchDoc from './ResearchDoc'
 import { useAutoGrow } from './autoGrow'
 
@@ -77,6 +77,11 @@ async function fetchAlbumDetail(albumId: string): Promise<AlbumDetail | null> {
   catch {
     return null
   }
+}
+
+/** The writer's content, without the bookkeeping fields. */
+function contentKey({ dbPostId: _id, dbStatus: _status, unsaved: _unsaved, ...content }: Omit<DraftPersist, 'lastSaved'>): string {
+  return JSON.stringify(content)
 }
 
 function nowTime() {
@@ -159,6 +164,11 @@ export default function WriterApp() {
   // backend rejects the duplicate slug with 409 (BUG-9 again, on the reload
   // path rather than the draft→publish path).
   const [dbPostId, setDbPostId] = useState<string | null>(saved.dbPostId ?? null)
+  const dbStatusRef = useRef<string | null>(saved.dbStatus ?? null)
+  // The links the loaded post has on the server. Sent back as they are until a
+  // subject is on screen: an empty list would mean "remove them".
+  const loadedLinksRef = useRef<{ album_ids: string[], artist_ids: string[] } | null>(null)
+  const [loadFailed, setLoadFailed] = useState(false)
 
   const [subject, setSubject] = useState<AlbumDetail | null>(saved.subject ?? null)
   // Live mirrors read by the per-album draft swap (onSubjectSelect) without
@@ -168,6 +178,21 @@ export default function WriterApp() {
   const subjectRef = useRef<AlbumDetail | null>(saved.subject ?? null)
   subjectRef.current = subject
   const draftRef = useRef<Omit<DraftPersist, 'lastSaved'>>(null!)
+  // dirty = differs from the stored slot; unsaved = differs from the server row.
+  const dirtyRef = useRef(false)
+  const unsavedRef = useRef(saved.unsaved ?? false)
+  const cleanKeyRef = useRef<string | null>(null)
+  const [cleanSeq, setCleanSeq] = useState(0)
+  /** Whatever the state updates made with this call leave on screen counts as stored. */
+  const markClean = useCallback(() => {
+    cleanKeyRef.current = null
+    setCleanSeq(n => n + 1)
+  }, [])
+  const flashRef = useRef<(msg: string) => void>(() => {})
+  const [loadSeq, setLoadSeq] = useState(0)
+  // A stored text the writer may want back. Held here, so nothing can overwrite it
+  // before they answer.
+  const [offer, setOffer] = useState<{ slot: Partial<DraftPersist>, text: string, keepTyped: boolean } | null>(null)
   const [score, setScore] = useState(saved.score ?? 0)
   const [headline, setHeadline] = useState(saved.headline ?? '')
   const [dek, setDek] = useState(saved.dek ?? '')
@@ -218,12 +243,30 @@ export default function WriterApp() {
   // blank draft) — each album's WIP stays separate instead of the previous
   // album's body/title following you onto the new one (per-album drafts).
   const onSubjectSelect = useCallback((next: AlbumDetail) => {
+    // A write in flight belongs to the subject on screen: switching now would file
+    // its row under the next one.
+    if (busyRef.current) {
+      flashRef.current('저장하는 중이에요. 끝나면 다시 골라 주세요.')
+      return
+    }
     const prev = subjectRef.current
-    if (prev && prev.id !== next.id) {
+    const slot = loadDraftSlot(next.id)
+    const draft = draftRef.current
+    const typed = [draft.dek, draft.body, titleDirty.current ? draft.headline : ''].some(t => t.trim() !== '')
+    const stored = [slot.headline, slot.dek, slot.body].some(t => (t ?? '').trim() !== '')
+    // First pick while this work already has a draft of its own: filing the screen
+    // under it would overwrite that draft. Load it, or offer it if there is text here.
+    const hasStored = !prev && stored && !draft.dbPostId
+    setOffer(hasStored && typed ? { slot, text: '이 작품에 쓰던 글이 있어요.', keepTyped: true } : null)
+    if ((prev && prev.id !== next.id) || (hasStored && !typed)) {
       // 1. stash what's on screen now under the album we're leaving
-      saveDraftSlot(prev.id, { ...draftRef.current, lastSaved: nowTime() })
+      if (prev)
+        saveDraftSlot(prev.id, { ...draft, unsaved: unsavedRef.current, lastSaved: nowTime() })
       // 2. load the album we're switching to (empty object ⇒ a fresh draft)
-      const slot = loadDraftSlot(next.id)
+      markClean()
+      unsavedRef.current = slot.unsaved ?? false
+      loadedLinksRef.current = null
+      dbStatusRef.current = slot.dbStatus ?? null
       titleDirty.current = (slot.headline ?? '').trim() !== ''
       setHeadline(slot.headline ?? (next.title ?? ''))
       setDek(slot.dek ?? '')
@@ -241,6 +284,8 @@ export default function WriterApp() {
     }
     // First pick (or re-pick of the same album): keep what's typed.
     setSubject(next)
+    if (prev)
+      return
     // Step 6: seed the BEST NEW toggle from the newly-picked album's flag.
     // For artist subjects (kind='artist') there's no album-level flag — leave
     // the toggle off; SubjectHero hides the badge anyway.
@@ -343,7 +388,6 @@ export default function WriterApp() {
   // dirtyRef: unsaved edits since the last localStorage write. draftRef: the
   // latest content, refreshed every render, so the 30s autosave + tab-hide flush
   // read it without re-arming their timers on every keystroke.
-  const dirtyRef = useRef(false)
   draftRef.current = {
     subject,
     score,
@@ -356,6 +400,7 @@ export default function WriterApp() {
     tags,
     genreIds,
     subjectBestNew,
+    dbStatus: dbStatusRef.current,
     // Persist the DB id so a save→reload→continue cycle updates the row instead
     // of re-creating it. The 30s flush + tab-hide flush both read draftRef, so
     // they carry the id once a save has set it.
@@ -380,6 +425,7 @@ export default function WriterApp() {
       clearTimeout(toastTimer.current)
     toastTimer.current = setTimeout(() => setToast(''), 2600)
   }, [])
+  flashRef.current = flash
 
   // ⌘K / Ctrl+K opens the search palette from anywhere in the writer.
   useEffect(() => {
@@ -413,13 +459,18 @@ export default function WriterApp() {
   const restoreSubject = useCallback(async (albumIds: string[], artistIds: string[]) => {
     if (albumIds.length > 0) {
       const detail = await fetchAlbumDetail(albumIds[0])
-      if (detail && !subjectRef.current)
+      if (detail && !subjectRef.current) {
+        if (!dirtyRef.current)
+          markClean()
         setSubject(detail)
+      }
       return
     }
     if (artistIds.length > 0) {
       const r = await fetchArtistHero(artistIds[0])
       if (r.ok && r.hero.id && !subjectRef.current) {
+        if (!dirtyRef.current)
+          markClean()
         setSubject({
           id: r.hero.id,
           title: r.hero.name,
@@ -433,6 +484,32 @@ export default function WriterApp() {
     }
   }, [])
 
+  // Put a stored slot on screen as it is, for the subject it was stored under.
+  const applySlot = useCallback((slot: Partial<DraftPersist>) => {
+    markClean()
+    unsavedRef.current = slot.unsaved ?? false
+    titleDirty.current = (slot.headline ?? '').trim() !== ''
+    if (slot.subject)
+      setSubject(slot.subject)
+    setHeadline(slot.headline ?? '')
+    setDek(slot.dek ?? '')
+    setBody(slot.body ?? '')
+    setScore(slot.score ?? 0)
+    setSection(slot.section ?? SECTION_LABELS[0])
+    setTags((slot.tags ?? []).filter(t => REVIEW_TAG_LABELS.includes(t)))
+    setGenreIds(slot.genreIds ?? [])
+    setRecommendedTrackIds(slot.recommendedTrackIds ?? [])
+    setPublishDate(slot.publishDate ?? todayISO())
+    setSubjectBestNew(slot.subjectBestNew ?? false)
+    if (slot.dbPostId)
+      setDbPostId(slot.dbPostId)
+    if (slot.dbStatus)
+      dbStatusRef.current = slot.dbStatus
+    if (slot.lastSaved)
+      setLastSaved(slot.lastSaved)
+    setStatus('saved')
+  }, [markClean])
+
   // Load draft from DB when ?id= is present; otherwise prefill from ?album=.
   useEffect(() => {
     loaded.current = true
@@ -445,9 +522,20 @@ export default function WriterApp() {
       return
     }
     fetchPostById(id).then((post) => {
-      if (!post)
+      if (!post) {
+        setLoadFailed(true)
         return
+      }
+      setLoadFailed(false)
       setDbPostId(post.id)
+      dbStatusRef.current = post.status
+      loadedLinksRef.current = { album_ids: post.album_ids ?? [], artist_ids: post.artist_ids ?? [] }
+      // A reload or an expired session leaves text here that the server never got.
+      const slot = findUnsavedSlot(post.id)
+      if (slot && ((slot.headline ?? '') !== post.title || (slot.dek ?? '') !== (post.description ?? '') || (slot.body ?? '') !== (post.body_mdx ?? '')))
+        setOffer({ slot, text: '저장하지 않은 글이 이 브라우저에 있어요.', keepTyped: false })
+      markClean()
+      unsavedRef.current = false
       // Loading an existing post → its title is user-owned; don't let a later
       // subject pick overwrite it.
       titleDirty.current = (post.title ?? '').trim() !== ''
@@ -474,7 +562,7 @@ export default function WriterApp() {
       // subject hero would stay empty for an existing post.
       void restoreSubject(post.album_ids ?? [], post.artist_ids ?? [])
     })
-  }, [prefillAlbum, restoreSubject])
+  }, [prefillAlbum, restoreSubject, applySlot, markClean, loadSeq])
 
   // Persist the current draft to localStorage. Called by the 30s timer, on tab
   // hide, and after a manual 임시저장. No-ops when nothing changed since the last
@@ -483,7 +571,8 @@ export default function WriterApp() {
     if (!dirtyRef.current)
       return
     const ts = nowTime()
-    saveDraftSlot(subjectRef.current?.id ?? null, { ...draftRef.current, lastSaved: ts })
+    saveDraftSlot(subjectRef.current?.id ?? null, { ...draftRef.current, unsaved: unsavedRef.current, lastSaved: ts })
+    cleanKeyRef.current = contentKey(draftRef.current)
     dirtyRef.current = false
     setLastSaved(ts)
     setStatus('saved')
@@ -495,9 +584,31 @@ export default function WriterApp() {
   useEffect(() => {
     if (!loaded.current)
       return
-    dirtyRef.current = true
-    setStatus('dirty')
-  }, [subject, score, headline, dek, body, section, publishDate, recommendedTrackIds, tags, genreIds, subjectBestNew])
+    const key = contentKey(draftRef.current)
+    // The state a load or a reset leaves behind is not something the writer typed.
+    // Flushing it wrote blank drafts over stored ones.
+    cleanKeyRef.current ??= key
+    dirtyRef.current = key !== cleanKeyRef.current
+    if (dirtyRef.current) {
+      unsavedRef.current = true
+      setStatus('dirty')
+    }
+  }, [subject, score, headline, dek, body, section, publishDate, recommendedTrackIds, tags, genreIds, subjectBestNew, cleanSeq])
+
+  // Another tab saved the same draft. With nothing typed here, take its text:
+  // this tab's older copy would otherwise replace it on the next keystroke.
+  useEffect(() => {
+    const onStorage = (e: StorageEvent) => {
+      const id = subjectRef.current?.id ?? null
+      if (!e.newValue || !isSlotKey(e.key, id))
+        return
+      if (dirtyRef.current)
+        flashRef.current('다른 탭에서도 이 글을 고쳤어요. 한 탭에서만 써 주세요.')
+      else applySlot(loadDraftSlot(id))
+    }
+    window.addEventListener('storage', onStorage)
+    return () => window.removeEventListener('storage', onStorage)
+  }, [applySlot])
 
   // Periodic autosave + safety flush when the tab is hidden/closed. Mounted once
   // (flushLocal is stable) so the 30s interval never resets mid-typing.
@@ -539,33 +650,54 @@ export default function WriterApp() {
     if (!title)
       return null
     const mine = (await listDrafts()).find(d => d.title.trim() === title)
-    return mine?.id ?? null
-  }, [dbPostId, headline])
+    if (!mine)
+      return null
+    // Self-titled albums share a title: adopt the row only when it is about this work.
+    const post = await fetchPostById(mine.id)
+    if (!post)
+      return null
+    const linked = post.album_ids.length > 0 ? post.album_ids : post.artist_ids
+    return linked.length === 0 || (subject && linked.includes(subject.id)) ? mine.id : null
+  }, [dbPostId, headline, subject])
+
+  // What the post is linked to, sent by 임시저장 and by both publish writes.
+  // FEAT-writer-lowfreq-redesign Step 4: when the subject is an artist
+  // (drill-in "이 아티스트를 리뷰 →"), send album_ids=[] + artist_ids=[id].
+  const postLinks = () => {
+    const isArtistSubject = subject?.kind === 'artist'
+    if (!subject && dbPostId && loadedLinksRef.current)
+      return { category: section || null, ...loadedLinksRef.current }
+    return {
+      category: section || null,
+      album_ids: subject && !isArtistSubject ? [subject.id] : [],
+      artist_ids: isArtistSubject ?
+        [subject.id] :
+        (subject?.artists.map(a => a.id).filter(Boolean) ?? []),
+    }
+  }
 
   const onSaveDraft = async () => {
-    if (!headline.trim()) {
-      flash('제목을 입력하세요.')
+    if (loadFailed) {
+      flash('글을 불러오지 못해서 저장할 수 없어요.')
       return
     }
-    // FEAT-writer-lowfreq-redesign Step 4: when the subject is an artist
-    // (drill-in "이 아티스트를 리뷰 →"), send album_ids=[] + artist_ids=[id].
-    // For album subjects (the common path), behavior is unchanged.
+    if (!headline.trim()) {
+      flash('제목을 입력해 주세요.')
+      return
+    }
+    const sent = draftRef.current
+    // A published post stays published. Its public page changes on 발행 only.
+    const published = Boolean(dbPostId) && dbStatusRef.current === 'published'
     const isArtistSubject = subject?.kind === 'artist'
-    const artistIds = isArtistSubject ?
-      (subject ? [subject.id] : []) :
-      (subject?.artists.map(a => a.id).filter(Boolean) ?? [])
-    const albumIds = subject && !isArtistSubject ? [subject.id] : []
     const payload = {
       title: headline,
       description: dek,
       body_mdx: body || null,
       posted_date: publishDate,
       status: 'draft' as const,
-      category: section || null,
+      ...postLinks(),
       tags,
       genre_ids: genreIds,
-      album_ids: albumIds,
-      artist_ids: artistIds,
       rating: score > 0 ? score : null,
       recommended_track_ids: recommendedTrackIds,
       // FEAT-writer-lowfreq-redesign Step 6: send only when there's an album
@@ -576,8 +708,9 @@ export default function WriterApp() {
     const createBody = { ...payload, album_cover_url: subject?.cover_url ?? null }
     const targetId = await resolveDbId()
     let created = !targetId
+    const { status: _draft, ...withoutStatus } = payload
     let res = targetId ?
-      await updatePost(targetId, payload) :
+      await updatePost(targetId, published ? withoutStatus : payload) :
       await savePost(createBody)
     // Stale id — the draft was hard-deleted elsewhere (e.g. /drafts) while its
     // body lived on in localStorage. Drop the dead id and create a fresh row so
@@ -589,10 +722,10 @@ export default function WriterApp() {
     }
     if (!res.ok) {
       if (res.status === 409) {
-        flash(await readErrorDetail(res, '같은 제목의 글이 이미 있습니다. 제목을 바꿔주세요.'))
+        flash(await readErrorDetail(res, '같은 제목의 글이 있어요. 제목을 바꿔 주세요.'))
       }
       else {
-        flash(`임시저장 실패 (${res.status})`)
+        flash(`저장하지 못했어요 (${res.status}). 다시 시도해 주세요.`)
       }
       return
     }
@@ -614,12 +747,16 @@ export default function WriterApp() {
     // green + a one-shot sync pulse. dirtyRef clears so the 30s timer won't
     // redundantly re-write the same content.
     const ts = nowTime()
-    saveDraftSlot(subjectRef.current?.id ?? null, { ...draftRef.current, dbPostId: savedId, lastSaved: ts })
-    dirtyRef.current = false
+    dbStatusRef.current = published && !created ? 'published' : 'draft'
+    // What was typed while the save was on its way has not reached the server.
+    cleanKeyRef.current = contentKey(sent)
+    dirtyRef.current = contentKey(draftRef.current) !== cleanKeyRef.current
+    unsavedRef.current = dirtyRef.current
+    saveDraftSlot(subjectRef.current?.id ?? null, { ...draftRef.current, dbPostId: savedId, dbStatus: dbStatusRef.current, unsaved: dirtyRef.current, lastSaved: ts })
     setLastSaved(ts)
-    setStatus('saved')
+    setStatus(dirtyRef.current ? 'dirty' : 'saved')
     setPulseKey(k => k + 1)
-    flash('임시저장 완료')
+    flash(published && !created ? '저장했어요. 사이트에는 발행을 눌러야 보여요.' : '저장했어요.')
   }
 
   const onReset = () => {
@@ -628,6 +765,11 @@ export default function WriterApp() {
     // Drop the DB linkage too — a reset starts a brand-new post, so the next
     // save must create a row, not overwrite the previously-saved draft.
     setDbPostId(null)
+    dbStatusRef.current = null
+    loadedLinksRef.current = null
+    unsavedRef.current = false
+    markClean()
+    setOffer(null)
     setSubject(null)
     setScore(0)
     setHeadline('')
@@ -637,19 +779,16 @@ export default function WriterApp() {
     setTags([])
     setGenreIds([])
     setSettingsOpen(false)
-    flash('초안이 삭제되었습니다.')
+    flash('쓰던 글을 지웠어요. 임시저장한 초안은 남아 있어요.')
   }
 
   const onPublish = async () => {
     if (!subject || !headline.trim() || body.trim().length === 0) {
-      flash('작품 · 제목 · 본문이 모두 필요합니다')
+      flash('작품, 제목, 본문을 모두 채워 주세요.')
       return
     }
     const isArtistSubject = subject.kind === 'artist'
-    const artistIds = isArtistSubject ?
-      [subject.id] :
-      subject.artists.map(a => a.id).filter(Boolean)
-    const albumIds = isArtistSubject ? [] : [subject.id]
+    const links = postLinks()
     // If a draft was saved first (dbPostId set), upgrade that row to
     // status="published" instead of creating a new one — otherwise the second
     // row collides on the unique slug and the backend returns 409 (BUG-9).
@@ -659,8 +798,7 @@ export default function WriterApp() {
       body_mdx: body,
       posted_date: publishDate,
       status: 'published' as const,
-      album_ids: albumIds,
-      artist_ids: artistIds,
+      ...links,
       rating: score,
       tags,
       genre_ids: genreIds,
@@ -676,6 +814,7 @@ export default function WriterApp() {
         body_mdx: body,
         posted_date: publishDate,
         status: 'published',
+        ...links,
         rating: score,
         tags,
         genre_ids: genreIds,
@@ -693,10 +832,10 @@ export default function WriterApp() {
     }
     if (!res.ok) {
       if (res.status === 409) {
-        flash(await readErrorDetail(res, '같은 제목의 글이 이미 있습니다. 제목을 바꿔주세요.'))
+        flash(await readErrorDetail(res, '같은 제목의 글이 있어요. 제목을 바꿔 주세요.'))
       }
       else {
-        flash(`발행 실패: ${res.status}`)
+        flash(`발행하지 못했어요 (${res.status}). 다시 시도해 주세요.`)
       }
       return
     }
@@ -712,8 +851,8 @@ export default function WriterApp() {
       categoryName: section,
       description: dek,
       posted_date: publishDate,
-      album_ids: albumIds,
-      artist_ids: artistIds,
+      album_ids: links.album_ids,
+      artist_ids: links.artist_ids,
       post_id: postId,
       album_cover_url: subject.cover_url,
       rating: score,
@@ -721,7 +860,7 @@ export default function WriterApp() {
       tags,
     })
     if (!gitRes.ok) {
-      flash('저장 완료, Git 발행 실패')
+      flash('저장했지만 사이트에 올리지 못했어요. 내 글의 발행됨에서 다시 발행해 주세요.')
       return
     }
 
@@ -734,6 +873,11 @@ export default function WriterApp() {
     // Clear the DB id so a follow-up post (without a reload) creates a fresh row
     // instead of re-updating the one just published.
     setDbPostId(null)
+    dbStatusRef.current = null
+    loadedLinksRef.current = null
+    unsavedRef.current = false
+    markClean()
+    setOffer(null)
     setSubject(null)
     setScore(0)
     setHeadline('')
@@ -742,7 +886,7 @@ export default function WriterApp() {
     setRecommendedTrackIds([])
     setTags([])
     setGenreIds([])
-    flash('발행 완료! 3–5분 후 반영됩니다')
+    flash('발행했어요. 3~5분 뒤 사이트에 보여요.')
     setSettingsOpen(false)
     setTimeout(() => {
       window.location.href = '/reviews/'
@@ -762,11 +906,35 @@ export default function WriterApp() {
   // ❝ 인용 affordance). Functional update — body may have changed since render.
   const onQuoteToBody = useCallback((text: string) => {
     setBody(b => `${b ? `${b.replace(/\s+$/, '')}\n\n` : ''}> ${text}\n\n`)
-    flash('리서치 노트에서 본문으로 인용했습니다')
+    flash('본문에 인용했어요.')
   }, [flash])
+
+  const takeOffer = () => {
+    if (!offer)
+      return
+    // What is on screen was typed before the work was picked: keep it as the
+    // draft that belongs to no work.
+    if (offer.keepTyped)
+      saveDraftSlot(null, { ...draftRef.current, subject: null, unsaved: true, lastSaved: nowTime() })
+    applySlot(offer.slot)
+    setOffer(null)
+  }
 
   const editorColumn = (
     <main className="wr-doc">
+      {loadFailed && (
+        <p className="wr-notice" role="alert">
+          글을 불러오지 못했어요.
+          <button type="button" onClick={() => setLoadSeq(n => n + 1)}>다시 시도</button>
+        </p>
+      )}
+      {offer && (
+        <p className="wr-notice" role="status">
+          {offer.text}
+          <button type="button" onClick={takeOffer}>불러오기</button>
+          <button type="button" onClick={() => setOffer(null)}>그대로 두기</button>
+        </p>
+      )}
       <TitleArea headline={headline} setHeadline={onHeadlineChange} dek={dek} setDek={setDek} dim={!subject} />
       <BodyArea body={body} setBody={setBody} dim={!subject} />
     </main>
@@ -825,7 +993,7 @@ export default function WriterApp() {
                   setSplitDrag(true)
                 }}
               />
-              <div className="wr-split-pane is-doc" aria-label="리서치 노트">
+              <div className="wr-split-pane is-doc" aria-label="조사 노트">
                 <ResearchDoc albumId={researchAlbumId} subject={subject} onQuote={onQuoteToBody} />
               </div>
             </div>
@@ -897,15 +1065,15 @@ export default function WriterApp() {
 	type="button"
 	className="wr-research-fab"
 	onClick={() => setResearchDrawer(true)}
-	aria-label="조사 정보 열기"
+	aria-label="조사 노트 열기"
           >
-            🔎 조사
+            조사 노트
           </button>
           {researchDrawer && (
             <div className="wr-research-drawer-backdrop" onClick={() => setResearchDrawer(false)} role="presentation">
-              <aside ref={researchDrawerRef} className="wr-research-drawer" onClick={e => e.stopPropagation()} role="dialog" aria-modal="true" aria-label="조사 정보">
+              <aside ref={researchDrawerRef} className="wr-research-drawer" onClick={e => e.stopPropagation()} role="dialog" aria-modal="true" aria-label="조사 노트">
                 <header className="wr-research-drawer-head">
-                  <div className="wr-rail-kicker">조사 · RESEARCH</div>
+                  <div className="wr-rail-kicker">조사 노트</div>
                   <button type="button" className="wr-research-drawer-close" onClick={() => setResearchDrawer(false)} aria-label="닫기">✕</button>
                 </header>
                 <ResearchNote albumId={researchAlbumId} variant="panel" />

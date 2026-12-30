@@ -18,6 +18,7 @@ import type { MemberSummary } from '../album/reviews.api'
 import { useEffect, useState } from 'react'
 import { goLogin, isLoggedIn } from '@lib/auth'
 import { isPlaceholderIdentity } from '@lib/member'
+import { replacePageUrl } from '@lib/pageHistory'
 import { fetchMembers } from '../album/reviews.api'
 import { getMe } from './me.api'
 import MemberProfile from './MemberProfile'
@@ -35,30 +36,38 @@ function Initial({ name, size = 44 }: { name: string, size?: number }) {
 
 function Directory() {
 	const [members, setMembers] = useState<MemberSummary[] | null>(null)
+	const [failed, setFailed] = useState(false)
+	const [attempt, setAttempt] = useState(0)
 
 	useEffect(() => {
 		let alive = true
-		void fetchMembers().then(m => alive && setMembers(m))
+		setFailed(false)
+		fetchMembers().then(m => alive && setMembers(m)).catch(() => alive && setFailed(true))
 		return () => {
 			alive = false
 		}
-	}, [])
+	}, [attempt])
 
 	return (
-		<div style={{ maxWidth: 760, margin: '0 auto', padding: '32px 20px 80px' }}>
+		<div className="container" style={{ paddingBlock: '32px 80px' }}>
 			<header style={{ borderBottom: '1px solid var(--color-text)', paddingBottom: 16, marginBottom: 24 }}>
 				<h1 className="serif" style={{ fontSize: 'clamp(26px, 5vw, 36px)', fontWeight: 600, letterSpacing: '-0.02em', margin: 0 }}>회원</h1>
-				<p className="sans" style={{ fontSize: 13.5, color: 'var(--color-subtle)', marginTop: 8 }}>앨범을 평가한 회원들 — 프로필에서 평가와 지금 듣는 곡을 볼 수 있어요.</p>
 			</header>
 
-			{members == null && <p className="sans" style={{ fontSize: 13.5, color: 'var(--color-subtle)' }}>불러오는 중…</p>}
+			{failed && (
+				<>
+					<p className="sans" style={{ fontSize: 13.5, color: 'var(--color-subtle)' }}>불러오지 못했어요.</p>
+					<button type="button" className="mono" onClick={() => setAttempt(n => n + 1)}>다시 시도</button>
+				</>
+			)}
+			{members == null && !failed && <p className="sans" style={{ fontSize: 13.5, color: 'var(--color-subtle)' }}>불러오는 중…</p>}
 			{members != null && members.length === 0 && (
 				<p className="sans" style={{ fontSize: 13.5, color: 'var(--color-subtle)' }}>
-					아직 앨범을 평가한 회원이 없습니다. 첫 평가를 남기면 여기에 등장해요.
+					아직 회원이 없어요.
 				</p>
 			)}
 			{members != null && members.length > 0 && (
-				<ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 4 }}>
+				<ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 340px), 1fr))', gap: 4 }}>
 					{members.map((m) => {
 						const placeholder = isPlaceholderIdentity(m.display_name, m.handle)
 						return (
@@ -72,7 +81,7 @@ function Directory() {
 										<Initial name={placeholder ? m.handle : m.display_name} />}
 									<span style={{ minWidth: 0 }}>
 										{!placeholder && <span className="sans" style={{ display: 'block', fontSize: 14.5, fontWeight: 500, color: 'var(--color-text)' }}>{m.display_name}</span>}
-										<span className="mono" style={{ display: 'block', fontSize: 11, color: 'var(--color-faded)', marginTop: placeholder ? 0 : 2 }}>
+										<span className="mono" style={{ display: 'block', fontSize: 'var(--text-xs)', color: 'var(--color-faded)', marginTop: placeholder ? 0 : 2 }}>
 											@
 											{m.handle}
 											{' · '}
@@ -129,16 +138,16 @@ export default function MembersHub() {
 			const url = new URL(window.location.href)
 			url.searchParams.delete('me')
 			url.searchParams.set('u', me.handle)
-			window.history.replaceState(null, '', url)
+			replacePageUrl(url)
 			setView({ kind: 'profile', handle: me.handle })
 		})
 	}, [attempt])
 
 	if (view?.kind === 'unavailable') {
 		return (
-			<div style={{ maxWidth: 760, margin: '0 auto', padding: '48px 20px' }}>
+			<div className="container" style={{ paddingBlock: 48 }}>
 				<p className="sans" style={{ fontSize: 13.5, color: 'var(--color-subtle)' }}>
-					내 페이지를 불러오지 못했어요.
+					불러오지 못했어요.
 				</p>
 				<button type="button" className="mono" onClick={() => setAttempt(n => n + 1)}>
 					다시 시도
@@ -148,7 +157,7 @@ export default function MembersHub() {
 	}
 	if (view == null || view.kind === 'resolving' || view.kind === 'login') {
 		return (
-			<div style={{ maxWidth: 760, margin: '0 auto', padding: '48px 20px' }}>
+			<div className="container" style={{ paddingBlock: 48 }}>
 				<p className="sans" style={{ fontSize: 13.5, color: 'var(--color-subtle)' }}>
 					{view?.kind === 'login' ? '로그인으로 이동 중…' : '불러오는 중…'}
 				</p>

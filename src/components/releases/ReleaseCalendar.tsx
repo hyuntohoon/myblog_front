@@ -1,5 +1,5 @@
 /**
- * 발매 캘린더 — FEAT-release-calendar Step 7 (owner mockup gate: "발매 장부"
+ * 발매 달력 — FEAT-release-calendar Step 7 (owner mockup gate: "발매 장부"
  * ledger variant approved 2026-07-13, plus a month-grid 달력 view toggle).
  *
  * Public read of GET /api/music/releases/calendar (myblog_music, DB-only,
@@ -10,7 +10,8 @@
  * current month — are omitted from the query string):
  *   · 장부 (default): month divider, big serif-italic date numerals + mono dow
  *     (금 FRI accented), ledger event rows, a red '오늘' hairline rule between
- *     past and future, past days faded.
+ *     past and future, past days faded. The current month starts at 오늘: its
+ *     past days sit behind one 지난 발매 button (not in the URL).
  *   · 달력: 7-col month grid (일 first, KR convention); day cells with events
  *     are buttons that open that day's events as CARDS in an inline panel.
  *
@@ -30,19 +31,20 @@
  * dedicated page: empty months and fetch failures get honest states.
  *
  * The event-level display pieces + the rcal-* stylesheet live in
- * releaseShared.tsx, SHARED with the personal 발매 레이더 (/radar) — edits
+ * releaseShared.tsx, SHARED with the personal 내 발매 page (/radar) — edits
  * there restyle both pages (owner decision, personal-release-tracking Step 5).
  */
 import type { components } from '@lib/api.gen'
 import type { ReactNode } from 'react'
 import { useEffect, useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
+import { pushPageUrl, replacePageUrl, usePagePop } from '@lib/pageHistory'
 import type { ReleaseEventLike } from './releaseShared'
 import {
 	DOW_KO,
 	dowIndex,
 	EventCard,
 	LedgerDay,
-	MONTH_EN,
 	pad,
 	RELEASE_BASE_CSS,
 	todayIso,
@@ -118,22 +120,58 @@ function monthRange(ym: string): { from: string, to: string } {
 	return { from: `${ym}-01`, to: `${ym}-${pad(last)}` }
 }
 
+interface CalendarUrlState { view: View, month: string, type: TypeFilter, status: StatusFilter }
+
+/** ?view=grid&month=YYYY-MM&type=…&status=…; defaults = ledger + current month + 전체/전체. */
+function readUrl(): CalendarUrlState {
+	const sp = new URLSearchParams(window.location.search)
+	const t = sp.get('type')
+	const s = sp.get('status')
+	const m = sp.get('month')
+	return {
+		view: sp.get('view') === 'grid' ? 'grid' : 'ledger',
+		month: isYm(m) ? m : currentYm(),
+		type: t === 'album' || t === 'single' ? t : 'all',
+		status: s === 'released' || s === 'announced' ? s : 'all',
+	}
+}
+
+/** The query string for a state; defaults omitted → clean URLs, other params kept. */
+function urlFor({ view, month, type, status }: CalendarUrlState): string {
+	const sp = new URLSearchParams(window.location.search)
+	const put = (key: string, value: string, isDefault: boolean) => isDefault ? sp.delete(key) : sp.set(key, value)
+	put('view', view, view === 'ledger')
+	put('month', month, month === currentYm())
+	put('type', type, type === 'all')
+	put('status', status, status === 'all')
+	const qs = sp.toString()
+	return `${window.location.pathname}${qs ? `?${qs}` : ''}`
+}
+
 function EmptyMonth({ filtered }: { filtered: boolean }) {
-	return <p className="rcal-note mono">{filtered ? '이 달엔 고른 조건에 맞는 발매가 없습니다.' : '이 달엔 알려진 발매가 없습니다.'}</p>
+	return <p className="rcal-note mono">{filtered ? '조건에 맞는 발매가 없어요.' : '아직 알려진 발매가 없어요.'}</p>
 }
 
 // Calendar-only: the filter chip rows (same pill language as .rcal-toggle).
 const FILTER_CSS = `
 .rcal-filters{display:flex;flex-direction:column;gap:8px;margin:14px 0 4px}
-.rcal-frow{display:flex;align-items:center;gap:6px 8px;flex-wrap:wrap;font-size:11px;letter-spacing:.06em}
+.rcal-frow{display:flex;align-items:center;gap:6px 8px;flex-wrap:wrap;font-size:var(--text-xs);letter-spacing:.06em}
 .rcal-frow .f-label{color:var(--color-faded);min-width:30px}
 .rcal-frow button{background:none;border:1px solid var(--color-border);border-radius:999px;padding:4px 12px;cursor:pointer;color:var(--color-faded);transition:color .15s,border-color .15s}
 .rcal-frow button:hover{color:var(--color-text);border-color:var(--color-text)}
 .rcal-frow button[aria-pressed=true]{background:var(--color-text);border-color:var(--color-text);color:var(--color-bg)}
-.rcal-frow .f-n{margin-left:6px;opacity:.7}
+.rcal-frow .f-n{margin-left:6px}
 @media (max-width:640px){
-  .rcal-frow button{min-height:44px;padding:0 14px}
+  .rcal-frow{gap:6px;letter-spacing:.02em}
+  .rcal-frow .f-label{min-width:24px}
+  .rcal-frow button{min-height:44px;padding:0 10px}
 }
+`
+
+// Calendar-only: the button the current month's past days are folded behind.
+const FOLD_CSS = `
+.rcal-wrap .rcal-fold{display:block;width:100%;min-height:44px;margin:14px 0;background:var(--color-paper);border:1px solid var(--color-border);border-radius:6px;font-family:var(--font-mono);font-size:var(--text-xs);color:var(--color-subtle);cursor:pointer;transition:border-color .15s}
+.rcal-wrap .rcal-fold:hover{border-color:var(--color-text)}
 `
 
 function FilterRow<K extends string>({ label, chips, value, counts, onChange }: {
@@ -165,29 +203,51 @@ function FilterRow<K extends string>({ label, chips, value, counts, onChange }: 
 
 // ── 장부 (ledger) view ──────────────────────────────────────────────────────
 
-function LedgerView({ month, days, today, unfiltered }: { month: string, days: CalendarDay[], today: string, unfiltered: number }) {
+function LedgerView({ month, days, today, unfiltered, pastOpen, onTogglePast }: {
+	month: string
+	days: CalendarDay[]
+	today: string
+	unfiltered: number
+	pastOpen: boolean
+	onTogglePast: () => void
+}) {
 	const total = countEvents(days)
 	const filtered = total !== unfiltered
 	const m = Number(month.slice(5, 7))
 	const inThisMonth = today.slice(0, 7) === month
-	const rows: ReactNode[] = []
-	let ruleShown = !inThisMonth
-	for (const day of days) {
-		if (!ruleShown && day.date >= today) {
-			rows.push(<TodayRule key="today-rule" today={today} />)
-			ruleShown = true
-		}
-		rows.push(<LedgerDay key={day.date} day={{ date: day.date, events: (day.events ?? []) as ReleaseEventLike[] }} past={day.date < today} />)
+	const past = days.filter(day => day.date < today)
+	const coming = days.filter(day => day.date >= today)
+	// Only the current month can have both.
+	const foldable = past.length > 0 && coming.length > 0
+	const row = (day: CalendarDay) => <LedgerDay key={day.date} day={{ date: day.date, events: (day.events ?? []) as ReleaseEventLike[] }} past={day.date < today} />
+
+	// The past days open above the button; scroll by what they add so that the
+	// button and 오늘 right under it stay where they were on screen.
+	const togglePast = (button: HTMLElement) => {
+		const top = button.getBoundingClientRect().top
+		flushSync(onTogglePast)
+		window.scrollBy(0, button.getBoundingClientRect().top - top)
 	}
-	if (!ruleShown)
-		rows.push(<TodayRule key="today-rule" today={today} />)
 	return (
 		<section aria-label={`${m}월 발매 목록`}>
 			<div className="rcal-month">
 				<span className="m-num serif italic">{`${m}월`}</span>
-				<span className="m-meta mono">{`${MONTH_EN[m - 1]} · ${filtered ? `${total} / ${unfiltered}` : total} RELEASES`}</span>
+				<span className="m-meta mono">{`${filtered ? `${total} / ${unfiltered}` : total}건`}</span>
 			</div>
-			{total === 0 ? <EmptyMonth filtered={unfiltered > 0} /> : rows}
+			{total === 0 ?
+				<EmptyMonth filtered={unfiltered > 0} /> :
+				(
+					<>
+						{(!foldable || pastOpen) && past.map(row)}
+						{foldable && (
+							<button type="button" className="rcal-fold" aria-expanded={pastOpen} onClick={e => togglePast(e.currentTarget)}>
+								{pastOpen ? '지난 발매 접기' : `지난 발매 ${countEvents(past)}건 보기`}
+							</button>
+						)}
+						{inThisMonth && <TodayRule today={today} />}
+						{coming.map(row)}
+					</>
+				)}
 		</section>
 	)
 }
@@ -290,43 +350,31 @@ export default function ReleaseCalendar() {
 	const [data, setData] = useState<CalendarResult | null>(null)
 	const [status, setStatus] = useState<'loading' | 'ok' | 'error'>('loading')
 	const [selectedDay, setSelectedDay] = useState<string | null>(null)
+	const [pastOpen, setPastOpen] = useState(false)
 	const [typeF, setTypeF] = useState<TypeFilter>('all')
 	const [statusF, setStatusF] = useState<StatusFilter>('all')
 	const [retryTick, setRetryTick] = useState(0)
 	const cacheRef = useRef(new Map<string, CalendarResult>())
 
-	// Init from the URL (?view=grid&month=YYYY-MM&type=…&status=…); defaults =
-	// ledger + current month + 전체/전체.
-	useEffect(() => {
-		const sp = new URLSearchParams(window.location.search)
-		setView(sp.get('view') === 'grid' ? 'grid' : 'ledger')
-		const t = sp.get('type')
-		setTypeF(t === 'album' || t === 'single' ? t : 'all')
-		const s = sp.get('status')
-		setStatusF(s === 'released' || s === 'announced' ? s : 'all')
-		const m = sp.get('month')
-		setMonth(isYm(m) ? m : currentYm())
-	}, [])
+	const applyUrl = () => {
+		const u = readUrl()
+		setView(u.view)
+		setTypeF(u.type)
+		setStatusF(u.status)
+		setMonth(u.month)
+	}
+	useEffect(applyUrl, [])
+	// Back/Forward between months (each month change is its own entry).
+	usePagePop(() => {
+		applyUrl()
+		setSelectedDay(null)
+	})
 
-	// Reflect state back into the query string (defaults omitted → clean URLs).
+	// Reflect state back into the query string. A month change has already
+	// written its own entry in nav(), so this only ever refines the current one.
 	useEffect(() => {
-		if (!view || !month)
-			return
-		const sp = new URLSearchParams(window.location.search)
-		if (view === 'grid')
-			sp.set('view', 'grid')
-		else sp.delete('view')
-		if (month !== currentYm())
-			sp.set('month', month)
-		else sp.delete('month')
-		if (typeF !== 'all')
-			sp.set('type', typeF)
-		else sp.delete('type')
-		if (statusF !== 'all')
-			sp.set('status', statusF)
-		else sp.delete('status')
-		const qs = sp.toString()
-		window.history.replaceState(null, '', `${window.location.pathname}${qs ? `?${qs}` : ''}`)
+		if (view && month)
+			replacePageUrl(urlFor({ view, month, type: typeF, status: statusF }))
 	}, [view, month, typeF, statusF])
 
 	// Fetch one month per navigation (well under the API's 93-day window cap).
@@ -362,9 +410,11 @@ export default function ReleaseCalendar() {
 	}, [month, retryTick])
 
 	const nav = (delta: number) => {
-		if (!month)
+		if (!month || !view)
 			return
-		setMonth(addMonths(month, delta))
+		const next = addMonths(month, delta)
+		pushPageUrl(urlFor({ view, month: next, type: typeF, status: statusF }))
+		setMonth(next)
 		setSelectedDay(null)
 	}
 
@@ -390,15 +440,12 @@ export default function ReleaseCalendar() {
 
 	return (
 		<div className="rcal-wrap">
-			<style>{RELEASE_BASE_CSS + FILTER_CSS}</style>
-			<p className="rcal-kicker mono">Release Calendar</p>
-			<h1 className="rcal-h1 serif italic">발매 캘린더</h1>
+			<style>{RELEASE_BASE_CSS + FILTER_CSS + FOLD_CSS}</style>
+			<h1 className="rcal-h1 serif italic">발매 달력</h1>
 			<p className="rcal-lede mono">
-				곧 나올 앨범 소식과 이미 나온 앨범을 한 곳에.
+				예고는 바뀔 수 있어요.
 				<br />
-				발매 전 정보는 예고 기준이라 바뀔 수 있어요. 발매가 확인되면 ★ 확정으로 표시합니다.
-				<br />
-				<a href="/radar/">내가 추적하는 아티스트만 보려면 → 발매 레이더</a>
+				<a href="/radar/">내 발매 →</a>
 			</p>
 
 			{view && month && (
@@ -425,21 +472,17 @@ export default function ReleaseCalendar() {
 			{status === 'loading' && <p className="rcal-note mono">불러오는 중…</p>}
 			{status === 'error' && (
 				<div className="rcal-err">
-					<p className="mono">발매 목록을 불러오지 못했습니다. 네트워크 상태를 확인한 뒤 다시 시도해 주세요.</p>
+					<p className="mono">불러오지 못했어요. 인터넷 연결을 확인해 주세요.</p>
 					<button type="button" className="mono" onClick={() => setRetryTick(t => t + 1)}>다시 시도</button>
 				</div>
 			)}
 			{status === 'ok' && data && view && month && (
 				view === 'ledger' ?
-					<LedgerView month={month} days={shownDays} today={today} unfiltered={unfiltered} /> :
+					<LedgerView month={month} days={shownDays} today={today} unfiltered={unfiltered} pastOpen={pastOpen} onTogglePast={() => setPastOpen(o => !o)} /> :
 					<GridView month={month} days={shownDays} today={today} unfiltered={unfiltered} selected={selectedDay} onSelect={setSelectedDay} />
 			)}
 
-			<p className="rcal-foot mono">
-				출처 — MusicBrainz · iTunes 예약 판매 · Spotify(발매 확정)
-				<br />
-				★ 확정은 카탈로그 확인 상태이며, 연결된 항목은 앨범 상세로 열립니다. 아티스트명은 아티스트 허브로 이동합니다.
-			</p>
+			<p className="rcal-foot mono">출처: MusicBrainz · iTunes · Spotify</p>
 		</div>
 	)
 }

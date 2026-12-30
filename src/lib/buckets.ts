@@ -159,7 +159,7 @@ export interface BoardBucket {
 // payload resolves (a payload-less playback row, a caption-less review/snapshot
 // row) — so the tile stays labeled instead of '제목 미상'. album/track/playback use
 // their brief; review/snapshot prefer the auto-caption stashed in `note` at add time.
-const TYPE_TITLE: Record<string, string> = { review: '평론', playback: '재생 큐', snapshot: '스냅샷' }
+const TYPE_TITLE: Record<string, string> = { review: '평론', playback: '대기열', snapshot: '통계' }
 
 function mapItem(it: ApiItem): BoardAlbum {
   const a = it.album
@@ -195,7 +195,7 @@ function mapItem(it: ApiItem): BoardAlbum {
     // FEAT-pocket-buckit Step 6: a track/playback member renders from its TrackBrief
     // (title + artist_names) so it never falls back to '제목 미상'. An artist member
     // (FEAT-my-buckit-artist) renders its ArtistBrief name. review/snapshot render
-    // their note caption, falling back to the typed placeholder ('평론'/'스냅샷').
+    // their note caption, falling back to the typed placeholder ('평론'/'통계').
     title: isArtist ? (ar?.name ?? '아티스트') : isTrack ? (tr?.title ?? '제목 미상') : (a?.title ?? noteTitle ?? TYPE_TITLE[itemType] ?? '제목 미상'),
     // An artist tile has no secondary line (the name is the title); a track shows
     // its artists; an album shows its artists.
@@ -398,6 +398,8 @@ export async function setItemResearchSelected(bucketId: string, itemId: string, 
 	await asJson<ApiItem>(res)
 }
 
+export type BucketItemPatch = components['schemas']['Backend_UpdateBucketItemRequest']
+
 /**
  * PATCH /api/buckets/{bucketId}/items/{itemId} — persist the freeform memo (`note`)
  * and/or the "오늘 밤 키우기" gate (`prep_tonight`). FEAT-editor-buckit Step 3: backed
@@ -408,7 +410,7 @@ export async function setItemResearchSelected(bucketId: string, itemId: string, 
 export async function updateBucketItemMemo(
 	bucketId: string,
 	itemId: string,
-	patch: { note?: string | null, prep_tonight?: boolean },
+	patch: BucketItemPatch,
 ): Promise<void> {
 	const res = await apiFetch(`${BASE}/api/buckets/${bucketId}/items/${itemId}`, {
 		method: 'PATCH',
@@ -621,6 +623,9 @@ export async function deleteBucketItem(bucketId: string, itemId: string): Promis
   await expectNoContent(res)
 }
 
+/** A move the target bucket refused because it already holds that item. */
+export class DuplicateItemError extends Error {}
+
 /**
  * PUT /api/buckets/reorder — bulk item reassignment. Used to move an album
  * between buckets: list both affected buckets with their new item_ids order
@@ -631,6 +636,9 @@ export async function reorderItems(buckets: { id: string, item_ids: string[] }[]
     method: 'PUT',
     body: JSON.stringify({ buckets }),
   })
+  // A system bucket refuses with 409 too; only this detail means a duplicate.
+  if (res && res.status === 409 && (await res.clone().json().catch(() => null))?.detail === 'Item already in this bucket')
+    throw new DuplicateItemError('HTTP 409')
   await expectNoContent(res)
 }
 

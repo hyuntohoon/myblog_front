@@ -52,7 +52,7 @@
 }
 .qb-modal-kicker {
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: var(--text-3xs);
   letter-spacing: 0.18em;
   text-transform: uppercase;
   color: var(--color-faded);

@@ -3,7 +3,7 @@
 // Two changes, and the reason each needs a test rather than a reading:
 //
 //  1. OWNER-ONLY. The mark shipped visible to every signed-in account. Marking
-//     an album "평론 쓸 것" is meaningless for someone 하드 룰 1 forbids from
+//     an album "평론 쓸 앨범" is meaningless for someone 하드 룰 1 forbids from
 //     writing a 평론, and C1 says do not render what they cannot act on. The
 //     sibling file already mounts this component as a MEMBER, so the member half
 //     is asserted there by absence; here the owner half is asserted by presence,
@@ -53,8 +53,8 @@ vi.mock('./reviews.api', () => ({
 const { default: AlbumRatingBlock } = await import('./AlbumRatingBlock')
 
 const ALBUM = 'album-1'
-const MARK_BUTTON = /평론 쓸 것/
-const MARK_CHECKBOX = '나중에 평론으로 쓴다'
+const MARK_BUTTON = /평론 쓸 앨범/
+const MARK_CHECKBOX = '평론 쓸 앨범'
 
 function aggregate(reviews: unknown[] = []) {
 	return { average: null, count: reviews.length, best_new: false, reviews }

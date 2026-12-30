@@ -12,6 +12,8 @@
 //     user got silence on every search — /search never navigates and the heading
 //     is just the query they typed back at them.
 import type { ArtistHit, UseMusicSearch } from '@lib/useMusicSearch'
+import { POPSTATE_CLAIM } from '@lib/entityEvents'
+import { replacePageUrl } from '@lib/pageHistory'
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import SearchPage from './SearchPage'
@@ -80,9 +82,9 @@ describe('/search remote-failure states', () => {
 		searchState = baseState({ searchFailed: true })
 		render(<SearchPage />)
 
-		await screen.findByText('검색 결과를 불러오지 못했습니다.')
-		expect(screen.queryByText(/철자를 확인하거나 더 짧은 키워드/)).toBeNull()
-		expect(screen.getByRole('status').textContent).toContain('검색을 불러오지 못했습니다')
+		await screen.findByText('검색하지 못했어요.')
+		expect(screen.queryByText(/아직 buckit에 없는 앨범/)).toBeNull()
+		expect(screen.getByRole('status').textContent).toContain('검색하지 못했어요')
 	})
 
 	it('retries the search from the failure state', async () => {
@@ -96,8 +98,8 @@ describe('/search remote-failure states', () => {
 	it('keeps a real zero-result answer on the no-results copy', async () => {
 		render(<SearchPage />)
 
-		await screen.findByText('일치하는 결과가 없습니다.')
-		expect(screen.queryByText('검색 결과를 불러오지 못했습니다.')).toBeNull()
+		await screen.findByText('결과가 없어요.')
+		expect(screen.queryByText('검색하지 못했어요.')).toBeNull()
 	})
 
 	it('degrades the 평론 facet with a reason when its index fails', async () => {
@@ -106,7 +108,7 @@ describe('/search remote-failure states', () => {
 		render(<SearchPage />)
 
 		await waitFor(() => {
-			expect(document.querySelector('.gs-idxwarn')?.textContent).toContain('평론 검색 목록을 불러오지 못해')
+			expect(document.querySelector('.gs-idxwarn')?.textContent).toContain('평론은 불러오지 못했어요.')
 		})
 		// the DB half of the page is untouched — this degrades, it does not blank
 		screen.getByRole('heading', { name: 'Miles Davis' })
@@ -138,7 +140,7 @@ describe('/search pagination', () => {
 		})
 		render(<SearchPage />)
 
-		await screen.findByText('더 불러오지 못했습니다.')
+		await screen.findByText('더 불러오지 못했어요.')
 		screen.getByRole('heading', { name: 'Miles Davis' })
 		expect(screen.queryByRole('button', { name: '아티스트 더 보기' })).toBeNull()
 
@@ -147,21 +149,114 @@ describe('/search pagination', () => {
 	})
 })
 
+describe('/search artists under 전체', () => {
+	const artists = (n: number): ArtistHit[] =>
+		Array.from({ length: n }, (_, i) => ({ ...ARTIST, id: `artist-${i + 1}`, name: `Artist ${i + 1}` }))
+	const shown = () => screen.queryAllByRole('heading', { name: /^Artist \d+$/ }).length
+	const unfold = () => screen.queryByRole('button', { name: /^아티스트 \d+명 더 보기$/ })
+	const page = () => screen.queryByRole('button', { name: '아티스트 더 보기' })
+
+	it('shows four, and one button that reveals the rest in place', async () => {
+		searchState = baseState({ artists: artists(20) })
+		render(<SearchPage />)
+		await act(async () => {})
+
+		expect(shown()).toBe(4)
+		expect(unfold()).toHaveTextContent('아티스트 16명 더 보기')
+		expect(document.querySelector('.gs-agrid')).toHaveClass('is-compact')
+		// the fold hides rows, not results
+		expect(screen.getByRole('status').textContent).toContain('총 20건')
+
+		fireEvent.click(unfold()!)
+		expect(shown()).toBe(20)
+		expect(unfold()).toBeNull()
+		expect(searchState.loadMore).not.toHaveBeenCalled()
+		// the pressed button is gone; focus continues at the first revealed artist
+		expect(screen.getByRole('link', { name: /^\S* ?Artist 5$/ })).toHaveFocus()
+	})
+
+	it.each([1, 4])('has no button for %i artists', async (n) => {
+		searchState = baseState({ artists: artists(n) })
+		render(<SearchPage />)
+		await act(async () => {})
+
+		expect(shown()).toBe(n)
+		expect(unfold()).toBeNull()
+	})
+
+	it('counts a single folded artist', async () => {
+		searchState = baseState({ artists: artists(5) })
+		render(<SearchPage />)
+		await act(async () => {})
+
+		expect(shown()).toBe(4)
+		expect(unfold()).toHaveTextContent('아티스트 1명 더 보기')
+	})
+
+	it('offers the next page only after the fold is open, never both buttons', async () => {
+		searchState = baseState({ artists: artists(20), hasMore: { album: 0, artist: 1, track: 0 } })
+		render(<SearchPage />)
+		await act(async () => {})
+
+		expect(page()).toBeNull()
+		fireEvent.click(unfold()!)
+		expect(unfold()).toBeNull()
+		fireEvent.click(page()!)
+		expect(searchState.loadMore).toHaveBeenCalledWith('artist')
+	})
+
+	it('shows every artist in full-size cards with the 아티스트 filter', async () => {
+		searchState = baseState({ artists: artists(20), hasMore: { album: 0, artist: 1, track: 0 } })
+		render(<SearchPage />)
+		await act(async () => {})
+
+		fireEvent.click(screen.getByRole('button', { name: /^아티스트\s*20$/ }))
+		expect(shown()).toBe(20)
+		expect(unfold()).toBeNull()
+		expect(page()).toBeInTheDocument()
+		expect(document.querySelector('.gs-agrid')).not.toHaveClass('is-compact')
+	})
+
+	it('folds again for a new query', async () => {
+		vi.useFakeTimers()
+		searchState = baseState({ artists: artists(20) })
+		render(<SearchPage />)
+		await act(async () => {})
+		fireEvent.click(unfold()!)
+		expect(shown()).toBe(20)
+
+		fireEvent.change(screen.getByLabelText('검색'), { target: { value: 'green' } })
+		act(() => {
+			vi.advanceTimersByTime(200)
+		})
+		await act(async () => {})
+		expect(shown()).toBe(4)
+		expect(unfold()).toHaveTextContent('아티스트 16명 더 보기')
+	})
+
+	it('names no page kind on the card', async () => {
+		searchState = baseState({ artists: artists(1) })
+		render(<SearchPage />)
+		await act(async () => {})
+		expect(screen.queryByText(/허브/)).toBeNull()
+	})
+})
+
 describe('/search result announcement', () => {
 	it('announces the result summary from a region that predates the results', async () => {
-		window.history.replaceState(null, '', '/search')
+		replacePageUrl('/search')
 		searchState = baseState({ query: '' })
 		const { rerender } = render(<SearchPage />)
 
 		const region = screen.getByRole('status')
 		expect(region).toHaveAttribute('aria-live', 'polite')
-		expect(region.textContent).toContain('한 곳에서')
+		expect(region.textContent).toBe('')
 
 		// arrive at a query the way a back/forward navigation does, so the test
 		// does not depend on the type-debounce
 		window.history.replaceState(null, '', '/search?q=blue')
 		act(() => {
-			window.dispatchEvent(new PopStateEvent('popstate'))
+			window.dispatchEvent(new CustomEvent(POPSTATE_CLAIM, { cancelable: true }))
 		})
 		searchState = baseState({ artists: [ARTIST] })
 		rerender(<SearchPage />)
@@ -256,7 +351,7 @@ describe('/search query history', () => {
 		// land on an earlier entry the way Back does
 		window.history.replaceState(null, '', '/search?q=miles')
 		act(() => {
-			window.dispatchEvent(new PopStateEvent('popstate'))
+			window.dispatchEvent(new CustomEvent(POPSTATE_CLAIM, { cancelable: true }))
 		})
 		await act(async () => {})
 

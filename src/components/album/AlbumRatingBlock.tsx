@@ -87,10 +87,11 @@ export default function AlbumRatingBlock({ albumId, openRating = false, display 
 	// author-only list because it carries the withdrawn score — the public album
 	// payload has no idea a 재평가 exists, by design.
 	const [rerating, setRerating] = useState<MyRerating | null>(null)
-	// The resume must not open the editor before `myReview` exists, or startEdit()
-	// seeds the 4-star default over a 평가 the member already has. Flipped once the
-	// authed reads for THIS album have settled.
-	const [mineLoaded, setMineLoaded] = useState(false)
+	// No editor may open before MY stored 평가 is known, or startEdit() seeds an
+	// empty draft and saving it erases the comment I already have. A failed read
+	// is not "no 평가": it offers a retry instead of the editor.
+	const [mineStatus, setMineStatus] = useState<'loading' | 'ready' | 'failed'>('loading')
+	const [mineAttempt, setMineAttempt] = useState(0)
 
 	const authed = isLoggedIn()
 
@@ -104,44 +105,45 @@ export default function AlbumRatingBlock({ albumId, openRating = false, display 
 		let alive = true
 		setMyState(null)
 		setRerating(null)
-		setMineLoaded(false)
+		setMineStatus('loading')
 		load().then(() => {
 			if (alive && authed) {
-				// `mineLoaded` waits on the two reads startEdit() seeds from — the
-				// handle (which decides `myReview`) and the stored state. The owner
-				// and 재평가 reads only paint extra affordances.
+				// `mineStatus` waits on the handle (which keeps my row out of the
+				// list) and the stored state (which startEdit() seeds from). The
+				// owner and 재평가 reads only paint extra affordances.
 				const handle = fetchMyHandle().then(h => alive && setMyHandle(h))
-				const state = fetchMyAlbumStates(albumId).then(s => alive && setMyState(s[0] ?? null))
+				const state = fetchMyAlbumStates(albumId, { throwOnError: true }).then(s => alive && setMyState(s[0] ?? null))
 				fetchMyReratings().then(rs => alive && setRerating(rs.find(r => r.album_id === albumId) ?? null))
 				isOwnerUser().then(v => alive && setIsOwner(v))
-				// A failed read still settles: the resume opening an empty editor is a
-				// far better outcome than the visitor's click vanishing a second time.
-				Promise.allSettled([handle, state]).then(() => alive && setMineLoaded(true))
+				Promise.allSettled([handle, state]).then(([, s]) => alive && setMineStatus(s.status === 'fulfilled' ? 'ready' : 'failed'))
 			}
 		})
 		return () => {
 			alive = false
 		}
-	}, [albumId])
+	}, [albumId, mineAttempt])
 
 	const reviews = agg?.reviews ?? []
 	const myReview = myHandle ? reviews.find(r => r.author.handle === myHandle) ?? null : null
 	// My row already reads as 내 평가 above (audit #8). Held until the handle
 	// settles so it does not paint in the list and then jump out.
-	const listedReviews = authed && !mineLoaded ? [] : reviews.filter(r => r.id !== myReview?.id)
+	const listedReviews = authed && mineStatus === 'loading' ? [] : reviews.filter(r => r.id !== myReview?.id)
 	const marked = myState?.review_candidate ?? false
+	// My stored 평가, from my own state rather than the public list: that list
+	// only has it when the aggregate AND handle reads both succeeded.
+	const mine = mineStatus === 'ready' && myState?.rating != null ? { rating: Number(myState.rating), comment: myState.comment } : null
 
 	function startEdit() {
-		setDraftRating(myReview ? Number(myReview.rating) : 4)
-		setDraftComment(myReview?.comment ?? '')
+		setDraftRating(mine?.rating ?? 4)
+		setDraftComment(mine?.comment ?? '')
 		setMarkDraft(null)
 		setErr(null)
 		setEditing(true)
 	}
 
 	// The resume's auto-open. A ref, not state: it must fire exactly once per
-	// album, and it is deliberately gated on `mineLoaded` rather than on mount —
-	// `startEdit` seeds the draft from `myReview`, which does not exist yet when
+	// album, and it is deliberately gated on `mineStatus` rather than on mount —
+	// `startEdit` seeds the draft from `mine`, which does not exist yet when
 	// the block first paints. Reset per album so reopening the overlay on a
 	// different one during the same page life re-arms it.
 	const autoOpened = useRef(false)
@@ -149,14 +151,14 @@ export default function AlbumRatingBlock({ albumId, openRating = false, display 
 		autoOpened.current = false
 	}, [albumId])
 	useEffect(() => {
-		if (!openRating || !authed || !mineLoaded || autoOpened.current)
+		if (!openRating || !authed || mineStatus !== 'ready' || autoOpened.current)
 			return
 		autoOpened.current = true
 		startEdit()
 		// Deps are deliberately the three gates and nothing else: `startEdit` reads
 		// render-time state, and re-running on its identity would reopen an editor
 		// the member had just closed.
-	}, [openRating, authed, mineLoaded])
+	}, [openRating, authed, mineStatus])
 
 	async function save() {
 		setSaving(true)
@@ -176,10 +178,12 @@ export default function AlbumRatingBlock({ albumId, openRating = false, display 
 				...(markDraft === null ? {} : { review_candidate: markDraft }),
 			})
 			if (!res) {
-				setErr('저장에 실패했습니다. 다시 시도해 주세요.')
+				setErr('저장하지 못했어요. 다시 시도해 주세요.')
 				return
 			}
 			setMyState(res)
+			// The server ends an open 재평가 when a star lands.
+			setRerating(null)
 			if (!myHandle)
 				fetchMyHandle().then(setMyHandle)
 			await load()
@@ -187,7 +191,7 @@ export default function AlbumRatingBlock({ albumId, openRating = false, display 
 			setEditing(false)
 		}
 		catch (e) {
-			setErr(e instanceof RatingRateLimitError ? '오늘 남길 수 있는 평가 수를 초과했습니다.' : '저장에 실패했습니다.')
+			setErr(e instanceof RatingRateLimitError ? '오늘은 더 평가할 수 없어요.' : '저장하지 못했어요.')
 		}
 		finally {
 			setSaving(false)
@@ -207,7 +211,7 @@ export default function AlbumRatingBlock({ albumId, openRating = false, display 
 			notifyAlbumStateChanged({ albumId, rating: null })
 		}
 		catch {
-			setErr('삭제에 실패했습니다. 다시 시도해 주세요.')
+			setErr('삭제하지 못했어요. 다시 시도해 주세요.')
 		}
 		finally {
 			setSaving(false)
@@ -235,7 +239,7 @@ export default function AlbumRatingBlock({ albumId, openRating = false, display 
 			notifyAlbumStateChanged({ albumId, rating: null })
 		}
 		else {
-			setErr(result === 'conflict' ? '되돌릴 평가가 없습니다.' : '재평가를 시작하지 못했습니다.')
+			setErr(result === 'conflict' ? '되돌릴 평가가 없어요.' : '재평가를 시작하지 못했어요.')
 		}
 		setSaving(false)
 	}
@@ -248,12 +252,19 @@ export default function AlbumRatingBlock({ albumId, openRating = false, display 
 		if (ok) {
 			setRerating(null)
 			await load()
-			const restored = (await fetchMyAlbumStates(albumId))[0] ?? null
-			setMyState(restored)
-			notifyAlbumStateChanged({ albumId, rating: restored?.rating ?? null })
+			try {
+				const restored = (await fetchMyAlbumStates(albumId, { throwOnError: true }))[0] ?? null
+				setMyState(restored)
+				notifyAlbumStateChanged({ albumId, rating: restored?.rating ?? null })
+			}
+			catch {
+				// The 평가 is back on the server but not on this screen.
+				setMineStatus('failed')
+				notifyAlbumStateChanged({ albumId, rating: rerating ? Number(rerating.previous_rating) : undefined })
+			}
 		}
 		else {
-			setErr('재평가를 취소하지 못했습니다.')
+			setErr('재평가를 취소하지 못했어요.')
 		}
 		setSaving(false)
 	}
@@ -275,7 +286,7 @@ export default function AlbumRatingBlock({ albumId, openRating = false, display 
 			notifyAlbumStateChanged({ albumId, reviewCandidate: next })
 		}
 		catch {
-			setErr('평론 후보 표시를 바꾸지 못했습니다.')
+			setErr('표시를 바꾸지 못했어요.')
 		}
 		finally {
 			setMarking(false)
@@ -296,7 +307,7 @@ export default function AlbumRatingBlock({ albumId, openRating = false, display 
 		setErr(null)
 		const res = await putAlbumBestNew(albumId, next)
 		if (res == null)
-			setErr('BEST NEW 표시를 바꾸지 못했습니다.')
+			setErr('BEST NEW 표시를 바꾸지 못했어요.')
 		else
 			setAgg({ ...agg, best_new: res })
 		setBestNewSaving(false)
@@ -310,7 +321,7 @@ export default function AlbumRatingBlock({ albumId, openRating = false, display 
 			<div className="album-rating__summary">
 				{agg?.best_new && <span className="mono album-rating__best-new-badge">BEST NEW ALBUM</span>}
 				<div className="album-rating__community">
-					<span className="meta album-rating__label">커뮤니티</span>
+					<span className="meta album-rating__label">회원 평가</span>
 				{average != null ?
 					(
 						<div className="album-rating__community-value">
@@ -322,23 +333,23 @@ export default function AlbumRatingBlock({ albumId, openRating = false, display 
 							</span>
 						</div>
 					) :
-					<span className="sans album-rating__empty">아직 평가가 없습니다</span>}
+					<span className="sans album-rating__empty">아직 평가가 없어요</span>}
 				</div>
 			</div>
 
 			{/* write panel — signed-in only */}
 			{authed && (
 				<div className="album-rating__mine">
-					{myReview && !editing ?
+					{mine && !editing ?
 						(
 							<div className="album-rating__mine-row">
 								<span className="meta album-rating__label">내 평가</span>
-								<span className="serif album-rating__my-score">{Number(myReview.rating).toFixed(1)}</span>
-								<Stars score={Number(myReview.rating)} size={16} />
-								{myReview.comment && (
+								<span className="serif album-rating__my-score">{mine.rating.toFixed(1)}</span>
+								<Stars score={mine.rating} size={16} />
+								{mine.comment && (
 <span className="serif italic album-rating__my-comment">
 “
-{myReview.comment}
+{mine.comment}
 ”
 </span>
 )}
@@ -395,8 +406,8 @@ export default function AlbumRatingBlock({ albumId, openRating = false, display 
 												onChange={e => setMarkDraft(e.target.checked)}
 												disabled={saving}
 											/>
-											<span>나중에 평론으로 쓴다</span>
-											<span className="mono album-rating__private-note">나만 봅니다</span>
+											<span>평론 쓸 앨범</span>
+											<span className="mono album-rating__private-note">나만 보여요</span>
 										</label>
 									)}
 									{err && <div className="sans album-rating__error">{err}</div>}
@@ -407,15 +418,22 @@ export default function AlbumRatingBlock({ albumId, openRating = false, display 
 										    thing you do TO an existing 평가, so it belongs where that
 										    평가 is being edited — not as a fourth always-visible button
 										    that invites a mis-click on a score you meant to keep. */}
-										{myReview && (
+										{mine && (
 											<button type="button" onClick={beginRerating} disabled={saving} className="album-modal__button album-modal__button--quiet">재평가</button>
 										)}
 									</div>
 								</div>
 							) :
-							(
-								<button type="button" onClick={startEdit} className="album-modal__button album-modal__button--primary">평가 남기기</button>
-							)}
+							mineStatus === 'ready' ?
+								<button type="button" onClick={startEdit} className="album-modal__button album-modal__button--primary">평가 남기기</button> :
+								mineStatus === 'loading' ?
+									<button type="button" disabled className="album-modal__button album-modal__button--quiet">불러오는 중…</button> :
+									(
+										<div className="album-rating__mark">
+											<span className="sans album-rating__error">내 평가를 불러오지 못했어요.</span>
+											<button type="button" onClick={() => setMineAttempt(n => n + 1)} className="album-modal__button album-modal__button--quiet">다시 시도</button>
+										</div>
+									)}
 					{err && !editing && <div className="sans album-rating__error">{err}</div>}
 
 					{/* 재평가 중 (FEAT-album-rerating). Shown wherever the album is opened,
@@ -455,9 +473,9 @@ export default function AlbumRatingBlock({ albumId, openRating = false, display 
 							aria-pressed={marked}
 							className={`album-modal__button album-modal__button--quiet${marked ? ' is-marked' : ''}`}
 						>
-							{marked ? '✓ 평론 쓸 것' : '평론 쓸 것으로 표시'}
+							{marked ? '✓ 평론 쓸 앨범' : '평론 쓸 앨범으로 표시'}
 						</button>
-						<span className="mono album-rating__private-note">나만 봅니다</span>
+						<span className="mono album-rating__private-note">나만 보여요</span>
 					</div>
 					)}
 
@@ -515,7 +533,7 @@ export default function AlbumRatingBlock({ albumId, openRating = false, display 
 						}}
 						onClose={() => setLoginOpen(false)}
 					>
-						평가는 회원 기능이에요. 로그인하면 이 앨범으로 돌아와 바로 평가를 남길 수 있어요.
+						로그인하면 이 앨범으로 돌아와요.
 					</LoginIntentSheet>
 				</div>
 			)}

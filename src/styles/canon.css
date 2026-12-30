@@ -1,15 +1,10 @@
 /* /canon — 명반 전당 (FEAT-home-redesign, Work G).
    Page-local layout for the canon grid + AOTY placeholder. The ported helper
    classes (.serif .mono .meta .kicker .panel .cover .stars .btn) live in
-   global.css; only the canon-specific structure is here. `.rise` is also global.
-   The page measure reuses --home-measure (1180px). */
+   global.css; only the canon-specific structure is here. `.rise` is also global. */
 
-/* Nested inside SkipNavContent's <main class="container"> (handles the side
-   gutter + 1320px cap); .canon-wrap narrows to the editorial measure and owns
-   the vertical rhythm only — no extra side padding to avoid a double gutter. */
+/* Vertical rhythm only: SkipNavContent's <main class="container"> is the frame. */
 .canon-wrap {
-	max-width: var(--home-measure);
-	margin: 0 auto;
 	padding: clamp(34px, 5vw, 60px) 0 90px;
 }
 
@@ -63,22 +58,6 @@
 	line-height: 1;
 	color: var(--color-faded);
 	opacity: 0.5;
-}
-
-/* ── 올해의 앨범 placeholder ─────────────────────────── */
-.canon-aoty {
-	display: flex;
-	align-items: stretch;
-	border: 1px dashed var(--color-border);
-	border-radius: var(--radius-md);
-	overflow: hidden;
-	background: repeating-linear-gradient(135deg, transparent 0 13px, color-mix(in srgb, var(--color-text) 3.5%, transparent) 13px 14px);
-}
-
-.canon-aoty-stripe {
-	width: 5px;
-	flex: 0 0 auto;
-	background: repeating-linear-gradient(var(--color-border) 0 7px, transparent 7px 14px);
 }
 
 @media (max-width: 767px) {

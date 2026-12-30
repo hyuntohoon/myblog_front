@@ -60,24 +60,27 @@ describe('artist hub load failure', () => {
 		api.fetchArtistHero.mockResolvedValue({ ok: false, status: 404 })
 		renderHub()
 
-		await screen.findByText('아티스트를 찾을 수 없습니다.')
-		expect(screen.queryByText('아티스트 정보를 불러오지 못했습니다.')).toBeNull()
+		await screen.findByText('없는 아티스트예요.')
+		expect(screen.queryByText('불러오지 못했어요.')).toBeNull()
+		// ...and offers the 404 page's two ways on
+		expect(screen.getByRole('link', { name: '홈으로' })).toHaveAttribute('href', '/')
+		expect(screen.getByRole('link', { name: '앨범·아티스트 검색' })).toHaveAttribute('href', '/search/')
 	})
 
 	it('says the load failed on a server error', async () => {
 		api.fetchArtistHero.mockResolvedValue({ ok: false, status: 503 })
 		renderHub()
 
-		await screen.findByText('아티스트 정보를 불러오지 못했습니다.')
-		expect(screen.queryByText('아티스트를 찾을 수 없습니다.')).toBeNull()
+		await screen.findByText('불러오지 못했어요.')
+		expect(screen.queryByText('없는 아티스트예요.')).toBeNull()
 	})
 
 	it('says the load failed on a transport error', async () => {
 		api.fetchArtistHero.mockResolvedValue({ ok: false, status: 0 })
 		renderHub()
 
-		await screen.findByText('아티스트 정보를 불러오지 못했습니다.')
-		expect(screen.queryByText('아티스트를 찾을 수 없습니다.')).toBeNull()
+		await screen.findByText('불러오지 못했어요.')
+		expect(screen.queryByText('없는 아티스트예요.')).toBeNull()
 	})
 
 	it('retries the load and recovers the hub', async () => {
@@ -92,5 +95,26 @@ describe('artist hub load failure', () => {
 			expect(screen.getByRole('heading', { name: '100 gecs', level: 1 })).toBeTruthy()
 		})
 		expect(api.fetchArtistHero).toHaveBeenCalledTimes(2)
+	})
+
+	it('says the album list failed rather than that there are no albums, and retries', async () => {
+		api.fetchArtistHero.mockResolvedValue(HERO)
+		api.fetchArtistAlbums.mockRejectedValueOnce(new Error('HTTP 503'))
+		renderHub()
+
+		fireEvent.click(await screen.findByRole('button', { name: '다시 시도' }))
+		expect(await screen.findByText('앨범이 없어요.')).toBeInTheDocument()
+		expect(screen.queryByText('불러오지 못했어요.')).toBeNull()
+		expect(api.fetchArtistAlbums).toHaveBeenCalledTimes(2)
+	})
+
+	it('keeps the artist on screen when only the album list fails', async () => {
+		api.fetchArtistHero.mockResolvedValue(HERO)
+		api.fetchArtistAlbums.mockRejectedValue(new Error('HTTP 503'))
+		renderHub()
+
+		expect(await screen.findByText('불러오지 못했어요.')).toBeInTheDocument()
+		expect(screen.queryByText('앨범이 없어요.')).toBeNull()
+		expect(screen.getByText('앨범 3')).toBeInTheDocument()
 	})
 })

@@ -15,7 +15,10 @@ import { isDesktopShell } from './desktopShell'
 import TitleBar from './TitleBar'
 import QueueView from './QueueView'
 import { useRoomyWindow } from './useRoomyWindow'
+import { LyricFontPicker } from '../lyrics/LyricFontPicker'
+import { useLyricFont } from '../lyrics/lyricFont'
 import { LyricsLine, readStoredStyle } from '../lyrics/LyricsLine'
+import { useDismissable } from '@lib/useDismissable'
 import { useCoverAccent } from './coverAccent'
 import { useShape } from './useShape'
 import { useQuiet } from './useQuiet'
@@ -26,8 +29,6 @@ import DevicePicker from './DevicePicker'
 import { NextIcon, PauseIcon, PlayIcon, PrevIcon } from './icons'
 
 const LYRICS_KEY = 'mini:lyrics'
-/** How soon music started elsewhere shows up in an idle window. */
-export const IDLE_READ_MS = 5_000
 
 export function readStoredLyrics(): boolean {
   try {
@@ -45,16 +46,19 @@ function formatMs(ms: number | null): string {
   return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`
 }
 
-function MiniLyrics({ trackId, positionMs, cover, zoom, onSeek }: {
+function MiniLyrics({ trackId, positionMs, cover, zoom, onSeek, fontsOpen, onFonts }: {
   trackId: string
   zoom: number
   positionMs: number | null
   cover: string | null
   onSeek: ((ms: number) => void) | null
+  fontsOpen: boolean
+  onFonts: () => void
 }) {
   const { phase, segs, showKo, setShowKo, emptyText, reload } = useLyricsDocument(trackId)
   // The same style choice and line component as the web viewer.
   const [style] = useState(readStoredStyle)
+  const { face, loaded: fontLoaded } = useLyricFont('mini')
   const synced = segs.some(s => s.start_ms != null)
   const focus = synced && positionMs != null ?
     focusIndexForMs(segs, positionMs + leadMsForStyle(style)) :
@@ -75,14 +79,14 @@ function MiniLyrics({ trackId, positionMs, cover, zoom, onSeek }: {
   useEffect(() => {
     if (!browsing)
       lines.current[focus]?.scrollIntoView?.({ block: 'center', behavior: 'smooth' })
-  }, [focus, showKo, zoom, browsing])
+  }, [focus, showKo, zoom, browsing, face, fontLoaded])
   const hasKo = segs.some(s => s.text_ko)
 
   return (
-    <div className="mini-lyrics" data-lyv-style={style} data-synced={synced || undefined} data-lyv-browse={browsing ? '' : undefined}>
+    <div className="mini-lyrics" data-lyv-style={style} data-synced={synced || undefined} data-lyv-browse={browsing ? '' : undefined} style={{ '--lyric-face': face || undefined } as React.CSSProperties}>
       <div className={cover ? 'lyv-bg' : 'lyv-bg is-empty'} style={cover ? { backgroundImage: `url("${cover}")` } : undefined} aria-hidden="true" />
       <div className="lyv-bg-overlay" aria-hidden="true" />
-      {phase.k === 'loading' && <div className="mini-lyrics-note">가사를 불러오는 중…</div>}
+      {phase.k === 'loading' && <div className="mini-lyrics-note">불러오는 중…</div>}
       {phase.k === 'error' && (
         <div className="mini-lyrics-note">
           가사를 불러오지 못했어요
@@ -92,9 +96,12 @@ function MiniLyrics({ trackId, positionMs, cover, zoom, onSeek }: {
       {phase.k === 'ready' && segs.length === 0 && <div className="mini-lyrics-note">{emptyText}</div>}
       {phase.k === 'ready' && segs.length > 0 && (
         <>
-          {hasKo && (
-            <button type="button" className="mini-ko" aria-pressed={showKo} onClick={() => setShowKo(v => !v)}>번역</button>
-          )}
+          <div className="mini-tools">
+            {hasKo && (
+              <button type="button" className="mini-ko" aria-pressed={showKo} onClick={() => setShowKo(v => !v)}>번역</button>
+            )}
+            <button type="button" className="mini-ko" aria-expanded={fontsOpen} onClick={onFonts}>글꼴</button>
+          </div>
           <div
 	className="mini-scroll"
 	// Ctrl + wheel is the text size, not scrolling.
@@ -132,6 +139,8 @@ function Player() {
   const [view, setView] = useState<'pick' | 'queue' | null>(null)
   const [picked, setPicked] = useState<PickNotice | null>(null)
   const desktop = isDesktopShell()
+  const [fontsOpen, setFontsOpen] = useState(false)
+  const fontsRef = useRef<HTMLDivElement>(null)
 
   const external = state.external
   const trackId = external?.spotifyTrackId ?? playbackSession.currentSpotifyTrackId()
@@ -148,16 +157,7 @@ function Player() {
     setRemoteOnly(desktop)
     return () => setRemoteOnly(false)
   }, [desktop])
-  useEffect(() => playbackSession.watchExternalPlayback(), [])
-  useEffect(() => {
-    if (state.playing)
-      return
-    const id = window.setInterval(() => {
-      if (document.visibilityState !== 'hidden')
-        void playbackSession.syncFromLive()
-    }, IDLE_READ_MS)
-    return () => window.clearInterval(id)
-  }, [state.playing])
+  useEffect(() => playbackSession.watchExternalPlayback({ whileIdle: true }), [])
   useEffect(() => {
     if (trackId)
       playbackSession.loadLiked(trackId)
@@ -171,6 +171,9 @@ function Player() {
     }
     catch { /* storage unavailable: the choice lasts for this window only */ }
   }
+  // Here, not in MiniLyrics: that one remounts on every song.
+  const showFonts = fontsOpen && lyrics && known && view === null && shape === 'stage'
+  useDismissable(showFonts, () => setFontsOpen(false), fontsRef, { trapFocus: false, autoFocus: false })
   const canSeek = !disabled && state.capabilityTier === 'full' && Boolean(durationMs)
 
   const controls = (
@@ -207,9 +210,11 @@ function Player() {
 	cover={cover}
 	zoom={zoom}
 	onSeek={canSeek ? ms => void seekPlayback(ms, setNotice) : null}
+	fontsOpen={showFonts}
+	onFonts={() => setFontsOpen(v => !v)}
       />
     ) :
-    <div className="mini-lyrics"><div className="mini-lyrics-note">이 곡은 가사를 찾을 수 없어요</div></div>
+    <div className="mini-lyrics"><div className="mini-lyrics-note">이 곡은 가사를 볼 수 없어요</div></div>
   const copy = (
     <div className="mini-copy">
       <div className="mini-title">{title}</div>
@@ -290,7 +295,7 @@ function Player() {
             <button
 	type="button"
 	className="mini-like"
-	aria-label={state.liked === 'liked' ? '좋아요 해제' : '좋아요'}
+	aria-label={state.liked === 'liked' ? '좋아요 취소' : '좋아요'}
 	aria-pressed={state.liked === 'liked'}
 	disabled={state.liked !== 'liked' && state.liked !== 'unliked'}
 	onClick={() => void togglePlaybackLiked(setNotice)}
@@ -314,6 +319,13 @@ function Player() {
       )}
       </div>
 
+      {showFonts && (
+        <div className="mini-fonts" ref={fontsRef} role="dialog" aria-label="가사 글꼴">
+          <button type="button" className="mini-fonts-x" aria-label="글꼴 닫기" onClick={() => setFontsOpen(false)}>✕</button>
+          <LyricFontPicker />
+        </div>
+      )}
+
       <PlaybackOwnerBanner state={state} />
       {picked && (
         <div className="mini-toast" role="status">
@@ -336,8 +348,7 @@ export default function MiniPlayer() {
       <main className="mini">
         {isDesktopShell() && <TitleBar />}
         <div className="mini-idle">
-          <strong>로그인이 필요해요</strong>
-          <span>웹에서 쓰던 계정으로 로그인합니다.</span>
+          <span>웹에서 쓰던 계정으로 로그인해 주세요.</span>
           <button type="button" onClick={() => void goLogin()}>로그인</button>
         </div>
       </main>

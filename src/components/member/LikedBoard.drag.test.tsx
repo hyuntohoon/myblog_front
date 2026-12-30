@@ -7,6 +7,8 @@ import type { SavedTracks } from './analysis.api'
 import { fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { PB_BOARD_DND_START_EVENT, PB_DND_START_EVENT } from '@lib/pocketBuckit/events'
+import { addBucketItem } from '@lib/buckets'
+import { bucketStore } from '@lib/pocketBuckit/bucketStore'
 import { LikedBoard } from './LikedBoard'
 
 const FIXTURE: SavedTracks = {
@@ -31,6 +33,11 @@ vi.mock('./analysis.api', async importOriginal => ({
 	listSavedTracks: () => Promise.resolve(FIXTURE),
 }))
 
+vi.mock('@lib/buckets', async importOriginal => ({
+	...(await importOriginal<typeof import('@lib/buckets')>()),
+	addBucketItem: vi.fn(),
+}))
+
 describe('likedBoard — drag grant', () => {
 	it('dispatches an external, copies:true track payload on row dragstart', async () => {
 		const startSpy = vi.fn()
@@ -51,5 +58,21 @@ describe('likedBoard — drag grant', () => {
 
 		window.removeEventListener(PB_DND_START_EVENT, startSpy)
 		window.removeEventListener(PB_BOARD_DND_START_EVENT, boardStartSpy)
+	})
+})
+
+describe('likedBoard — 버킷에 담기', () => {
+	it('refreshes the shared bucket tree, so the board and tray show the album', async () => {
+		vi.mocked(addBucketItem).mockResolvedValue({ item: null, conflict: false })
+		const ensureFresh = vi.spyOn(bucketStore, 'ensureFresh').mockResolvedValue()
+		bucketStore.setTree([{ id: 'b1', name: '일반함', color: null, isDone: false, kind: 'review', type: 'general', isPublic: false, researchMode: 'off', albums: [], children: [] }])
+		render(<LikedBoard />)
+		await screen.findByText('Helmet')
+		fireEvent.click(screen.getByRole('button', { name: '동작' }))
+		fireEvent.click(screen.getByRole('button', { name: /버킷에 담기/ }))
+		fireEvent.click(await screen.findByRole('button', { name: /일반함/ }))
+
+		expect(await screen.findByText('‘Gemini Rights’ 담았어요.')).toBeInTheDocument()
+		expect(ensureFresh).toHaveBeenCalledWith(true)
 	})
 })

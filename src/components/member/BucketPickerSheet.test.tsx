@@ -60,7 +60,7 @@ describe('bucketPickerSheet — skip contract', () => {
   it('with skip={b => !isManualAddTarget(b)}, the spotify_library bucket is hidden', () => {
     render(
       <BucketPickerSheet
-	title="My Buckit에 담기"
+	title="버킷에 담기"
 	tree={[bucket({ id: 'general', name: '일반 버킷' }), bucket({ id: 'lib', name: 'Spotify 라이브러리', kind: SLIB_KIND })]}
 	skip={b => !isManualAddTarget(b)}
 	onPick={vi.fn()}
@@ -74,7 +74,7 @@ describe('bucketPickerSheet — skip contract', () => {
   it('skipping a bucket also skips its subtree', () => {
     render(
       <BucketPickerSheet
-	title="My Buckit에 담기"
+	title="버킷에 담기"
 	tree={[bucket({ id: 'lib', name: 'Spotify 라이브러리', kind: SLIB_KIND, children: [bucket({ id: 'nested', name: '중첩 버킷' })] })]}
 	skip={b => !isManualAddTarget(b)}
 	onPick={vi.fn()}

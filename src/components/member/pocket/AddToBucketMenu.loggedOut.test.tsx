@@ -73,7 +73,7 @@ describe('logged-out ＋ opens the login-intent sheet', () => {
 
 		const sheet = screen.getByRole('dialog', { name: '로그인하고 담기' })
 		expect(sheet.textContent).toContain('«Kind of Blue»')
-		expect(sheet.textContent).toContain('이 페이지로 돌아와')
+		expect(sheet.textContent).toContain('로그인하면 바로 버킷을 고를 수 있어요.')
 		expect(goLogin).not.toHaveBeenCalled()
 		expect(writePostLoginIntent).not.toHaveBeenCalled()
 	})
@@ -104,7 +104,7 @@ describe('logged-out ＋ opens the login-intent sheet', () => {
 		render(<AddToBucketMenu item={{ itemType: 'snapshot', snapshot: {} as never, title: '분석' }} />)
 		fireEvent.click(screen.getByRole('button', { name: '버킷에 담기' }))
 
-		expect(screen.getByRole('dialog', { name: '로그인하고 담기' }).textContent).not.toContain('돌아와')
+		expect(screen.getByRole('dialog', { name: '로그인하고 담기' }).textContent).not.toContain('버킷을 고를 수 있어요')
 		fireEvent.click(screen.getByRole('button', { name: '이메일로 계속하기' }))
 		expect(writePostLoginIntent).not.toHaveBeenCalled()
 		expect(goLogin).toHaveBeenCalledWith(false, undefined)

@@ -107,6 +107,12 @@ async function guard(): Promise<void> {
 	if (currentRule() == null || redirecting)
 		return
 	redirecting = true
+	// That lookup may have found the session over and dropped it. They are signed out
+	// now, not a non-owner: going home would race the login page and usually win.
+	if (!isLoggedIn()) {
+		await goLogin(rule.forceLoginForm)
+		return
+	}
 	location.replace(NOT_OWNER_FALLBACK)
 }
 

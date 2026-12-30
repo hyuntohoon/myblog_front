@@ -126,7 +126,7 @@ describe('apiFetch — the 401 refresh runs under the caller deadline', () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(res(401)))
     mockRefresh.mockResolvedValue(null)
 
-    await expect(apiFetch('/api/thing')).resolves.toBeNull()
+    await expect(apiFetch('/api/thing', { method: 'POST' })).resolves.toBeNull()
     expect(mockGoLogin).toHaveBeenCalledWith(true)
   })
 
@@ -135,7 +135,7 @@ describe('apiFetch — the 401 refresh runs under the caller deadline', () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(res(401)))
     mockRefresh.mockResolvedValue('at-new')
 
-    await expect(apiFetch('/api/thing')).resolves.toBeNull()
+    await expect(apiFetch('/api/thing', { method: 'POST' })).resolves.toBeNull()
     expect(mockGoLogin).toHaveBeenCalledWith(true)
   })
 })

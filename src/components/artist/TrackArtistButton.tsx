@@ -7,9 +7,10 @@
 // entirely on the tracked-artists contract that already exists.
 //
 // Signed-out readers still see the control — hiding it hides the feature from
-// exactly the people who have not found it yet — but it takes them to login
-// with returnTo captured, rather than pretending to work.
+// exactly the people who have not found it yet — but it opens the same
+// login-intent sheet as ＋ and 평가, and returns here after login.
 import { useEffect, useState } from 'react'
+import { LoginIntentSheet } from '@components/auth/LoginIntentSheet'
 import { goLogin, isLoggedIn } from '@lib/auth'
 import { listTrackedArtists, trackArtist, untrackArtist } from '@lib/trackedArtists'
 
@@ -19,6 +20,7 @@ export default function TrackArtistButton({ artistId, name }: { artistId: string
 	const [state, setState] = useState<State>(() => (isLoggedIn() ? 'loading' : 'anon'))
 	const [busy, setBusy] = useState(false)
 	const [note, setNote] = useState('')
+	const [loginOpen, setLoginOpen] = useState(false)
 
 	useEffect(() => {
 		if (!isLoggedIn())
@@ -28,8 +30,8 @@ export default function TrackArtistButton({ artistId, name }: { artistId: string
 		listTrackedArtists(ac.signal).then((rows) => {
 			if (!alive)
 				return
-			// A failed read is its own state: claiming 추적 안 함 would invite a
-			// POST the reader did not need, and claiming 추적 중 would be a lie.
+			// A failed read is its own state: claiming "off" would invite a POST
+			// the reader did not need, and claiming "on" would be a lie.
 			setState(rows === null ? 'unknown' : rows.some(r => r.artist_id === artistId) ? 'on' : 'off')
 		})
 		return () => {
@@ -40,9 +42,19 @@ export default function TrackArtistButton({ artistId, name }: { artistId: string
 
 	if (state === 'anon') {
 		return (
-			<button type="button" className="art-track mono" onClick={() => void goLogin(true)}>
-				레이더에 추가
-			</button>
+			<>
+				<button type="button" className="art-track mono" onClick={() => setLoginOpen(true)}>
+					새 발매 모아 보기
+				</button>
+				<LoginIntentSheet
+					open={loginOpen}
+					heading="로그인하고 새 발매 모아 보기"
+					onChoose={idp => void goLogin(false, idp)}
+					onClose={() => setLoginOpen(false)}
+				>
+					회원 기능이에요. 로그인하면 이 페이지로 돌아와요.
+				</LoginIntentSheet>
+			</>
 		)
 	}
 
@@ -55,18 +67,18 @@ export default function TrackArtistButton({ artistId, name }: { artistId: string
 			if (state === 'on') {
 				const ok = await untrackArtist(artistId)
 				setState(ok ? 'off' : 'on')
-				setNote(ok ? `${name} 추적 해제` : '해제에 실패했습니다.')
+				setNote(ok ? '모아 보기를 껐어요.' : '끄지 못했어요. 잠시 후 다시 시도해 주세요.')
 				return
 			}
 			const res = await trackArtist(artistId)
 			if (res.ok) {
 				setState('on')
-				setNote(res.alreadyTracked ? '이미 추적 중이었습니다.' : `${name} 추적 시작 — 새 발매가 레이더에 뜹니다.`)
+				setNote(res.alreadyTracked ? '이미 모아 보는 중이에요.' : '새 발매가 나오면 내 발매에 모아요.')
 				return
 			}
 			setNote(res.reason === 'limit' ?
-				'오늘 추가 한도에 도달했어요 — 내일 다시 시도해 주세요.' :
-				'추가에 실패했습니다. 잠시 후 다시 시도해 주세요.')
+				'오늘은 더 추가할 수 없어요. 내일 다시 시도해 주세요.' :
+				'추가하지 못했어요. 잠시 후 다시 시도해 주세요.')
 		}
 		finally {
 			setBusy(false)
@@ -79,8 +91,8 @@ export default function TrackArtistButton({ artistId, name }: { artistId: string
 			busy ?
 				'처리 중…' :
 				state === 'on' ?
-					'추적 중 ✓' :
-					'레이더에 추가'
+					'모아 보는 중 ✓' :
+					'새 발매 모아 보기'
 
 	return (
 		<span className="art-track-wrap">
@@ -90,13 +102,13 @@ export default function TrackArtistButton({ artistId, name }: { artistId: string
 				onClick={() => void toggle()}
 				disabled={busy || state === 'loading'}
 				aria-pressed={state === 'on'}
-				title={state === 'on' ? `${name} 추적 해제` : `${name}의 새 발매를 레이더에서 받기`}
+				title={`${name}의 새 발매 모아 보기${state === 'on' ? ' 끄기' : ''}`}
 			>
 				{label}
 			</button>
 			{note && <span className="art-track-note mono" role="status">{note}</span>}
 			{state === 'unknown' && !note && (
-				<span className="art-track-note mono" role="status">추적 상태를 불러오지 못했습니다.</span>
+				<span className="art-track-note mono" role="status">모아 보는 중인지 확인하지 못했어요.</span>
 			)}
 		</span>
 	)

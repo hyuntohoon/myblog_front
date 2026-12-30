@@ -66,11 +66,7 @@ export default function PreviewView({ s }: { s: State }) {
         <div className="prev-bnm">BEST NEW MUSIC</div>
       )}
       <div className="prev-kicker">
-        <span style={{ color: 'var(--accent)' }}>
-          리뷰 ·
-          {' '}
-          앨범
-        </span>
+        <span style={{ color: 'var(--accent)' }}>평론</span>
         <span>·</span>
         <span>{s.publishDate}</span>
       </div>

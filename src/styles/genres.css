@@ -18,12 +18,6 @@
 	border-bottom: 2px solid var(--color-text);
 	margin-bottom: 0;
 }
-.gm-strip-kicker {
-	font-family: var(--font-mono);
-	font-size: var(--text-2xs);
-	letter-spacing: 0.18em;
-	color: var(--color-faded);
-}
 .gm-strip-h1 {
 	font-family: var(--font-serif);
 	font-size: clamp(28px, 5vw, 40px);
@@ -33,15 +27,8 @@
 	margin: 3px 0 0;
 	color: var(--color-highlight);
 }
-.gm-strip-sub {
-	font-size: 14px;
-	line-height: 1.6;
-	color: var(--color-subtle);
-	margin: 8px 0 0;
-	max-width: 70ch;
-}
 
-/* ── embed host + control bar + bounded stage ────────────────────────────── */
+/* ── embed host + control bar + stage ────────────────────────────── */
 .gm-app-embed {
 	display: flex;
 	flex-direction: column;
@@ -55,11 +42,6 @@
 	gap: 16px;
 	flex-wrap: wrap;
 	margin-bottom: 14px;
-}
-.gm-controlbar-hint {
-	font-size: var(--text-sm);
-	color: var(--color-faded);
-	letter-spacing: -0.005em;
 }
 .gm-switch {
 	display: inline-flex;
@@ -93,7 +75,9 @@
 .gm-switch button:hover { color: var(--color-text); }
 .gm-switch button.on { background: var(--color-text); color: var(--color-bg); }
 
-.gm-stage-host {
+/* The outliner (A) flows with the page; the other two layouts scroll or pan
+   inside a bounded frame. */
+.gm-app-embed:not([data-layout="A"]) .gm-stage-host {
 	position: relative;
 	height: clamp(540px, 76vh, 900px);
 	display: flex;
@@ -107,7 +91,7 @@
    overlay scrollbars are invisible at rest, so a clipped list reads as
    truncated (audit M5). The gradient blends into the panel bg, so it's
    invisible until scrollable content sits under it. */
-.gm-stage-host::after {
+.gm-app-embed:not([data-layout="A"]) .gm-stage-host::after {
 	content: '';
 	position: absolute;
 	left: 1px;
@@ -168,11 +152,8 @@
 /* ============================================================
    LAYOUT A — indented outliner
    ============================================================ */
-.gm-a-wrap { flex: 1; overflow-y: auto; overflow-x: hidden; min-height: 0; scrollbar-width: thin; }
 .gm-a-col {
-	max-width: 760px;
-	margin: 0 auto;
-	padding: 26px clamp(16px, 4vw, 28px) 80px;
+	padding: 12px 0 0;
 	position: relative;
 }
 .gm-a-toolrow {
@@ -214,6 +195,7 @@
 	cursor: pointer;
 	position: relative;
 	transition: background 0.12s;
+	scroll-margin-top: 88px; /* a ?g= link scrolls here, clear of the fixed header */
 }
 .gm-a-row:hover { background: color-mix(in srgb, var(--color-text) 3.5%, transparent); }
 .gm-a-row:focus-visible { outline: 2px solid var(--color-accent); outline-offset: -2px; }
@@ -281,21 +263,20 @@
 /* ============================================================
    LAYOUT B — Miller columns
    ============================================================ */
-.gm-b-wrap { flex: 1; min-height: 0; display: flex; }
-.gm-b-cols { flex: 1; display: flex; min-height: 0; }
+.gm-b-wrap { flex: 1; min-width: 0; min-height: 0; display: flex; }
+.gm-b-cols { flex: 1; display: flex; min-width: 0; min-height: 0; }
 .gm-b-col { min-height: 0; display: flex; flex-direction: column; border-right: 1px solid var(--color-border); overflow: hidden; }
 .gm-b-col3 { border-right: none; min-width: 280px; }
 .gm-b-colhead {
 	flex: 0 0 auto;
 	padding: 13px 18px;
-	font-size: 10px;
+	font-size: var(--text-3xs);
 	letter-spacing: 0.16em;
 	text-transform: uppercase;
 	color: var(--color-faded);
 	border-bottom: 1px solid var(--color-border);
 	background: color-mix(in srgb, var(--color-paper) 60%, var(--color-bg));
 }
-.gm-b-colhead-sub { color: color-mix(in srgb, var(--color-faded) 80%, transparent); }
 /* FEAT-genre-deepen: breadcrumb in the Miller column-2 head (drill path). */
 .gm-b-crumbhead { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px; }
 .gm-b-crumblink {
@@ -338,8 +319,8 @@
 .gm-b-label.child { font-size: 16px; }
 .gm-b-meter { width: 100%; max-width: 180px; }
 .gm-b-rowend { display: flex; align-items: center; gap: 9px; flex: 0 0 auto; }
-.gm-b-share { font-size: 11.5px; color: var(--color-subtle); font-variant-numeric: tabular-nums; }
-.gm-b-count { font-size: 11.5px; color: var(--color-subtle); font-variant-numeric: tabular-nums; }
+.gm-b-share { font-size: var(--text-xs); color: var(--color-subtle); font-variant-numeric: tabular-nums; }
+.gm-b-count { font-size: var(--text-xs); color: var(--color-subtle); font-variant-numeric: tabular-nums; }
 .gm-b-kids { font-size: var(--text-xs); color: var(--color-faded); min-width: 16px; text-align: center; border: 1px solid var(--color-border); border-radius: var(--radius-pill); padding: 1px 0; }
 .gm-b-kids.empty { border: none; color: color-mix(in srgb, var(--color-faded) 55%, transparent); }
 .gm-b-row .gm-chev { color: color-mix(in srgb, var(--color-faded) 70%, transparent); }
@@ -347,17 +328,15 @@
 
 .gm-b-empty { padding: 40px 24px; text-align: center; color: var(--color-faded); }
 .gm-b-empty-mark { font-family: var(--font-mono); font-size: 26px; color: var(--color-border); margin-bottom: 12px; }
-.gm-b-empty p { font-size: 14px; line-height: 1.6; color: var(--color-subtle); margin: 0 0 10px; }
-.gm-b-empty strong { color: var(--color-text); font-weight: 600; }
-.gm-b-empty .mono { font-size: var(--text-3xs); letter-spacing: 0.14em; text-transform: uppercase; color: var(--color-faded); }
+.gm-b-empty p { font-size: 14px; line-height: 1.6; color: var(--color-subtle); margin: 0; }
 
 /* detail panel (shared by B & C) */
 .gm-b-detail, .gm-c-detail { padding: 26px clamp(20px, 2.6vw, 34px) 60px; overflow-y: auto; }
 .gm-b-detail { flex: 1; min-height: 0; }
-.gm-b-crumb { font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--color-faded); display: flex; align-items: center; gap: 7px; margin-bottom: 14px; }
+.gm-b-crumb { font-size: var(--text-3xs); letter-spacing: 0.1em; text-transform: uppercase; color: var(--color-faded); display: flex; align-items: center; gap: 7px; margin-bottom: 14px; }
 .gm-b-crumb .cur { color: var(--color-accent); }
 .gm-b-crumb-sep { color: var(--color-border); }
-.gm-b-crumb-tier { margin-left: auto; font-size: 9px; letter-spacing: 0.1em; color: var(--color-faded); border: 1px solid var(--color-border); padding: 1px 6px; border-radius: var(--radius-pill); }
+.gm-b-crumb-tier { margin-left: auto; font-size: var(--text-3xs); letter-spacing: 0.1em; color: var(--color-faded); border: 1px solid var(--color-border); padding: 1px 6px; border-radius: var(--radius-pill); }
 .gm-b-detailhead { margin-bottom: 18px; }
 .gm-b-detailname { font-size: clamp(28px, 3.4vw, 40px); font-weight: 600; letter-spacing: -0.028em; line-height: 1.02; display: flex; align-items: center; flex-wrap: wrap; }
 .gm-b-detailstats { display: flex; align-items: baseline; gap: 10px; margin-top: 12px; font-size: 14px; color: var(--color-subtle); flex-wrap: wrap; }
@@ -370,7 +349,7 @@
 /* ============================================================
    LAYOUT C — tidy horizontal diagram
    ============================================================ */
-.gm-c-wrap { flex: 1; min-height: 0; display: flex; }
+.gm-c-wrap { flex: 1; min-width: 0; min-height: 0; display: flex; }
 .gm-c-stage {
 	flex: 1;
 	min-height: 0;
@@ -389,7 +368,7 @@
 .gm-c-link.root { stroke: color-mix(in srgb, var(--color-text) 30%, transparent); }
 .gm-c-link.child { stroke: color-mix(in srgb, var(--color-accent) 55%, transparent); stroke-width: 1.5; }
 
-.gm-c-collabel { position: absolute; font-size: 9px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--color-faded); }
+.gm-c-collabel { position: absolute; font-size: var(--text-3xs); letter-spacing: 0.16em; text-transform: uppercase; color: var(--color-faded); }
 
 .gm-c-node {
 	position: absolute;
@@ -410,7 +389,7 @@
 .gm-c-node.root { flex-direction: column; align-items: flex-start; justify-content: center; gap: 3px; background: var(--color-text); border-color: var(--color-text); cursor: default; }
 .gm-c-node.root:hover { box-shadow: none; }
 .gm-c-root-title { color: var(--color-bg); font-size: 17px; font-weight: 600; letter-spacing: -0.02em; white-space: nowrap; }
-.gm-c-root-sub { color: color-mix(in srgb, var(--color-bg) 72%, transparent); font-size: 9px; letter-spacing: 0.08em; }
+.gm-c-root-sub { color: color-mix(in srgb, var(--color-bg) 72%, transparent); font-size: var(--text-3xs); letter-spacing: 0.08em; }
 
 .gm-c-num { font-family: var(--font-mono); font-size: var(--text-xs); color: var(--color-faded); flex: 0 0 auto; font-variant-numeric: tabular-nums; }
 .gm-c-nodemain { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 5px; }
@@ -437,7 +416,7 @@
 }
 .gm-c-expand:hover { border-color: var(--color-accent); color: var(--color-accent); }
 .gm-c-expand.open { background: color-mix(in srgb, var(--color-accent) 10%, transparent); border-color: var(--color-accent); color: var(--color-accent); }
-.gm-c-expand-n { font-size: 10px; font-variant-numeric: tabular-nums; }
+.gm-c-expand-n { font-size: var(--text-3xs); font-variant-numeric: tabular-nums; }
 
 /* C detail dock */
 .gm-c-dockwrap { display: flex; flex-direction: column; min-height: 0; border-left: 1px solid var(--color-border); background: var(--color-bg); max-width: 60%; }
@@ -481,7 +460,7 @@
 }
 .gm-c-zoombtn:hover { background: var(--color-paper); color: var(--color-text); }
 .gm-c-zoomctl > * + * { border-top: 1px solid var(--color-border-soft); }
-.gm-c-zoompct { height: 26px; border: none; background: transparent; cursor: pointer; font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.02em; color: var(--color-faded); }
+.gm-c-zoompct { height: 26px; border: none; background: transparent; cursor: pointer; font-family: var(--font-mono); font-size: var(--text-3xs); letter-spacing: 0.02em; color: var(--color-faded); }
 .gm-c-zoompct:hover { color: var(--color-accent); }
 .gm-c-fitbtn { height: 34px; }
 .gm-c-panhint {
@@ -490,7 +469,7 @@
 	bottom: 14px;
 	z-index: 15;
 	pointer-events: none;
-	font-size: 9px;
+	font-size: var(--text-3xs);
 	letter-spacing: 0.04em;
 	color: var(--color-faded);
 	background: color-mix(in srgb, var(--color-bg) 78%, transparent);
@@ -502,15 +481,45 @@
    EGO VIEW — per-node relationships (shared by A / B / C / peek)
    parent = solid (is-a) · influence = arrow · related = dotted
    ============================================================ */
-.gm-ego-containsnote { margin: 14px 0 0; font-size: var(--text-xs); letter-spacing: 0.04em; color: var(--color-faded); }
+/* albums of the opened genre: one row (it scrolls sideways when narrow), then a
+   grid once the reader asks for more */
+.gm-albums { margin-top: 22px; }
+.gm-albums-title { margin: 0 0 12px; font-family: var(--font-serif); font-size: 18px; font-weight: 500; }
+.gm-albums-list {
+	display: grid;
+	grid-auto-flow: column;
+	grid-auto-columns: minmax(118px, 1fr);
+	gap: 16px 14px;
+	overflow-x: auto;
+	padding-top: 4px; /* room for the cover's hover lift */
+	scrollbar-width: thin;
+}
+.gm-albums-list.is-open { grid-auto-flow: row; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); }
+.gm-albums-ph::before { content: ''; display: block; aspect-ratio: 1; border-radius: 4px; background: var(--color-paper); }
+.gm-albums-ph::after { content: ''; display: block; height: 42px; }
+.gm-albums-more { display: flex; align-items: center; gap: 12px; margin-top: 14px; }
+.gm-albums-more button {
+	min-height: 36px;
+	padding: 0 16px;
+	border: 1px solid var(--color-border);
+	border-radius: var(--radius-md);
+	background: var(--color-bg);
+	color: var(--color-text);
+	font-size: var(--text-xs);
+	cursor: pointer;
+}
+.gm-albums-more button:hover:not(:disabled) { border-color: var(--color-text); }
+.gm-albums-more button:disabled { opacity: 0.5; cursor: default; }
+.gm-albums-err { margin: 0; font-size: var(--text-xs); color: var(--color-subtle); }
+@media (pointer: coarse) { .gm-albums-more button { min-height: 44px; } }
 
 .gm-ego { margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--color-border); }
 .gm-ego-head { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; margin-bottom: 12px; }
-.gm-ego-title { font-size: 10px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--color-faded); }
+.gm-ego-title { font-size: var(--text-3xs); letter-spacing: 0.16em; text-transform: uppercase; color: var(--color-faded); }
 
 /* legend */
 .gm-rellegend { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
-.gm-rellegend-item { display: inline-flex; align-items: center; gap: 6px; font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.02em; color: var(--color-subtle); white-space: nowrap; }
+.gm-rellegend-item { display: inline-flex; align-items: center; gap: 6px; font-family: var(--font-mono); font-size: var(--text-3xs); letter-spacing: 0.02em; color: var(--color-subtle); white-space: nowrap; }
 .gm-leg-solid { stroke: var(--color-text); stroke-width: 2; }
 .gm-leg-arrow { stroke: var(--color-accent); stroke-width: 2; }
 .gm-leg-arrowhead { fill: var(--color-accent); }
@@ -546,7 +555,7 @@
 }
 .gm-ego-sat:hover { box-shadow: 0 4px 14px rgba(26, 26, 26, 0.13); }
 .gm-ego-sat:active { transform: translate(-50%, -50%) scale(0.97); }
-.gm-ego-sat-tag { font-size: 8px; letter-spacing: 0.1em; text-transform: uppercase; }
+.gm-ego-sat-tag { font-size: var(--text-3xs); letter-spacing: 0.1em; text-transform: uppercase; }
 .gm-ego-sat-label { font-family: var(--font-sans); font-size: var(--text-base); font-weight: 500; letter-spacing: -0.01em; white-space: nowrap; }
 .gm-ego-sat[data-rel="parent"] { border-color: var(--color-text); }
 .gm-ego-sat[data-rel="parent"] .gm-ego-sat-tag { color: var(--color-subtle); }
@@ -573,7 +582,7 @@
 	box-shadow: 0 4px 16px rgba(26, 26, 26, 0.22);
 }
 .gm-ego-center-label { font-family: var(--font-serif); font-size: 17px; font-weight: 600; letter-spacing: -0.02em; line-height: 1.05; white-space: nowrap; }
-.gm-ego-center-meta { font-size: 9px; letter-spacing: 0.05em; color: color-mix(in srgb, var(--color-bg) 72%, transparent); }
+.gm-ego-center-meta { font-size: var(--text-3xs); letter-spacing: 0.05em; color: color-mix(in srgb, var(--color-bg) 72%, transparent); }
 
 /* list / mobile fallback */
 .gm-ego-diagram.is-list { display: flex; flex-direction: column; gap: 14px; }
@@ -594,7 +603,7 @@
 }
 .gm-ego-centerchip .mono { font-size: var(--text-3xs); color: color-mix(in srgb, var(--color-bg) 70%, transparent); }
 .gm-ego-group { display: flex; flex-direction: column; gap: 7px; }
-.gm-ego-grouplabel { font-size: 10px; letter-spacing: 0.12em; text-transform: uppercase; }
+.gm-ego-grouplabel { font-size: var(--text-3xs); letter-spacing: 0.12em; text-transform: uppercase; }
 .gm-ego-grouplabel[data-rel="parent"] { color: var(--color-text); }
 .gm-ego-grouplabel[data-rel="influence"] { color: var(--color-accent); }
 .gm-ego-grouplabel[data-rel="related"] { color: var(--color-faded); }
@@ -636,8 +645,8 @@
 	align-self: center;
 	background: color-mix(in srgb, var(--color-accent) 7%, transparent);
 }
-.gm-b-shared { padding: 1px 6px; font-size: 9px; }
-.gm-c-shared { font-size: 8.5px; padding: 1px 5px; }
+.gm-b-shared { padding: 1px 6px; font-size: var(--text-3xs); }
+.gm-c-shared { font-size: var(--text-3xs); padding: 1px 5px; }
 .gm-c-childdot { width: 7px; height: 7px; border-radius: 50%; flex: 0 0 auto; background: var(--color-border); border: 1px solid var(--color-faded); }
 .gm-c-childdot[data-shared="1"] { background: var(--color-accent); border-color: var(--color-accent); }
 
@@ -645,7 +654,7 @@
 .gm-peek-scrim {
 	position: fixed;
 	inset: 0;
-	z-index: 200;
+	z-index: var(--z-overlay); /* the album window and the bucket sheet open over it */
 	display: flex;
 	align-items: center;
 	justify-content: center;
@@ -674,14 +683,14 @@
 .gm-peek-nav { display: flex; align-items: center; gap: 12px; min-width: 0; }
 .gm-peek-back { border: 1px solid var(--color-border); background: transparent; cursor: pointer; color: var(--color-subtle); font-family: var(--font-mono); font-size: var(--text-xs); letter-spacing: 0.02em; padding: 5px 11px; border-radius: var(--radius-pill); transition: all 0.14s; }
 .gm-peek-back:hover { color: var(--color-text); border-color: var(--color-text); }
-.gm-peek-tier { font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--color-faded); }
+.gm-peek-tier { font-size: var(--text-3xs); letter-spacing: 0.1em; text-transform: uppercase; color: var(--color-faded); }
 .gm-peek-x { width: 30px; height: 30px; flex: 0 0 auto; border: none; border-radius: 50%; background: color-mix(in srgb, var(--color-text) 7%, transparent); color: var(--color-subtle); cursor: pointer; font-size: var(--text-base); }
 .gm-peek-x:hover { color: var(--color-text); }
 .gm-peek-name { font-size: clamp(26px, 4vw, 34px); font-weight: 600; letter-spacing: -0.028em; line-height: 1.04; }
 .gm-peek-stats { display: flex; gap: 10px; margin-top: 10px; font-size: 14px; color: var(--color-subtle); }
 .gm-peek-stats > span { white-space: nowrap; }
 .gm-peek-stats strong { font-size: 16px; font-weight: 600; color: var(--color-text); }
-.gm-peek-stats .mono { font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--color-faded); }
+.gm-peek-stats .mono { font-size: var(--text-3xs); letter-spacing: 0.08em; text-transform: uppercase; color: var(--color-faded); }
 .gm-peek-body { margin-top: 16px; }
 
 /* ── resize handles (drag panel widths, layouts A/B/C) ────── */
@@ -701,9 +710,10 @@
 .gm-resizer:hover .gm-resizer-grip,
 .gm-resizer:active .gm-resizer-grip { width: 3px; background: var(--color-accent); }
 
-/* Tree A reading-width handle pinned to the column's right edge */
-.gm-a-resizer { position: absolute; top: 56px; right: -1px; bottom: 40px; width: 12px; align-self: auto; }
-.gm-a-resizer .gm-resizer-grip { width: 2px; background: var(--color-border-soft); }
+/* Tree A reading-width handle pinned to the column's right edge; its line shows
+   on hover only — at rest it would run the length of the page. */
+.gm-a-resizer { position: absolute; top: 56px; right: -1px; bottom: 0; width: 12px; align-self: auto; }
+.gm-a-resizer .gm-resizer-grip { background: transparent; }
 .gm-a-resizer:hover .gm-resizer-grip { width: 3px; background: var(--color-accent); }
 
 /* ── responsive ──────────────────────────────────────────── */
@@ -718,13 +728,16 @@
 	/* Mobile forces layout A (GenreMap.tsx effLayout) — the B/C switcher and
 	   its hint are pointless chrome here, so the whole control bar goes. */
 	.gm-controlbar { display: none; }
-	/* long English labels mustn't clip on a narrow phone column → allow wrap.
+	.gm-a-col { padding-inline: 0; }
+	/* long English labels mustn't clip on a narrow phone column → allow wrap,
+	   between words only: the badges move to their own line first.
 	   (B/C rules dropped: below 768px GenreMap forces layout A.) */
-	.gm-a-label { font-size: 21px; white-space: normal; overflow-wrap: anywhere; }
+	.gm-a-labelwrap { flex-wrap: wrap; row-gap: 4px; }
+	.gm-a-label { font-size: 21px; white-space: normal; overflow-wrap: break-word; }
 	.gm-a-meter { display: none; }
 	.gm-a-stats { width: auto; gap: 8px; }
 	.gm-a-resizer { display: none; }
-	/* the toolhint sentence ("N개 최상위 장르 · …") clipped at 390px under
+	/* the toolhint sentence ("장르 N · 앨범 N장") clipped at 390px under
 	   nowrap — let it wrap on phones. */
 	.gm-a-toolhint { white-space: normal; }
 }

@@ -4,7 +4,7 @@
 // the PUT /api/todays-pick body. The parent owns the actual API call.
 //
 // FEAT-todays-pick-queue Step 4 — the modal is now two tabs: 검색 (the original
-// search-and-post flow, plus a per-row "큐에 담기" side button) and 큐 (the
+// search-and-post flow, plus a per-row "나중에 올리기" side button) and 나중에 (the
 // owner's private staging queue, newest-first, with promote/remove per row).
 // Promote is server-atomic (posts the pick AND consumes the queue row), so it
 // finishes through `onPromoted`, not `onPick` — the parent treats both the same.
@@ -251,11 +251,11 @@ export default function TodaySongPicker({ onPick, onPromoted, onClose }: Props) 
 	 */
 	async function resolvePayload(hit: TrackHit): Promise<UpsertTodaysPick | null> {
 		if (!hit.id) {
-			setNotice('이 곡은 아직 DB에 없어요. 잠시 후 다시 시도해주세요.')
+			setNotice('아직 올릴 수 없는 곡이에요. 잠시 후 다시 시도해 주세요.')
 			return null
 		}
 		if (!hit.spotifyId) {
-			setNotice('이 곡은 Spotify id가 없어 올릴 수 없어요.')
+			setNotice('Spotify에 없는 곡이라 올릴 수 없어요.')
 			return null
 		}
 		const albumId = await resolveAlbumDbId(hit)
@@ -298,12 +298,12 @@ export default function TodaySongPicker({ onPick, onPromoted, onClose }: Props) 
 		try {
 			const saved = await addToPickQueue(payload)
 			if (!saved) {
-				setNotice('큐에 담지 못했어요. 다시 시도해주세요.')
+				setNotice('나중에 올릴 곡에 담지 못했어요. 다시 시도해 주세요.')
 				return
 			}
 			// Re-adding the same track is a server no-op returning the existing row.
 			setQueue(q => (q && !q.some(r => r.id === saved.id)) ? [saved, ...q] : q)
-			setNotice(`큐에 담았어요 — ${saved.title}`)
+			setNotice(`담았어요: ${saved.title}`)
 		}
 		finally {
 			setPending(null)
@@ -420,7 +420,7 @@ export default function TodaySongPicker({ onPick, onPromoted, onClose }: Props) 
 				<div className="qb-modal-tabs" role="tablist" aria-label="곡 고르기 탭">
 					<button type="button" role="tab" aria-selected={tab === 'search'} className={`qb-modal-tab${tab === 'search' ? ' is-active' : ''}`} onClick={() => switchTab('search')}>검색</button>
 					<button type="button" role="tab" aria-selected={tab === 'queue'} className={`qb-modal-tab${tab === 'queue' ? ' is-active' : ''}`} onClick={() => switchTab('queue')}>
-						큐
+						나중에
 						{queue !== null && <span className="qb-modal-tab-count">{queue.length}</span>}
 					</button>
 					<button type="button" role="tab" aria-selected={tab === 'liked'} className={`qb-modal-tab${tab === 'liked' ? ' is-active' : ''}`} onClick={() => switchTab('liked')}>
@@ -450,9 +450,9 @@ export default function TodaySongPicker({ onPick, onPromoted, onClose }: Props) 
 							className="qb-modal-spotify-btn"
 							onClick={doSpotify}
 							disabled={search.loading || search.spotifyCooldown}
-							title={search.spotifyCooldown ? '잠시 후 다시 시도 (Spotify 쿨다운)' : 'Spotify에서 검색 + DB 동기화'}
+							title={search.spotifyCooldown ? '잠시 후 다시 할 수 있어요' : undefined}
 						>
-							Spotify 싱크
+							Spotify에서 찾기
 						</button>
 					</div>
 				)}
@@ -477,7 +477,7 @@ export default function TodaySongPicker({ onPick, onPromoted, onClose }: Props) 
 				{statusText && <p className="qb-modal-status">{statusText}</p>}
 				{search.syncRequested && (
 					<button type="button" className="qb-modal-refresh mono" onClick={() => void search.runDbSearch()} disabled={search.loading}>
-						{search.loading ? '불러오는 중…' : '카탈로그 새로고침'}
+						{search.loading ? '불러오는 중…' : '다시 검색'}
 					</button>
 				)}
 
@@ -492,7 +492,7 @@ export default function TodaySongPicker({ onPick, onPromoted, onClose }: Props) 
 								<span className="gs-row-tag">올리는 중…</span> :
 								isSpotify ?
 									<SourceTag /> :
-									<span className="gs-row-tag">올리기 +</span>
+									<span className="gs-row-tag">올리기</span>
 							return (
 								<div className="qb-pickrow" key={`${hit.source}:${key}`}>
 									<ResultRow
@@ -510,7 +510,7 @@ export default function TodaySongPicker({ onPick, onPromoted, onClose }: Props) 
 										onClick={() => void queueAdd(hit)}
 										disabled={pending !== null}
 									>
-										{(pendingThis && pending.action === 'queue') ? '담는 중…' : '큐에 담기'}
+										{(pendingThis && pending.action === 'queue') ? '담는 중…' : '나중에 올리기'}
 									</button>
 								</div>
 							)
@@ -530,16 +530,16 @@ export default function TodaySongPicker({ onPick, onPromoted, onClose }: Props) 
 
 				{tab === 'queue' && (
 					<div className="qb-modal-results">
-						{queueLoading && queue === null && <div className="qb-modal-empty">큐 불러오는 중…</div>}
+						{queueLoading && queue === null && <div className="qb-modal-empty">불러오는 중…</div>}
 						{!queueLoading && queue === null && (
 							<div className="qb-modal-empty">
-								큐를 불러오지 못했어요.
+								불러오지 못했어요.
 								{' '}
 								<button type="button" className="qb-modal-more" onClick={() => void loadQueue()}>다시 시도</button>
 							</div>
 						)}
 						{queue !== null && queue.length === 0 && (
-							<div className="qb-modal-empty">큐가 비어 있어요. 검색 탭에서 곡을 담아보세요.</div>
+							<div className="qb-modal-empty">담은 곡이 없어요.</div>
 						)}
 						{queue !== null && queue.map((item) => {
 							const busyThis = queueBusyId === item.id
@@ -558,7 +558,7 @@ export default function TodaySongPicker({ onPick, onPromoted, onClose }: Props) 
 										onClick={() => void promote(item)}
 										disabled={queueBusyId !== null}
 									>
-										{busyThis ? '올리는 중…' : '오늘의 곡으로 ↑'}
+										{busyThis ? '올리는 중…' : '올리기'}
 									</button>
 									<button
 										type="button"
@@ -592,7 +592,7 @@ export default function TodaySongPicker({ onPick, onPromoted, onClose }: Props) 
 						)}
 						{!likedLoading && liked !== null && likedTotal > liked.length && (
 							<p className="qb-modal-status">
-								{`좋아요 ${likedTotal}곡 중 최근 ${liked.length}곡에서 고릅니다.`}
+								{`최근 ${liked.length}곡 / 전체 ${likedTotal}곡`}
 							</p>
 						)}
 						{!likedLoading && likedFiltered.slice(0, likedShown).map((row) => {
@@ -605,7 +605,7 @@ export default function TodaySongPicker({ onPick, onPromoted, onClose }: Props) 
 										src={row.cover}
 										title={row.title}
 										sub={[row.artist, row.albumTitle].filter(Boolean).join(' · ')}
-										trailing={postable ? undefined : <span className="gs-row-tag">카탈로그에 없음</span>}
+										trailing={postable ? undefined : <span className="gs-row-tag">올릴 수 없음</span>}
 										action={{ type: 'static' }}
 									/>
 									<button
@@ -613,18 +613,18 @@ export default function TodaySongPicker({ onPick, onPromoted, onClose }: Props) 
 										className="qb-pickrow-side qb-pickrow-side--primary"
 										onClick={() => likedPick(row)}
 										disabled={!postable || pending !== null}
-										title={postable ? undefined : '이 곡은 아직 카탈로그에 없어 올릴 수 없어요.'}
+										title={postable ? undefined : '아직 buckit에 없는 곡이에요.'}
 									>
-										{(pendingThis && pending.action === 'pick') ? '올리는 중…' : '오늘의 곡으로 ↑'}
+										{(pendingThis && pending.action === 'pick') ? '올리는 중…' : '올리기'}
 									</button>
 									<button
 										type="button"
 										className="qb-pickrow-side"
 										onClick={() => likedQueueAdd(row)}
 										disabled={!postable || pending !== null}
-										title={postable ? undefined : '이 곡은 아직 카탈로그에 없어 담을 수 없어요.'}
+										title={postable ? undefined : '아직 buckit에 없는 곡이에요.'}
 									>
-										{(pendingThis && pending.action === 'queue') ? '담는 중…' : '큐에 담기'}
+										{(pendingThis && pending.action === 'queue') ? '담는 중…' : '나중에 올리기'}
 									</button>
 								</div>
 							)

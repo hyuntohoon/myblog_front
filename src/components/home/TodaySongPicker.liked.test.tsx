@@ -113,9 +113,9 @@ describe('todaySongPicker 좋아요 tab', () => {
 		openLiked()
 
 		await screen.findByText('Song 1')
-		expect(screen.getByText('카탈로그에 없음')).toBeTruthy()
-		expect(screen.getByRole('button', { name: '오늘의 곡으로 ↑' })).toHaveProperty('disabled', true)
-		expect(screen.getByRole('button', { name: '큐에 담기' })).toHaveProperty('disabled', true)
+		expect(screen.getByText('올릴 수 없음')).toBeTruthy()
+		expect(screen.getByRole('button', { name: '올리기' })).toHaveProperty('disabled', true)
+		expect(screen.getByRole('button', { name: '나중에 올리기' })).toHaveProperty('disabled', true)
 	})
 
 	it('posts a liked row with its DB ids, no re-resolve', async () => {
@@ -125,7 +125,7 @@ describe('todaySongPicker 좋아요 tab', () => {
 		openLiked()
 
 		await screen.findByText('Song 1')
-		fireEvent.click(screen.getByRole('button', { name: '오늘의 곡으로 ↑' }))
+		fireEvent.click(screen.getByRole('button', { name: '올리기' }))
 
 		await waitFor(() => expect(onPick).toHaveBeenCalledWith({
 			track_id: 'trk-1',
@@ -144,7 +144,7 @@ describe('todaySongPicker 좋아요 tab', () => {
 		openLiked()
 
 		await screen.findByText('Song 1')
-		fireEvent.click(screen.getByRole('button', { name: '큐에 담기' }))
+		fireEvent.click(screen.getByRole('button', { name: '나중에 올리기' }))
 
 		await waitFor(() => expect(api.addToPickQueue).toHaveBeenCalledWith(
 			expect.objectContaining({ track_id: 'trk-1', album_id: 'alb-1' }),

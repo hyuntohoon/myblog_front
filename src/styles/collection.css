@@ -6,8 +6,7 @@
    load doesn't jump. */
 .cl-grid {
 	display: grid;
-	grid-template-columns: repeat(auto-fit, minmax(150px, 190px));
-	justify-content: start;
+	grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
 	gap: clamp(22px, 2.6vw, 30px) clamp(16px, 2vw, 22px);
 }
 

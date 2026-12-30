@@ -30,7 +30,7 @@ function ops() {
 describe('completeExternalAlbumDrop', () => {
   it('copies a catalog album into a general Pocket bucket', async () => {
     const api = ops()
-    await expect(completeExternalAlbumDrop(bucket(), 'album-1', 'Album One', api)).resolves.toBe('Album One 담음')
+    await expect(completeExternalAlbumDrop(bucket(), 'album-1', 'Album One', api)).resolves.toBe('Album One 담았어요')
     expect(api.addAlbum).toHaveBeenCalledWith('bucket-1', 'album-1')
     expect(api.expandArtists).not.toHaveBeenCalled()
     expect(api.expandTracks).not.toHaveBeenCalled()

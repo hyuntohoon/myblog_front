@@ -64,6 +64,9 @@ export const kindOfBlueDetail: AlbumDetail = {
 	],
 }
 
+/** An empty releases month: the navigation journeys only need the page to load. */
+export const emptyCalendar = (from: string, to: string) => ({ date_from: from, date_to: to, total: 0, days: [] })
+
 type Me = components['schemas']['Backend_MeResponse']
 
 const meBase = { id: '00000000-0000-4000-8000-0000000000d1', display_name: 'e2e', created_at: '2026-01-01T00:00:00Z' }

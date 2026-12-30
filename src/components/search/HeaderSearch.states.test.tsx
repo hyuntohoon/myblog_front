@@ -76,7 +76,15 @@ describe('header search dropdown non-result states', () => {
 
 		screen.getByText('검색 중…')
 		expect(screen.queryByText(/검색 결과 없음/)).toBeNull()
-		expect(screen.queryByText(/철자를 확인하거나/)).toBeNull()
+		expect(screen.queryByText('검색하지 못했어요')).toBeNull()
+	})
+
+	it('says it is searching before the first request has even started', () => {
+		render(<HeaderSearch />)
+		typeQuery()
+
+		screen.getByText('검색 중…')
+		expect(screen.queryByText(/검색 결과 없음/)).toBeNull()
 	})
 
 	it('says the request failed rather than reporting no results', () => {
@@ -84,16 +92,29 @@ describe('header search dropdown non-result states', () => {
 		render(<HeaderSearch />)
 		typeQuery()
 
-		screen.getByText('검색을 불러오지 못했습니다')
-		screen.getByText(/서버 또는 네트워크 문제입니다/)
+		screen.getByText('검색하지 못했어요')
+		screen.getByText(/잠시 후 다시 시도해 주세요/)
 		expect(screen.queryByText(/검색 결과 없음/)).toBeNull()
 	})
 
-	it('still reports a genuine empty answer as no results', () => {
+	it('still reports a genuine empty answer as no results', async () => {
+		searchState = baseState({ query: 'blue' })
 		render(<HeaderSearch />)
 		typeQuery()
 
-		screen.getByText(/검색 결과 없음/)
-		screen.getByText(/철자를 확인하거나/)
+		await screen.findByText(/검색 결과 없음/)
+		expect(screen.queryByText('검색하지 못했어요')).toBeNull()
+	})
+
+	it('opens no empty dropdown when the field is focused without a query', () => {
+		render(<HeaderSearch />)
+		fireEvent.focus(screen.getByLabelText('검색'))
+
+		expect(screen.queryByRole('listbox')).toBeNull()
+		expect(screen.getByLabelText('검색')).toHaveAttribute('aria-expanded', 'false')
+
+		typeQuery()
+		expect(screen.getByRole('listbox')).toBeInTheDocument()
+		expect(screen.getByLabelText('검색')).toHaveAttribute('aria-expanded', 'true')
 	})
 })

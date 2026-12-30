@@ -11,7 +11,7 @@
 //   "not yet confirmed" is expected and is not worded as a fault.
 // - After a success the POST's own `control` is shown until the re-read
 //   snapshot arrives (it carries AWS reads and can take seconds); otherwise the
-//   page would say "재개했습니다" next to a stale "일시정지됨" and a 재개 button.
+//   page would say "재개했어요" next to a stale "일시정지됨" and a 재개 button.
 //   The board keeps that per job_key (`control` / `onPosted`), so the two places
 //   a job's control appears — and the header — never disagree.
 // - A failure panel belongs to the snapshot it failed against. When a newer
@@ -49,43 +49,38 @@ export function newRequestId(): string {
 export function confirmText(job: AutomationJob, action: ControlAction): string {
 	if (action === 'resume') {
 		return job.group === 'local_agent' ?
-				'다음 확인 때부터 새 작업을 다시 시작합니다.' :
-				'다음 예약 실행부터 다시 돕니다. 건너뛴 회차를 따로 몰아서 실행하지는 않습니다.'
+				'새 작업을 다시 시작해요.' :
+				'다음 예약부터 다시 실행해요. 건너뛴 실행은 채우지 않아요.'
 	}
 	if (job.group === 'local_agent')
-		return '다음 확인 때(최대 5초) 새 작업을 시작하지 않습니다. 이미 진행 중인 건은 끝까지 저장됩니다.'
+		return '새 작업을 시작하지 않아요. 진행 중인 것은 끝까지 저장해요.'
 	if (job.key === 'lyrics_incremental')
-		return '다음 예약 실행부터 건너뜁니다. 앨범 동기화 뒤 자동으로 들어오는 실행도 건너뜁니다. 지금 도는 실행은 끝까지 갑니다.'
-	return '다음 예약 실행부터 건너뜁니다. 지금 도는 실행은 끝까지 갑니다. 사용자가 누른 요청(SQS 메시지)은 멈추지 않습니다.'
+		return '다음 예약부터 건너뛰어요. 앨범 추가 뒤의 자동 실행도 건너뛰어요. 진행 중인 실행은 멈추지 않아요.'
+	return '다음 예약부터 건너뛰어요. 진행 중인 실행과 사용자가 누른 요청은 멈추지 않아요.'
 }
 
 const VERB: Record<ControlAction, string> = { pause: '일시정지', resume: '재개' }
 
 function outcomeNote(r: Extract<ControlResult, { kind: 'ok' }>['result']): string {
-	const base = r.outcome === 'applied' ?
-		`${VERB[r.action]}했습니다.` :
-		(r.action === 'pause' ? '이미 일시정지 상태였습니다.' : '이미 일시정지가 아니었습니다.')
-	return r.replayed ? `${base} (같은 요청이 이미 처리돼 그 결과를 다시 받았습니다.)` : base
+	return r.outcome === 'applied' ?
+		`${VERB[r.action]}했어요.` :
+		(r.action === 'pause' ? '이미 일시정지 중이에요.' : '이미 재개된 상태예요.')
 }
 
 function failure(r: Exclude<ControlResult, { kind: 'ok' }>): { message: string, resend: boolean } {
 	if (r.kind === 'forbidden')
-		return { message: '오너 계정만 바꿀 수 있습니다(403).', resend: false }
+		return { message: '오너 계정으로 로그인해야 바꿀 수 있어요.', resend: false }
 	if (r.kind === 'rejected') {
 		return r.status === 404 ?
-				{ message: '이 작업에는 일시정지 기능이 없습니다(404).', resend: false } :
-				{ message: '이 요청 번호가 이미 다른 동작에 쓰였습니다(409). 닫고 다시 시도해 주세요.', resend: false }
+				{ message: '일시정지할 수 없는 작업이에요.', resend: false } :
+				{ message: '요청이 겹쳤어요. 닫고 다시 시도해 주세요.', resend: false }
 	}
 	// Only no answer or a 5xx leaves the outcome unknown (the COMMIT may have
 	// landed). Any other 4xx — a 401 from the API Gateway authorizer, a 422 —
 	// never reached a commit, and resending it would only fail the same way.
 	if (r.status != null && r.status < 500)
-		return { message: `요청이 거절됐습니다(HTTP ${r.status}). 적용되지 않았습니다.`, resend: false }
-	const why = r.status == null ? '응답이 없어' : `HTTP ${r.status}로`
-	return {
-		message: `${why} 결과를 알 수 없습니다. 이미 적용됐을 수도 있습니다. 같은 요청으로 다시 보내면 한 번만 적용됩니다.`,
-		resend: true,
-	}
+		return { message: `적용되지 않았어요 (HTTP ${r.status}).`, resend: false }
+	return { message: '적용됐는지 알 수 없어요. 다시 보내도 한 번만 적용돼요.', resend: true }
 }
 
 /**
@@ -138,7 +133,7 @@ export function JobControl({ job, control, beat, now, onPosted, onChanged }: {
 
 	return (
 		<div className="auto-ctl" data-control={job.key}>
-			<p className={`auto-ctl-status auto-ctl-status--${status.tone}`}>{status.text}</p>
+			{status.text && <p className={`auto-ctl-status auto-ctl-status--${status.tone}`}>{status.text}</p>}
 			{phase.kind === 'idle' && (
 				<>
 					{phase.done && <p className="auto-ctl-note" role="status">{phase.done.note}</p>}
@@ -182,7 +177,7 @@ export function JobControl({ job, control, beat, now, onPosted, onChanged }: {
 					<div className="auto-ctl-buttons">
 						{phase.resend && (
 							<button type="button" className="auto-button auto-button--strong" onClick={() => void send(phase.action, phase.requestId)}>
-								{`같은 요청(${VERB[phase.action]}) 다시 보내기`}
+								다시 보내기
 							</button>
 						)}
 						<button
@@ -194,7 +189,7 @@ export function JobControl({ job, control, beat, now, onPosted, onChanged }: {
 								onChanged()
 							}}
 						>
-							닫고 현황 다시 읽기
+							닫고 새로고침
 						</button>
 					</div>
 				</div>

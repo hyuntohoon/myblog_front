@@ -1,7 +1,8 @@
 // FEAT-today-buckit Step 6 — history overlay for past "today's song" picks.
 // Date-desc agenda of prior picks (public read, GET /api/todays-pick/history).
 // OQ5 resolved: overlay modal (not a /today page). Each row opens the album
-// overlay (openAlbum) — same dispatch as the home tile + TodayAlbumBuckit.
+// overlay (openAlbum) — same dispatch as the home tile + TodayAlbumBuckit. A pick
+// has no album title, so none is passed; the overlay fills it in.
 import { useEffect, useRef, useState } from 'react'
 import { openAlbum } from '@lib/entityEvents'
 import { artistHref } from '@lib/entityLinks'
@@ -27,7 +28,7 @@ const HISTORY_CSS = `
 .tsp-history-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px}
 .tsp-history-row{display:flex;align-items:center;gap:12px;padding:6px 8px;border-radius:4px}
 .tsp-history-row:hover{background:var(--color-paper)}
-.tsp-history-date{flex:0 0 auto;width:34px;font-size:11px;letter-spacing:.02em;color:var(--color-faded);text-align:right}
+.tsp-history-date{flex:0 0 auto;width:34px;font-size:var(--text-xs);letter-spacing:.02em;color:var(--color-faded);text-align:right}
 .tsp-history-open{flex:1;min-width:0;display:flex;align-items:center;gap:12px;color:inherit;text-align:left}
 .tsp-history-album-open{display:block;min-width:0;padding:0;background:none;border:0;color:inherit;font:inherit;text-align:left;cursor:pointer;transition:opacity .16s}
 .tsp-history-album-open:hover{opacity:.78}
@@ -35,7 +36,7 @@ const HISTORY_CSS = `
 .tsp-history-meta{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1}
 .tsp-history-meta>*{display:block;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tsp-history-meta>.serif{font-size:15px;line-height:1.25;color:var(--color-text)}
-.tsp-history-artist{font-size:11.5px;letter-spacing:.02em;color:var(--color-subtle)}
+.tsp-history-artist{font-size:var(--text-xs);letter-spacing:.02em;color:var(--color-subtle)}
 .tsp-history-meta>a{text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--color-faded)}
 @media (prefers-reduced-motion:reduce){.tsp-history-album-open{transition:none}}
 `
@@ -74,12 +75,12 @@ export default function TodayPickHistory({ onClose }: Props) {
 
 	return (
 		<div className="qb-modal-scrim qb-modal-scrim--add" onClick={onClose} role="presentation">
-			<div ref={modalRef} className="qb-modal qb-modal--add" onClick={e => e.stopPropagation()} role="dialog" aria-modal="true" aria-label="지난 추천곡">
+			<div ref={modalRef} className="qb-modal qb-modal--add" onClick={e => e.stopPropagation()} role="dialog" aria-modal="true" aria-label="지난 곡">
 				<style>{HISTORY_CSS}</style>
 				<header className="qb-modal-head">
 					<div>
 						<p className="qb-modal-kicker">오늘의 곡</p>
-						<h2 className="qb-modal-title">지난 추천곡</h2>
+						<h2 className="qb-modal-title">지난 곡</h2>
 					</div>
 					<button type="button" className="qb-modal-close" onClick={onClose} aria-label="닫기">✕</button>
 				</header>
@@ -96,7 +97,7 @@ export default function TodayPickHistory({ onClose }: Props) {
 										<button
 											type="button"
 											className="tsp-history-album-open"
-											onClick={() => openAlbum({ albumId: p.album_id, title: p.title, artist: p.artist, cover: p.cover_url })}
+											onClick={() => openAlbum({ albumId: p.album_id, artist: p.artist, cover: p.cover_url })}
 											aria-label={`${p.title} 앨범 상세 보기`}
 										>
 											<Cover label={p.title} src={p.cover_url} size={40} radius={3} />
@@ -105,7 +106,7 @@ export default function TodayPickHistory({ onClose }: Props) {
 											<button
 												type="button"
 												className="tsp-history-album-open serif italic"
-												onClick={() => openAlbum({ albumId: p.album_id, title: p.title, artist: p.artist, cover: p.cover_url })}
+												onClick={() => openAlbum({ albumId: p.album_id, artist: p.artist, cover: p.cover_url })}
 											>
 												{p.title}
 											</button>

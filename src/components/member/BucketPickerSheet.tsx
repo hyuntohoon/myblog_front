@@ -63,11 +63,11 @@ export function BucketPickerSheet({ title, tree, skip, allowRoot, onPick, onClos
         <div className="bps-list">
           {allowRoot && (
             <button type="button" className="bps-item" onClick={() => onPick(null)}>
-              <span className="serif">최상위로</span>
+              <span className="serif">맨 바깥으로</span>
             </button>
           )}
           {entries.length === 0 && !allowRoot && (
-            <div className="mono bps-empty">버킷 없음</div>
+            <div className="mono bps-empty">버킷이 없어요</div>
           )}
           {entries.map(e => (
             <button
