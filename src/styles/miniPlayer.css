@@ -169,7 +169,10 @@
 .mini[data-immersive] .mini-tools { top: 38px; }
 /* The font choice covers the lower part; the words above it change as you pick. */
 .mini-fonts { position: absolute; inset: auto 0 0; z-index: 6; box-sizing: border-box; max-height: 62%; overflow-y: auto; padding: 12px; color: #fff; background: rgba(9, 9, 9, 0.94); border-radius: 12px 12px 0 0; }
-.mini .mini-fonts-x { position: absolute; top: 6px; right: 8px; width: 28px; height: 28px; color: #fff; }
+/* Above the picker: its see-through group titles paint over a positioned button that
+   has no z-index. Sticky, so it stays in reach when the panel scrolls. The margins
+   leave it in the top right corner without moving the picker down. */
+.mini .mini-fonts-x { position: sticky; top: -6px; z-index: 1; display: block; width: 28px; height: 28px; margin: -6px -4px -22px auto; border-radius: 6px; background: #090909; color: #fff; }
 .mini[data-immersive] :is(.mini-toast, .mini-error) { position: relative; z-index: 5; margin-top: 34px; }
 .mini[data-immersive] :is(.mini-bar, .mini-modes, .mini-foot) { transition: opacity 0.25s; }
 
