@@ -842,6 +842,8 @@ describe('external playback adoption', () => {
   // The card and the heart read `external` first, so it has to go with the same
   // write that names the row, not at whatever read comes next.
   it('a queue row played over outside playback replaces it at once', async () => {
+    // Earlier tests leave delayed re-reads on the fake clock, and reads are counted here.
+    vi.clearAllTimers()
     setQueue([row('a')])
     mocks.cachedUri.mockImplementation((t: string) => `spotify:track:${t}`)
     // Read "now": an older stamp looks like a track already over and starts an end check.
