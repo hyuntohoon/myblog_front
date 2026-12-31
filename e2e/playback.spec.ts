@@ -198,6 +198,8 @@ test('the volume thumb follows the pointer and returns when the request fails', 
 	const { spotify, bar } = await openPlaying(page, api, 2, 0)
 	const volume = bar.getByRole('slider', { name: '볼륨' })
 	await expect(volume).toHaveValue('50')
+	// The bar slides up when it appears; measure it where it comes to rest.
+	await expect(page.locator('.global-playback-bar.is-entering')).toHaveCount(0)
 	let fail = () => {}
 	const failed = new Promise<void>((resolve) => {
 		fail = resolve

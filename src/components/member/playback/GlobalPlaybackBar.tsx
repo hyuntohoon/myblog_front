@@ -175,6 +175,7 @@ export function GlobalPlaybackBar({ playbackPanelOpen, onOpenPlaybackPanel }: Gl
   // sessions or even across a stop/start — once nothing is sounding, the next
   // track always opens expanded again.
   const [collapsed, setCollapsed] = useState(false)
+  const [entered, setEntered] = useState(false)
   useEffect(() => {
     if (!visible)
       setCollapsed(false)
@@ -266,6 +267,11 @@ export function GlobalPlaybackBar({ playbackPanelOpen, onOpenPlaybackPanel }: Gl
     dragRef.current.active = false
   }
 
+  // The slide up plays when the bar appears, and only then: ClientRouter moves this
+  // island on every navigation, which would replay a CSS animation left on it.
+  if (entered && (!visible || collapsed))
+    setEntered(false)
+
   if (!visible)
     return model.state.discoveryFailed && !youtube ? <DiscoveryFailedPill /> : null
 
@@ -289,7 +295,18 @@ export function GlobalPlaybackBar({ playbackPanelOpen, onOpenPlaybackPanel }: Gl
   const displayedNotice = notice ?? model.state.notice?.message
 
   return (
-    <section ref={barRef} className="global-playback-bar" role="region" aria-label="재생 바" data-mobile-layout="three-group" style={progressStyle}>
+    <section
+	ref={barRef}
+	className={entered ? 'global-playback-bar' : 'global-playback-bar is-entering'}
+	role="region"
+	aria-label="재생 바"
+	data-mobile-layout="three-group"
+	style={progressStyle}
+	onAnimationEnd={(event) => {
+        if (event.target === event.currentTarget)
+          setEntered(true)
+      }}
+    >
       <div className="global-playback-main">
         <div className="deck-identity-zone">
           <PlaybackIdentity row={shownRow} external={shownExternal} compact pending={pending} pendingTitle={model.state.pendingLabel} />

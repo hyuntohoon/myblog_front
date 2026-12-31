@@ -372,7 +372,7 @@ describe('paused browse does not snap back on a timer', () => {
       fireEvent.keyDown(document.querySelector('.lyv-panel')!, { key: 'ArrowDown' })
       expect(focusedText()).toBe('second line')
       // ↩ is still offered — the way back exists, it just is not automatic.
-      expect(screen.getByText('지금 줄로')).toBeTruthy()
+      expect(screen.getByLabelText('지금 줄로')).toBeTruthy()
 
       // Four times the browse-idle window. Before Step 3 the timer fired at 3s and
       // yanked the reader back to line 1, over and over, for as long as the viewer
@@ -389,7 +389,7 @@ describe('paused browse does not snap back on a timer', () => {
       expect(focusedText()).toBe('second line')
       // And the browse is still ON, rather than silently ended with the focus
       // happening to sit where it was.
-      expect(screen.getByText('지금 줄로')).toBeTruthy()
+      expect(screen.getByLabelText('지금 줄로')).toBeTruthy()
     }
     finally {
       vi.useRealTimers()
@@ -429,7 +429,7 @@ describe('paused browse does not snap back on a timer', () => {
     setSession({ playing: false, anchor: { ms: 3_000, wallMs: performance.now() } })
 
     expect(focusedText()).toBe('second line')
-    expect(screen.getByText('지금 줄로')).toBeTruthy()
+    expect(screen.getByLabelText('지금 줄로')).toBeTruthy()
   })
 
   it('returns to follow when playback resumes', async () => {

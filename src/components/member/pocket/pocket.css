@@ -437,6 +437,10 @@ body:has(.pb-scope) .site-shell > footer { padding-bottom: 76px; }
   border-top: 1px solid var(--color-border);
   font-family: var(--font-sans);
 }
+.pb-scope .global-playback-bar.is-entering { animation: deckRise .32s cubic-bezier(.22,.85,.25,1); }
+@keyframes deckRise { from { transform: translateY(100%); } to { transform: none; } }
+/* What sits on top of the bar rises with it instead of jumping. */
+.pb-scope .pkt-ctrl:not(.is-static), .pb-scope .tray, .pb-scope .ltray { transition: bottom .32s cubic-bezier(.22,.85,.25,1); }
 .pb-scope .global-playback-main {
   display: grid;
   grid-template-columns: minmax(180px, .85fr) minmax(270px, 1fr) minmax(290px, 1.25fr);
@@ -1107,6 +1111,8 @@ body:has(.pb-scope) .site-shell > footer { padding-bottom: 76px; }
 
 @media (prefers-reduced-motion: reduce) {
   .site-shell, .pb-scope .pbp-panel, .pb-scope .pbp-dock-hint { transition: none; }
+  .pb-scope .global-playback-bar.is-entering { animation: none; }
+  .pb-scope .pkt-ctrl:not(.is-static), .pb-scope .tray, .pb-scope .ltray { transition: none; }
   .pb-scope .deck-center-progress i,
   .pb-scope .deck-popover { transition: none; }
   .pb-scope .pbp-eq[data-playing] i { animation: none; }
