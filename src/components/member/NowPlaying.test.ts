@@ -118,6 +118,7 @@ vi.mock('@lib/playback/session', () => {
     ownerRung: null,
   }
   return {
+    SKIP_CONFIRM_MS: 0,
     playbackSession: {
       subscribe: vi.fn(() => () => {}),
       getSnapshot: vi.fn(() => empty),
@@ -141,6 +142,10 @@ vi.mock('@lib/playback/session', () => {
       }),
       refreshDevices: vi.fn(() => Promise.resolve({ ok: true, devices: [] })),
       transferTo: vi.fn(() => Promise.resolve({ ok: true })),
+      togglePlay: vi.fn(() => Promise.resolve()),
+      next: vi.fn(() => Promise.resolve()),
+      previous: vi.fn(() => Promise.resolve()),
+      takeOver: vi.fn(() => Promise.resolve()),
     },
   }
 })
@@ -149,6 +154,9 @@ const spotify = vi.mocked(spotifyApi)
 const playback = vi.mocked(playbackApi)
 const player = vi.mocked(spotifyPlayback)
 const session = vi.mocked(sessionModule.playbackSession)
+
+/** A session with something to command; presses on an empty one claim playback first. */
+const KNOWN_SESSION_STATE: PlaybackSessionState = { ...EMPTY_SESSION_STATE, currentItemId: 'item-1' }
 
 function livePlaying(trackId: string, over: Record<string, unknown> = {}): LivePlayback {
   return {
@@ -199,13 +207,13 @@ afterEach(() => {
 
 describe('useNowPlaying — onPlaybackChanged race (Step 3a)', () => {
   it('does not drop a genuinely external change landing while our own command is in flight', async () => {
+    session.getSnapshot.mockReturnValue(KNOWN_SESSION_STATE)
     const result = await mountReady()
 
-    let resolveCommand: (v: { ok: true }) => void = () => {}
-    const commandPromise = new Promise<{ ok: true }>((res) => {
+    let resolveCommand: () => void = () => {}
+    session.togglePlay.mockReturnValueOnce(new Promise<void>((res) => {
       resolveCommand = res
-    })
-    player.sendPlayerCommand.mockReturnValueOnce(commandPromise as never)
+    }))
     playback.readLivePlayback.mockResolvedValueOnce(livePlaying('external-track'))
 
     // our own pause, held open — mimics its network call still being in flight
@@ -220,42 +228,37 @@ describe('useNowPlaying — onPlaybackChanged race (Step 3a)', () => {
     })
     await waitFor(() => expect(result.current.moment?.trackId).toBe('external-track'))
 
-    // now let our own command land — its optimistic pause must still apply
-    act(() => {
-      resolveCommand({ ok: true })
-    })
-    await waitFor(() => expect(result.current.paused).toBe(true))
+    await act(async () => resolveCommand())
+    expect(result.current.moment?.trackId).toBe('external-track')
   })
 
   it('still discards its own command\'s echo once the authoritative write lands', async () => {
+    session.getSnapshot.mockReturnValue(KNOWN_SESSION_STATE)
     const result = await mountReady()
 
     let resolveEcho: (v: LivePlayback) => void = () => {}
     const echoPromise = new Promise<LivePlayback>((res) => {
       resolveEcho = res
     })
-    // real `sendPlayerCommand` dispatches MYBLOG_PLAYBACK_CHANGED synchronously,
-    // before its own promise resolves — reproduce that ordering here.
-    player.sendPlayerCommand.mockImplementationOnce(async () => {
+    // the real command dispatches MYBLOG_PLAYBACK_CHANGED before the session
+    // writes its result — reproduce that ordering here.
+    session.togglePlay.mockImplementationOnce(async () => {
       window.dispatchEvent(new CustomEvent(EVT))
-      return { ok: true } as never
     })
     playback.readLivePlayback.mockReturnValueOnce(echoPromise)
 
     await act(async () => {
       await result.current.playPause()
     })
-    await waitFor(() => expect(result.current.paused).toBe(true))
 
-    // the echo's read finally lands, AFTER our own authoritative bump — must
-    // be discarded as stale, not flip the card back to "playing"
+    // the echo's read finally lands, AFTER the press was carried out — must
+    // be discarded as stale, not flip the card back
     await act(async () => {
       resolveEcho(livePlaying('should-be-discarded', { state: 'playing' }))
       await Promise.resolve()
       await Promise.resolve()
     })
 
-    expect(result.current.paused).toBe(true)
     expect(result.current.moment?.trackId).not.toBe('should-be-discarded')
   })
 
@@ -328,27 +331,76 @@ describe('useNowPlaying — playbackSession convergence (Step 3b)', () => {
     expect(playback.readLivePlayback).toHaveBeenCalledTimes(readsBefore)
   })
 
-  it('keeps seek mutually exclusive with local transport writes', async () => {
+  it('sends ⏯ ⏭ ⏮ to the session, never to a player', async () => {
+    session.getSnapshot.mockReturnValue(KNOWN_SESSION_STATE)
     const result = await mountReady()
-    let resolveSeek!: (value: { ok: true }) => void
-    session.seekTo.mockReturnValueOnce(new Promise((resolve) => {
-      resolveSeek = resolve
-    }) as never)
-    player.sendPlayerCommand.mockClear()
+    // each skip reads once afterwards
+    playback.readLivePlayback
+      .mockResolvedValueOnce({ state: 'unavailable' } as LivePlayback)
+      .mockResolvedValueOnce({ state: 'unavailable' } as LivePlayback)
 
-    act(() => {
-      void result.current.seek(20_000)
-    })
-    act(() => {
-      void result.current.playPause()
-      void result.current.skip('next')
-    })
+    await act(async () => result.current.playPause())
+    await act(async () => result.current.skip('next'))
+    await act(async () => result.current.skip('previous'))
 
-    // Still excluded: `playPause`/`skip` issue a DIRECT `sendPlayerCommand` here and
-    // then apply their own live read, so running one across an in-flight seek races
-    // two writers over this card's anchor.
+    expect(session.togglePlay).toHaveBeenCalledOnce()
+    expect(session.next).toHaveBeenCalledOnce()
+    expect(session.previous).toHaveBeenCalledOnce()
     expect(player.sendPlayerCommand).not.toHaveBeenCalled()
-    await act(async () => resolveSeek({ ok: true }))
+    expect(player.play).not.toHaveBeenCalled()
+  })
+
+  it('claims playback before a press when the session knows of nothing', async () => {
+    const result = await mountReady()
+    session.takeOver.mockImplementationOnce(async () => {
+      session.getSnapshot.mockReturnValue(KNOWN_SESSION_STATE)
+    })
+
+    await act(async () => result.current.playPause())
+    await act(async () => result.current.playPause())
+
+    expect(session.takeOver).toHaveBeenCalledOnce()
+    expect(session.togglePlay).toHaveBeenCalledTimes(2)
+  })
+
+  it('says so when a press still has nothing to command after claiming', async () => {
+    const result = await mountReady()
+
+    await act(async () => result.current.playPause())
+
+    expect(session.togglePlay).not.toHaveBeenCalled()
+    expect(result.current.note).toBe('조작하지 못했어요. 잠시 후 다시 시도해 주세요')
+  })
+
+  it('says what the session could not do', async () => {
+    session.getSnapshot.mockReturnValue(KNOWN_SESSION_STATE)
+    const result = await mountReady()
+    session.togglePlay.mockImplementationOnce(async () => {
+      session.getSnapshot.mockReturnValue({ ...KNOWN_SESSION_STATE, notice: { tone: 'error', message: '재생 중인 기기가 없어요' } })
+    })
+
+    await act(async () => result.current.playPause())
+
+    expect(result.current.note).toBe('재생 중인 기기가 없어요')
+  })
+
+  it('keeps the album and artists after a skip to another queue row', async () => {
+    session.getSnapshot.mockReturnValue(KNOWN_SESSION_STATE)
+    const result = await mountReady()
+    // the command's event read is already on its way when the session moves the row
+    session.next.mockImplementationOnce(async () => {
+      window.dispatchEvent(new CustomEvent(EVT))
+      session.currentSpotifyTrackId.mockReturnValue('row-two')
+      session.getSnapshot.mockReturnValue({ ...KNOWN_SESSION_STATE, currentItemId: 'item-2' })
+    })
+    // Spotify still names the old song right after the skip, so that read is dropped
+    playback.readLivePlayback
+      .mockResolvedValueOnce(livePlaying('row-one', { album: 'First Album' }))
+      .mockResolvedValueOnce(livePlaying('row-two', { album: 'Second Album' }))
+
+    await act(async () => result.current.skip('next'))
+
+    await waitFor(() => expect(result.current.np?.album).toBe('Second Album'))
   })
 
   // E3, the sweep half (ARCH-playback-authority-convergence Step 3). `setMode` used
@@ -386,22 +438,6 @@ describe('useNowPlaying — playbackSession convergence (Step 3b)', () => {
     await act(async () => result.current.seek(30_000))
     expect(session.seekTo).toHaveBeenCalledWith(30_000, expect.any(Function))
     await act(async () => resolveMode({ ok: true }))
-  })
-
-  it('does not start seek while a direct transport write is in flight', async () => {
-    const result = await mountReady()
-    let resolveTransport!: (value: { ok: true }) => void
-    player.sendPlayerCommand.mockReturnValueOnce(new Promise((resolve) => {
-      resolveTransport = resolve
-    }) as never)
-    session.seekTo.mockClear()
-
-    act(() => {
-      void result.current.playPause()
-    })
-    await act(async () => result.current.seek(20_000))
-    expect(session.seekTo).not.toHaveBeenCalled()
-    await act(async () => resolveTransport({ ok: true }))
   })
 
   it('converges track identity + anchor from a play started in the Playback Bucket panel, without a page reload', async () => {
@@ -455,7 +491,7 @@ describe('useNowPlaying — playbackSession convergence (Step 3b)', () => {
     expect(session.loadLiked).not.toHaveBeenCalledWith('bucket-track')
   })
 
-  it('defers a session update landing while this card has its own control call in flight', async () => {
+  it('shows the session\'s answer to a press while that press is still in flight', async () => {
     let notify: (() => void) | null = null
     session.subscribe.mockImplementation((cb) => {
       notify = cb
@@ -470,40 +506,30 @@ describe('useNowPlaying — playbackSession convergence (Step 3b)', () => {
     await waitFor(() => expect(result.current.moment?.trackId).toBe('own-track'))
 
     // hold our own control call open
-    let resolveCommand: (v: { ok: true }) => void = () => {}
-    const commandPromise = new Promise<{ ok: true }>((res) => {
+    let resolveCommand: () => void = () => {}
+    session.togglePlay.mockReturnValueOnce(new Promise<void>((res) => {
       resolveCommand = res
-    })
-    player.sendPlayerCommand.mockReturnValueOnce(commandPromise as never)
+    }))
     act(() => {
       void result.current.playPause()
     })
 
-    // meanwhile a session update lands claiming a DIFFERENT track
-    session.currentRow.mockReturnValue({ itemId: 'item-2', trackId: 'other-track' } as BoardAlbum)
+    // the session writes its result — the card has no write of its own to protect
+    session.currentSpotifyTrackId.mockReturnValue('own-track')
     session.getSnapshot.mockReturnValue({
       ...EMPTY_SESSION_STATE,
-      currentItemId: 'item-2',
-      playing: true,
-      anchor: { ms: 0, wallMs: performance.now() },
+      external: { title: 'track-own-track', artist: 'artist', albumCoverUrl: null, spotifyTrackId: 'own-track', spotifyAlbumId: null, deviceName: null },
+      playing: false,
+      anchor: { ms: 7_000, wallMs: performance.now() },
       durationMs: 100_000,
     })
     act(() => {
       notify?.()
     })
 
-    // deferred — this card's own control call is still in flight
-    expect(result.current.moment?.trackId).toBe('own-track')
-
-    act(() => {
-      resolveCommand({ ok: true })
-    })
     await waitFor(() => expect(result.current.paused).toBe(true))
-    // still our own track — nothing re-applies the deferred update without a
-    // fresh notification, which is the accepted tradeoff (the next real event
-    // — from either tracker — re-syncs both, per the RFC's own eventual-
-    // consistency framing elsewhere in this file)
-    expect(result.current.moment?.trackId).toBe('own-track')
+    expect(result.current.moment?.anchor?.ms).toBe(7_000)
+    await act(async () => resolveCommand())
   })
 
   it('renders a session-owned shuffle change without performing an independent live read', async () => {

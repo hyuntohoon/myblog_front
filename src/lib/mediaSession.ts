@@ -8,7 +8,7 @@
 // Scope: this only makes sense while **rung 2** owns the sound. On rung 1 a real
 // Connect device is playing and its own app owns the OS surface; claiming it here
 // would put a second, competing control on the lock screen.
-import { getActiveRung, sendPlayerCommand } from '@lib/spotifyPlayback'
+import { getActiveRung } from '@lib/spotifyPlayback'
 
 export interface NowPlayingMeta {
   title: string
@@ -131,20 +131,5 @@ export function bindMediaSessionHandlers(cb: Callbacks): () => void {
     }
     if (supported())
       navigator.mediaSession.playbackState = 'none'
-  }
-}
-
-/**
- * The default wiring: OS controls drive the same transport the player bar uses.
- * Exposed separately so a caller with its own optimistic UI can bind richer
- * handlers instead of these.
- */
-export function defaultMediaSessionCallbacks(refresh: () => void): Callbacks {
-  return {
-    onPlay: () => void sendPlayerCommand({ kind: 'play' }).then(refresh),
-    onPause: () => void sendPlayerCommand({ kind: 'pause' }).then(refresh),
-    onNext: () => void sendPlayerCommand({ kind: 'next' }).then(refresh),
-    onPrevious: () => void sendPlayerCommand({ kind: 'previous' }).then(refresh),
-    onSeek: positionMs => void sendPlayerCommand({ kind: 'seek', positionMs }).then(refresh),
   }
 }
