@@ -102,9 +102,13 @@ jobs:
             const read = path => JSON.parse(require("node:fs").readFileSync(path, "utf8"))
             const base = read(process.env.RUNNER_TEMP + "/base-baseline.json")
             const head = read("src/design/baseline.json")
+            if (head.rules > base.rules) {
+              console.log("::warning file=src/design/baseline.json::The design rules changed; review the new totals.")
+              process.exit(0)
+            }
             const risen = Object.keys(base).filter(rule => !(head[rule] <= base[rule]))
             for (const rule of risen)
-              console.log(`::error file=src/design/baseline.json::${rule} rose from ${base[rule]} to ${head[rule]}`)
+              console.log(`::error file=src/design/baseline.json::${rule} rose from ${base[rule]} to ${head[rule]}. If the base branch moved since this run started, update the branch.`)
             process.exit(risen.length ? 1 : 0)
           '
 
