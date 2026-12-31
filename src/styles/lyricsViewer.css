@@ -252,11 +252,6 @@
 .lyv-panel .lyv-list[data-grouped] .lyv-line { margin-bottom: 32px; }
 .lyv-panel .lyv-list[data-grouped] .lyv-line.join-next { margin-bottom: 8px; }
 /* 28px under the last line, whatever the list's gap is. */
-.lyv-list .lyv-report,
-.lyv-report-note { align-self: flex-start; margin: 4px 0 0; }
-.lyv-list[data-grouped] :is(.lyv-report, .lyv-report-note) { margin-top: -4px; }
-.lyv-report-note { font-size: 15px; line-height: 44px; color: #b9cac7; }
-.lyv-panel[data-lyv-style='blur'] :is(.lyv-report, .lyv-report-note) { align-self: center; }
 
 /* "지금 줄로", while browsing */
 .lyv-return {
@@ -266,13 +261,10 @@
 	z-index: 5;
 	display: inline-flex;
 	align-items: center;
-	gap: 8px;
+	justify-content: center;
+	width: 44px;
 	height: 44px;
-	padding: 0 18px 0 14px;
-	font: inherit;
-	font-size: 15px;
-	font-weight: 600;
-	white-space: nowrap;
+	padding: 0;
 	color: #143130;
 	background: #eef4f2;
 	border: 0;
@@ -511,9 +503,6 @@
 	.lyv-panel .lyv-line-ko { margin-top: 6px; font-size: 20px; }
 	.lyv-panel .lyv-list[data-grouped] .lyv-line { margin-bottom: 44px; }
 	.lyv-panel .lyv-list[data-grouped] .lyv-line.join-next { margin-bottom: 10px; }
-	.lyv-list .lyv-report,
-	.lyv-report-note { margin-top: -4px; }
-	.lyv-list[data-grouped] :is(.lyv-report, .lyv-report-note) { margin-top: -16px; }
 	.lyv-return { bottom: 32px; }
 	.lyv-status { padding: 24px 0 16vh; }
 	.lyv-empty { align-items: center; justify-content: center; padding-top: 24px; text-align: center; }

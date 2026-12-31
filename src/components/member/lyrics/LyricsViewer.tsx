@@ -110,8 +110,6 @@ import { loadLyricFonts, useLyricFont } from './lyricFont'
 import { LyricsLine, readShowTranslation, readViewerStyle } from './LyricsLine'
 import { sentenceSpans } from './sentenceSpans'
 import { useAutoTranslate, useBriefly } from './useAutoTranslate'
-import type { ReportOutcome } from './lyricsReport.api'
-import { reportLyrics } from './lyricsReport.api'
 
 /** Vertical drag distance (px) that advances the focus by one segment. */
 const DRAG_STEP = 56
@@ -301,7 +299,8 @@ function icon(size: number, children: ReactNode, strokeWidth = 1.8, fill = 'none
 }
 const ICON_CLOSE = icon(24, <path d="M6 6l12 12M18 6L6 18" />)
 const ICON_BACK = icon(24, <path d="M15 5l-7 7 7 7" />)
-const ICON_UP = icon(18, <path d="M12 19V5M6 11l6-6 6 6" />, 2.2)
+const ICON_UP = icon(20, <path d="M12 19V5M6 11l6-6 6 6" />, 2.2)
+const ICON_DOWN = icon(20, <path d="M12 5v14M6 13l6 6 6-6" />, 2.2)
 const ICON_PAUSE = icon(36, <path d="M8.5 5.5v13M15.5 5.5v13" />, 3)
 const ICON_PLAY = icon(36, <path d="M8 5.5v13l11-6.5z" />, 1.8, 'currentColor')
 const PREV_PATHS = (
@@ -325,14 +324,6 @@ const QUEUE_PATHS = (
 const ICON_PREV = icon(28, PREV_PATHS, 1.8, 'currentColor')
 const ICON_NEXT = icon(28, NEXT_PATHS, 1.8, 'currentColor')
 const ICON_QUEUE = icon(24, QUEUE_PATHS)
-
-// Step 3b confirmation lines. `error` keeps the button (as 다시 신고) next to its line.
-const REPORT_TEXT: Record<ReportOutcome, string> = {
-  reported: '신고했어요. 확인할게요',
-  already_reported: '이미 신고한 가사예요',
-  limit: '오늘은 더 신고할 수 없어요',
-  error: '신고를 보내지 못했어요',
-}
 
 export function LyricsViewer({ spotifyTrackId, initialProgressMs = null, initialProgressAtMs = null, initialDurationMs = null, initialAlbumCoverUrl = null, initialTrack = null, initialArtist = null, initialArtists = [], canRefresh = false, onClose }: {
   spotifyTrackId: string
@@ -379,6 +370,15 @@ export function LyricsViewer({ spotifyTrackId, initialProgressMs = null, initial
   const [meta, setMeta] = useState<{ track: string | null, artist: string | null, artists: Array<{ id: string, name: string }> }>({ track: initialTrack, artist: initialArtist, artists: initialArtists })
   // Backdrop style, chosen on /settings: 'flat' (또렷하게, the default) or 'blur'.
   const [lyvStyle] = useState(readViewerStyle)
+  // The phone browser's top area takes this screen's colour while it is open.
+  useEffect(() => {
+    const meta = document.querySelector('meta[name="theme-color"]')
+    if (!meta)
+      return
+    const before = meta.getAttribute('content') ?? ''
+    meta.setAttribute('content', lyvStyle === 'blur' ? '#0b0a09' : '#1f4543')
+    return () => meta.setAttribute('content', before)
+  }, [lyvStyle])
   const { face, loaded: fontLoaded } = useLyricFont('viewer')
   useEffect(() => loadLyricFonts([VIEWER_KO_FONT]), [])
   // Both styles change colour at once, with no ramp to lead into.
@@ -400,25 +400,6 @@ export function LyricsViewer({ spotifyTrackId, initialProgressMs = null, initial
   const hasLines = phase.k === 'ready' && phase.data.availability === 'ok' && n > 0
   // Replaced when a translation (and with it the sentence marks) arrives.
   const lyricsData = phase.k === 'ready' ? phase.data : null
-  // FEAT-lyrics-match-correction Step 3b: a one-tap "가사가 틀려요". It records a
-  // report and never changes the lyrics; the owner reports too, and picks other
-  // lyrics on the admin report screen.
-  // Per track: reset on a track swap. `reportFor` drops a reply that lands after a swap.
-  const [report, setReport] = useState<'idle' | 'sending' | ReportOutcome>('idle')
-  const reportFor = useRef(trackId)
-  useEffect(() => {
-    setReport('idle')
-    reportFor.current = trackId
-  }, [trackId])
-  const sendReport = useCallback(() => {
-    const target = trackId
-    setReport('sending')
-    void reportLyrics(target).then((outcome) => {
-      if (reportFor.current === target)
-        setReport(outcome)
-    })
-  }, [trackId])
-
   // ── Queue screen (FEAT-lyrics-viewer-playback Step 2) ────────────────────
   // A VIEW swap, not an overlay: the queue replaces the panel body while the
   // head and the transport bar stay put. The viewer's vertical drag already
@@ -1784,22 +1765,13 @@ export function LyricsViewer({ spotifyTrackId, initialProgressMs = null, initial
                         />
                       )
                     })}
-                    {/* Only below the last line. */}
-                    {report === 'idle' || report === 'sending' || report === 'error' ?
-                      (
-                        <button type="button" className="lyv-text-btn lyv-report" onClick={sendReport} disabled={report === 'sending'}>
-                          {report === 'error' ? '다시 신고' : '가사가 틀려요'}
-                        </button>
-                      ) :
-                      null}
-                    {report !== 'idle' && report !== 'sending' && <p className="lyv-report-note" role="status">{REPORT_TEXT[report]}</p>}
                   </div>
                 </div>
               </div>
               {suspended && (
-                <button type="button" className="lyv-return" onClick={returnToFollow}>
-                  {ICON_UP}
-                  지금 줄로
+                <button type="button" className="lyv-return" onClick={returnToFollow} aria-label="지금 줄로" title="지금 줄로">
+                  {/* The arrow points at the sung line: below when reading back. */}
+                  {anchor.current && focusIndexForMs(segs, estimateMs(anchor.current) + leadMs) > focus ? ICON_DOWN : ICON_UP}
                 </button>
               )}
               {/* Position stays available to assistive tech without visual chrome. */}

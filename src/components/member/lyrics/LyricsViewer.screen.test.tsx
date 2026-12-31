@@ -45,7 +45,6 @@ vi.mock('@lib/useDismissable', () => ({ useDismissable: () => {} }))
 vi.mock('@lib/useScrollLock', () => ({ useScrollLock: () => {} }))
 vi.mock('../NowPlaying', () => ({ ArtistNames: ({ text }: { text: string | null }) => <span>{text}</span> }))
 vi.mock('@lib/owner', () => ({ isOwnerUser: () => Promise.resolve(mocks.isOwner.v) }))
-vi.mock('./lyricsReport.api', () => ({ reportLyrics: vi.fn() }))
 
 function doc(patch: Partial<LyricsResponse> = {}): LyricsResponse {
   return {
@@ -108,10 +107,10 @@ afterEach(() => {
 })
 
 describe('the screen has no controls of its own for lyrics', () => {
-  it('offers no 번역, 전체 가사, 다른 가사, refresh or settings button', async () => {
+  it('offers no 번역, 전체 가사, 다른 가사, 신고, refresh or settings button', async () => {
     await open()
     const names = screen.getAllByRole('button').map(b => b.getAttribute('aria-label') ?? b.textContent)
-    expect(names.filter(n => /번역|전체 가사|다른 가사|새로고침|설정/.test(n ?? ''))).toEqual([])
+    expect(names.filter(n => /번역|전체 가사|다른 가사|틀려요|새로고침|설정/.test(n ?? ''))).toEqual([])
   })
 })
 
@@ -281,5 +280,34 @@ describe('a message said twice', () => {
 
     await fail()
     expect(artistLine()).toBe('그 위치로 이동하지 못했어요')
+  })
+})
+
+describe('the way back to the sung line', () => {
+  const arrow = () => screen.getByRole('button', { name: '지금 줄로' }).querySelector('path')!.getAttribute('d')
+
+  it('is an icon whose arrow points at it', async () => {
+    mocks.snapshot.v = { ...mocks.snapshot.v, anchor: { ms: 61_000, wallMs: performance.now() } }
+    await open()
+    fireEvent.keyDown(panel(), { key: 'ArrowDown' })
+    expect(screen.getByRole('button', { name: '지금 줄로' }).textContent).toBe('')
+    const up = arrow()
+    fireEvent.keyDown(panel(), { key: 'ArrowUp' })
+    fireEvent.keyDown(panel(), { key: 'ArrowUp' })
+    expect(arrow()).not.toBe(up)
+  })
+})
+
+describe('the browser chrome around the screen', () => {
+  it('takes the screen colour and gives it back', async () => {
+    const meta = document.createElement('meta')
+    meta.name = 'theme-color'
+    meta.content = '#f5f3ee'
+    document.head.append(meta)
+    const view = await open()
+    expect(meta.content).toBe('#1f4543')
+    view.unmount()
+    expect(meta.content).toBe('#f5f3ee')
+    meta.remove()
   })
 })

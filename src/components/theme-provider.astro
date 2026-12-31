@@ -15,6 +15,15 @@ import Icon from './icon.astro'
 		const storedTheme = typeof localStorage !== 'undefined' && localStorage.getItem('atmb-theme')
 		const theme = storedTheme || (window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark')
 		document.documentElement.dataset.theme = theme === 'light' ? 'light' : 'dark'
+		// The phone browser paints its top area with theme-color. It follows the page
+		// theme (--color-bg), including a later switch and a ClientRouter swap.
+		const paintChrome = () => {
+			const meta = document.querySelector('meta[name="theme-color"]')
+			if (meta)
+				meta.setAttribute('content', document.documentElement.dataset.theme === 'light' ? '#f5f3ee' : '#141312')
+		}
+		new MutationObserver(paintChrome).observe(document.documentElement, { attributeFilter: ['data-theme'] })
+		paintChrome()
 		return {
 			updatePickers(theme = storedTheme || 'auto') {
 				document.querySelectorAll('atmb-theme-select').forEach((picker) => {

@@ -210,6 +210,24 @@ describe('globalPlaybackBar', () => {
     expect(session.release).toHaveBeenCalledOnce()
   })
 
+  it('slides up when it appears, and only then', () => {
+    session.state = activeState()
+    const bar = () => screen.getByRole('region', { name: '재생 바' })
+    const element = () => <GlobalPlaybackBar playbackPanelOpen={false} onOpenPlaybackPanel={vi.fn()} />
+    const { rerender } = render(element())
+    expect(bar().classList.contains('is-entering')).toBe(true)
+    // Once it has played, the class goes: a re-insert on navigation must not replay it.
+    // jsdom has no AnimationEvent, so React listens for the prefixed name there.
+    fireEvent(bar(), new Event('webkitAnimationEnd', { bubbles: true }))
+    expect(bar().classList.contains('is-entering')).toBe(false)
+
+    session.state = { ...EMPTY_STATE }
+    rerender(element())
+    session.state = activeState()
+    rerender(element())
+    expect(bar().classList.contains('is-entering')).toBe(true)
+  })
+
   it('releases the external watch on unmount', () => {
     session.state = activeState()
     const { unmount } = render(<GlobalPlaybackBar playbackPanelOpen={false} onOpenPlaybackPanel={vi.fn()} />)
