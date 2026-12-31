@@ -117,7 +117,8 @@ const GLYPH_PATTERNS = [
 	// Emoji, the symbol and dingbat blocks (★ ✕ ✓), and other symbols used as
 	// icons. Not `Extended_Pictographic`: Unicode 17 took ★ out of it, so the
 	// totals depended on which Node ran the test.
-	/(?![#*\d©®‼⁉™↔↕])(?:\p{Emoji}|[\u2600-\u27BF‹›⇄⇅⇱⇲⊕⊞⋮⋯⌕■□▲△▴▸▼▽▾◂○●⟳⠿↻＋])/gu,
+	// eslint-disable-next-line regexp/no-dupe-characters-character-class -- the whole block, whatever `Emoji` holds
+	/(?![#*\d©®‼⁉™↔↕])[\p{Emoji}\u2600-\u27BF‹›⇄⇅⇱⇲⊕⊞⋮⋯⌕■□▲△▴▸▼▽▾◂○●⟳⠿↻＋]/gu,
 	// `×` closing something; after a number it multiplies.
 	/(?<![\d}]\s*)×(?=\s*["'<`])/g,
 	// An arrow that is the whole label (`더 보기 →` and `A → B` are text).
