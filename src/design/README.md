@@ -14,7 +14,7 @@ steps.
 |---|---|---|
 | `colorLiteral` | hex, `rgb()`, `hsl()`, `oklch()` and the like with a number in them; `white` / `black` as the value of a colour or custom property; Tailwind palette classes (`text-blue-600`) | a `var(--color-…)` token (today in `src/styles/global.css`) |
 | `inlineSvg` | `<svg>` | an icon in this folder |
-| `glyph` | emoji; symbols used as icons (`✕ ＋ ⋯ ▸ ★ ●`); `×` at the end of a label, unless it follows a number; an arrow that is the whole label | an icon in this folder |
+| `glyph` | emoji; symbols and dingbats (`★ ✕ ✓ ♡`); other symbols used as icons (`＋ ⋯ ▸ ●`); `×` at the end of a label, unless it follows a number; an arrow that is the whole label | an icon in this folder |
 | `fontFamily` | a family named in `font-family`, `fontFamily`, the `font` shorthand or a `--font-…` property | `var(--font-…)` |
 | `fontSource` | font service URLs, font files, `@font-face`, `fontProviders` | declare the face in this folder |
 | `undefinedVar` | `var()` of a name nothing in `src/` defines | define the token |

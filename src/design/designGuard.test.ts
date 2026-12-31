@@ -114,10 +114,10 @@ const COLOR_PATTERNS = [
 const SVG_PATTERN = /<svg(?![\w-])|%3Csvg/gi
 
 const GLYPH_PATTERNS = [
-	// Emoji and pictographs, less the five that are ordinary punctuation.
-	/(?![©®™↔↕])\p{Extended_Pictographic}/gu,
-	// Symbols used as icons that are not pictographs.
-	/[‹›⇄⇅⇱⇲⊕⊞⋮⋯⌕■□▲△▴▸▼▽▾◂○●☆♡♪♫♬✎✓✕✗⟳⠿↻＋]/g,
+	// Emoji, the symbol and dingbat blocks (★ ✕ ✓), and other symbols used as
+	// icons. Not `Extended_Pictographic`: Unicode 17 took ★ out of it, so the
+	// totals depended on which Node ran the test.
+	/(?![#*\d©®‼⁉™↔↕])(?:\p{Emoji}|[\u2600-\u27BF‹›⇄⇅⇱⇲⊕⊞⋮⋯⌕■□▲△▴▸▼▽▾◂○●⟳⠿↻＋])/gu,
 	// `×` closing something; after a number it multiplies.
 	/(?<![\d}]\s*)×(?=\s*["'<`])/g,
 	// An arrow that is the whole label (`더 보기 →` and `A → B` are text).
@@ -294,7 +294,7 @@ describe('design guard', () => {
 
 	it('counts inline svg, control glyphs and emoji', () => {
 		expect(count('src/a.astro', '<svg viewBox="0 0 1 1"></svg>').inlineSvg).toBe(1)
-		expect(count('src/a.tsx', 'const a = <><button>✕</button><button>×</button><button>←</button><b>▶ ☆ 🎤</b></>').glyph).toBe(6)
+		expect(count('src/a.tsx', 'const a = <><button>✕</button><button>×</button><button>←</button><b>▶ ★ ♡ ⏸ 🎤</b></>').glyph).toBe(8)
 		// eslint-disable-next-line no-template-curly-in-string -- source text under test
 		expect(count('src/a.tsx', 'const a = <p>더 보기 → A ↔ B, 3×4 — © 2026</p>; const rate = `${n}×`; const half = \'1.5×\'')).toEqual(none)
 	})
