@@ -3,18 +3,16 @@
 // is per-user since multi-user P2 — each member sees their OWN buckets here);
 // anonymous visitors get nothing. Streaming ▶ inside the tray stays owner-only.
 import type { OpenLiveLyricsDetail } from '@lib/entityEvents'
-import type { LyricsSheetMeta } from '../lyrics/LyricsSheet'
 import type { PbOpenStateDetail } from '@lib/pocketBuckit/events'
 import { useEffect, useRef, useState } from 'react'
 import { isLoggedIn } from '@lib/auth'
 import { ENT_OPEN_LIVE_LYRICS } from '@lib/entityEvents'
 import { PB_CLOSED_EVENT, PB_OPEN_STATE_EVENT, PB_TOGGLE_EVENT } from '@lib/pocketBuckit/events'
-import { LyricsSheet } from '../lyrics/LyricsSheet'
 import { LyricsViewer } from '../lyrics/LyricsViewer'
 import { YouTubeSurfaces } from '../playback/YouTubeSurfaces'
 import { GlobalPlaybackBar } from '../playback/GlobalPlaybackBar'
 import { PlaybackPanel } from '../playback/PlaybackPanel'
-import { openPlaybackLyrics, reopenPlaybackLyrics } from '../playback/playbackEntryActions'
+import { openPlaybackLyrics } from '../playback/playbackEntryActions'
 import { PocketBuckitProvider, usePocket } from './PocketBuckitProvider'
 import { PocketTray } from './PocketTray'
 import './pocket.css'
@@ -35,29 +33,15 @@ function PocketBuckitInner() {
   // onto `playbackSession`, and Step 4 moved its data lifecycle into
   // `useLyricsDocument`.
   const [liveLyrics, setLiveLyrics] = useState<OpenLiveLyricsDetail | null>(null)
-  // ARCH-playback-authority-convergence Step 4 (G5) — the 전체 가사 handoff.
-  // The live viewer is a listening screen; reading the lyric in full is the
-  // static sheet's job, and until now there was no way to get from one to the
-  // other. The sheet mounts HERE rather than in the viewer because it is a
-  // sibling surface, not a child: the two are mutually exclusive, and this is
-  // the site-wide host, so the handoff works on every route the viewer opens on
-  // — which is all of them (`SelfDashboard` wires its own dashboard-internal
-  // pair the same way). `LyricsSheet` self-supplies its CSS since Step 4, which
-  // is what makes mounting it outside the dashboard legal at all.
-  // `fromViewer`: opened by the viewer's 전체 가사, so closing it returns there.
-  const [fullLyrics, setFullLyrics] = useState<{ trackId: string, meta: LyricsSheetMeta, fromViewer: boolean } | null>(null)
   useEffect(() => {
     const onOpen = (e: Event) => setLiveLyrics((e as CustomEvent<OpenLiveLyricsDetail>).detail)
     window.addEventListener(ENT_OPEN_LIVE_LYRICS, onOpen)
     return () => window.removeEventListener(ENT_OPEN_LIVE_LYRICS, onOpen)
   }, [])
-  // This island outlives the page, so both close across ClientRouter swaps, like
-  // AlbumOverlay. Not through the sheet's `onClose`: that would reopen the viewer.
+  // This island outlives the page, so the viewer closes across ClientRouter swaps,
+  // like AlbumOverlay.
   useEffect(() => {
-    const onNav = () => {
-      setLiveLyrics(null)
-      setFullLyrics(null)
-    }
+    const onNav = () => setLiveLyrics(null)
     document.addEventListener('astro:before-swap', onNav)
     return () => document.removeEventListener('astro:before-swap', onNav)
   }, [])
@@ -112,24 +96,7 @@ function PocketBuckitInner() {
 	initialArtist={liveLyrics.artist}
 	initialArtists={liveLyrics.artists}
 	canRefresh
-	onOpenFullLyrics={(trackId, meta) => {
-          setLiveLyrics(null)
-          setFullLyrics({ trackId, meta: { track: meta.track, artist: meta.artist, cover: meta.cover }, fromViewer: true })
-        }}
 	onClose={() => setLiveLyrics(null)}
-        />
-      )}
-      {fullLyrics && (
-        <LyricsSheet
-	key={fullLyrics.trackId}
-	spotifyTrackId={fullLyrics.trackId}
-	meta={fullLyrics.meta}
-	onClose={() => {
-          const back = fullLyrics.fromViewer
-          setFullLyrics(null)
-          if (back)
-            reopenPlaybackLyrics()
-        }}
         />
       )}
     </div>

@@ -1,10 +1,9 @@
 import type { ReactNode } from 'react'
-import { act, fireEvent, render, screen } from '@testing-library/react'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { act, render, screen } from '@testing-library/react'
+import { describe, expect, it, vi } from 'vitest'
 import { openLiveLyrics } from '@lib/entityEvents'
 import PocketBuckit from './PocketBuckit'
 
-const reopen = vi.hoisted(() => vi.fn())
 vi.mock('@lib/auth', async importOriginal => ({
   ...await importOriginal<typeof import('@lib/auth')>(),
   isLoggedIn: () => true,
@@ -17,13 +16,9 @@ vi.mock('./PocketTray', () => ({ PocketTray: () => null }))
 vi.mock('../playback/YouTubeSurfaces', () => ({ YouTubeSurfaces: () => null }))
 vi.mock('../playback/GlobalPlaybackBar', () => ({ GlobalPlaybackBar: () => null }))
 vi.mock('../playback/PlaybackPanel', () => ({ PlaybackPanel: () => null }))
-vi.mock('../playback/playbackEntryActions', () => ({ openPlaybackLyrics: vi.fn(), reopenPlaybackLyrics: reopen }))
+vi.mock('../playback/playbackEntryActions', () => ({ openPlaybackLyrics: vi.fn() }))
 vi.mock('../lyrics/LyricsViewer', () => ({
-  LyricsViewer: ({ onOpenFullLyrics }: { onOpenFullLyrics: (id: string, meta: object) => void }) =>
-    <button type="button" onClick={() => onOpenFullLyrics('t1', {})}>viewer</button>,
-}))
-vi.mock('../lyrics/LyricsSheet', () => ({
-  LyricsSheet: ({ onClose }: { onClose: () => void }) => <button type="button" onClick={onClose}>sheet</button>,
+  LyricsViewer: () => <div>viewer</div>,
 }))
 
 function openViewer(): void {
@@ -37,8 +32,6 @@ function navigate(): void {
 }
 
 describe('lyrics opened from the site-wide island close with the page', () => {
-  beforeEach(() => reopen.mockClear())
-
   it('closes the viewer, and opens it again on the next page', () => {
     render(<PocketBuckit />)
     openViewer()
@@ -49,25 +42,5 @@ describe('lyrics opened from the site-wide island close with the page', () => {
 
     openViewer()
     expect(screen.getByText('viewer')).toBeTruthy()
-  })
-
-  it('closes the full-lyrics sheet without going back to the viewer', () => {
-    render(<PocketBuckit />)
-    openViewer()
-    fireEvent.click(screen.getByText('viewer'))
-    expect(screen.getByText('sheet')).toBeTruthy()
-
-    navigate()
-
-    expect(screen.queryByText('sheet')).toBeNull()
-    expect(reopen).not.toHaveBeenCalled()
-  })
-
-  it('control: closing the sheet by hand still goes back to the viewer', () => {
-    render(<PocketBuckit />)
-    openViewer()
-    fireEvent.click(screen.getByText('viewer'))
-    fireEvent.click(screen.getByText('sheet'))
-    expect(reopen).toHaveBeenCalledTimes(1)
   })
 })

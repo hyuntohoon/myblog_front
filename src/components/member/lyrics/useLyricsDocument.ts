@@ -38,18 +38,21 @@ import { getLyrics, requestTranslation } from './lyrics.api'
 export type LyricsPhase =
 	| { k: 'loading' } |
 	{ k: 'error' } |
-	{ k: 'ready', data: LyricsResponse }
+	// `trackId`: whose document this is. A screen can render with a new id while the
+	// previous document is still here, until the load effect runs.
+	{ k: 'ready', data: LyricsResponse, trackId: string }
 
 /** Both screens showed this exact sentence for a failed 번역 요청. */
 export const TR_REQUEST_FAILED = '번역을 요청하지 못했어요'
 
 /**
- * The catch-up schedule, as gaps between attempts. Three attempts, ~93s of
- * cover, then it stops for good and the explicit / visibility triggers are what
- * remain. Deliberately slow and finite: a translation is a poller job, not a
- * request-response, and the RFC's non-goal is "no new polling loop anywhere".
+ * The catch-up schedule, as gaps between attempts: six attempts, ~11.5 min of
+ * cover, then it stops for good and the visibility return (and the sheet's 확인)
+ * are what remain. The later gaps are there because the lyrics screen has no 확인
+ * button and the translating job runs every 5 minutes. Still slow and finite: a
+ * translation is a poller job, not a request-response.
  */
-export const TRANSLATION_RETRY_MS = [8000, 25000, 60000] as const
+export const TRANSLATION_RETRY_MS = [8000, 25000, 60000, 120000, 180000, 300000] as const
 
 /**
  * Korean-dominant source detection (FEAT-lyrics-translation OQ3): Hangul share
@@ -186,7 +189,7 @@ export function useLyricsDocument(spotifyTrackId: string, options: LyricsDocumen
       .then((data) => {
         if (epoch.current !== mine)
           return
-        setPhase({ k: 'ready', data })
+        setPhase({ k: 'ready', data, trackId: spotifyTrackId })
         // A finished translation shows by default (owner decision 2026-07-06);
         // the 번역 toggle can still hide it. Re-derived per loaded track.
         setShowKo(data.availability === 'ok' && data.translation?.status === 'done')
@@ -259,7 +262,7 @@ export function useLyricsDocument(spotifyTrackId: string, options: LyricsDocumen
       if (next === translationStatus)
         return
       setTrOverride(null)
-      setPhase({ k: 'ready', data })
+      setPhase({ k: 'ready', data, trackId: trackIdRef.current })
       // Reveal a translation that finished while the screen was open. Never
       // hide one: past this point `showKo` is the member's toggle.
       if (data.availability === 'ok' && next === 'done')

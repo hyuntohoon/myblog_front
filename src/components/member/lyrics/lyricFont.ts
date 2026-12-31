@@ -151,12 +151,13 @@ export function useLyricFont(surface: LyricSurface) {
 	// Line heights change when a font arrives, so callers that measure re-measure on this.
 	useEffect(() => {
 		const fonts = document.fonts
-		if (!fonts?.addEventListener || (!en && !ko))
+		// The viewer's 기본 Korean face is a web font too, so it always listens.
+		if (!fonts?.addEventListener || (!en && !ko && surface !== 'viewer'))
 			return
 		const onDone = () => setLoaded(n => n + 1)
 		fonts.addEventListener('loadingdone', onDone)
 		return () => fonts.removeEventListener('loadingdone', onDone)
-	}, [en, ko])
+	}, [en, ko, surface])
 
 	return { en, ko, face: lyricFace(current, surface), loaded }
 }

@@ -1,0 +1,75 @@
+/* The 가사 화면 card on /settings (LyricsScreenSettings.tsx). The card follows
+   the site's theme; only the two previews are painted like the lyrics screen. */
+.lys-set { display: flex; flex-direction: column; gap: 18px; padding: 22px; }
+.lys-set-title { margin: 0; font-size: 21px; font-weight: 500; line-height: 1.1; }
+.lys-set-field { display: flex; flex-direction: column; gap: 8px; }
+.lys-set-label { display: block; font-size: 14px; font-weight: 600; line-height: 1.4; }
+.lys-set-hint { display: block; font-size: 14px; line-height: 1.5; color: var(--color-subtle); word-break: keep-all; }
+
+.lys-set-styles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.lys-set-style {
+	display: flex;
+	flex-direction: column;
+	padding: 0;
+	overflow: hidden;
+	font: 500 15px var(--font-sans);
+	color: var(--color-text);
+	background: transparent;
+	border: 2px solid var(--color-border);
+	border-radius: 8px;
+	cursor: pointer;
+}
+.lys-set-preview {
+	display: flex;
+	flex-direction: column;
+	justify-content: center;
+	gap: 6px;
+	width: 100%;
+	height: 92px;
+	box-sizing: border-box;
+	padding: 0 16px;
+	font-size: 15px;
+	font-weight: 600;
+	line-height: 1.3;
+	text-align: left;
+}
+.lys-set-preview.is-flat { background: #1a3b3a; color: #a6bcb8; }
+.lys-set-preview.is-blur {
+	align-items: center;
+	background: radial-gradient(circle at 70% 25%, #6d6a48 0%, #2f5450 38%, #13201f 100%);
+	color: #b9cac7;
+}
+.lys-set-preview > span:last-child { color: #fff; }
+.lys-set-style-name { display: flex; align-items: center; height: 44px; padding: 0 14px; }
+
+.lys-set-fonts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.lys-set-opt {
+	min-height: 52px;
+	padding: 4px 12px;
+	font-size: 16px;
+	text-align: left;
+	color: var(--color-text);
+	background: transparent;
+	border: 2px solid var(--color-border);
+	border-radius: 6px;
+	cursor: pointer;
+}
+.lys-set-style[aria-pressed='true'],
+.lys-set-opt[aria-pressed='true'] { border-color: var(--color-accent); }
+
+.lys-set-switch {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 20px;
+	min-height: 48px;
+	cursor: pointer;
+}
+.lys-set-switch input { width: 24px; height: 24px; flex: none; margin: 0; accent-color: var(--color-accent); }
+
+/* On a phone the three font buttons must hold their names on one line. */
+@media (max-width: 480px) {
+	.lys-set { padding: 18px 14px; }
+	.lys-set-fonts { gap: 8px; }
+	.lys-set-opt { padding: 4px 6px; font-size: 13px; word-break: keep-all; }
+}

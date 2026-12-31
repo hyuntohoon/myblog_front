@@ -197,8 +197,15 @@ async function openOnA(progressMs = 30_000) {
   await settle()
 }
 
+// The screen has no refresh button: coming back to the tab is what reads while the
+// session cannot name the track.
 async function refreshNow() {
-  fireEvent.click(screen.getByLabelText('현재 재생 새로고침'))
+  const named = mocks.sessionTrack.id
+  mocks.sessionTrack.id = null
+  act(() => {
+    document.dispatchEvent(new Event('visibilitychange'))
+  })
+  mocks.sessionTrack.id = named
   await settle()
 }
 
