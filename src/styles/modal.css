@@ -101,7 +101,7 @@
   cursor: pointer;
   white-space: nowrap;
 }
-.qb-modal-search-btn { color: #fff; background: var(--color-text); border: 1px solid var(--color-text); }
+.qb-modal-search-btn { color: var(--color-bg); background: var(--color-text); border: 1px solid var(--color-text); }
 .qb-modal-spotify-btn { color: var(--color-spotify); background: none; border: 1px solid color-mix(in srgb, var(--color-spotify) 50%, transparent); }
 .qb-modal-spotify-btn:disabled, .qb-modal-search-btn:disabled { opacity: 0.5; cursor: not-allowed; }
 .qb-modal-status {
@@ -178,7 +178,7 @@
   transition: background 0.12s, color 0.12s, border-color 0.12s;
 }
 .qb-modal-tab:hover { color: var(--color-text); border-color: var(--color-border); }
-.qb-modal-tab.is-active { color: #fff; background: var(--color-text); border-color: var(--color-text); }
+.qb-modal-tab.is-active { color: var(--color-bg); background: var(--color-text); border-color: var(--color-text); }
 .qb-modal-tab-count { opacity: 0.75; margin-left: 5px; }
 .qb-pickrow { display: flex; align-items: stretch; gap: 6px; }
 .qb-pickrow > .gs-row { flex: 1; min-width: 0; }
@@ -199,7 +199,7 @@
 }
 .qb-pickrow-side:hover { color: var(--color-text); border-color: var(--color-border); background: var(--color-paper); }
 .qb-pickrow-side--primary { color: var(--color-text); border-color: var(--color-border); }
-.qb-pickrow-side--primary:hover { color: #fff; background: var(--color-text); border-color: var(--color-text); }
+.qb-pickrow-side--primary:hover { color: var(--color-bg); background: var(--color-text); border-color: var(--color-text); }
 .qb-pickrow-side--danger:hover { color: #c0392b; border-color: color-mix(in srgb, #c0392b 40%, var(--color-border-soft)); background: none; }
 .qb-pickrow-side:disabled { opacity: 0.5; cursor: not-allowed; }
 
