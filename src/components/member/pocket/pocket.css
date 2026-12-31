@@ -658,7 +658,7 @@ body:has(.pb-scope) .site-shell > footer { padding-bottom: 76px; }
   position: fixed;
   left: 50%;
   transform: translateX(-50%);
-  bottom: calc(64px + var(--boundary-row) * 48px + env(safe-area-inset-bottom));
+  bottom: calc(var(--global-player-h, 0px) + 64px + var(--boundary-row) * 48px + env(safe-area-inset-bottom));
   z-index: calc(var(--z-pocket, 70) + 5);
   width: max-content;
   max-width: calc(100vw - 24px);
