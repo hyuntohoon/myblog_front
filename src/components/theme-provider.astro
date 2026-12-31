@@ -7,10 +7,11 @@
  */
 
 import Icon from './icon.astro'
+import { themeColor } from '../design/colors'
 ---
 
 {/* This is intentionally inlined to avoid FOUC. */}
-<script is:inline>
+<script is:inline define:vars={{ themeColor }}>
 	window.AtmbThemeProvider = (() => {
 		const storedTheme = typeof localStorage !== 'undefined' && localStorage.getItem('atmb-theme')
 		const theme = storedTheme || (window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark')
@@ -20,7 +21,7 @@ import Icon from './icon.astro'
 		const paintChrome = () => {
 			const meta = document.querySelector('meta[name="theme-color"]')
 			if (meta)
-				meta.setAttribute('content', document.documentElement.dataset.theme === 'light' ? '#f5f3ee' : '#141312')
+				meta.setAttribute('content', document.documentElement.dataset.theme === 'light' ? themeColor.light : themeColor.dark)
 		}
 		new MutationObserver(paintChrome).observe(document.documentElement, { attributeFilter: ['data-theme'] })
 		paintChrome()

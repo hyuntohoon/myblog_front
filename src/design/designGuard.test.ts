@@ -275,6 +275,8 @@ describe('design guard', () => {
 		const { rules, ...baseline } = JSON.parse(readFileSync('src/design/baseline.json', 'utf8')) as Totals & { rules: number }
 		expect(rules, '`rules` in baseline.json must equal RULES_VERSION').toBe(RULES_VERSION)
 		const onMain = ['push', 'workflow_dispatch'].includes(process.env.GITHUB_EVENT_NAME ?? '')
+		// Not a ratchet: no baseline makes room for an undefined name.
+		expect(hits.filter(h => h.rule === 'undefinedVar'), '`var()` of a name nothing defines: add it to src/design/tokens.css.').toEqual([])
 		expect(compared(totals(hits), baseline, onMain), 'Above the baseline: use src/design/ instead (see its README.md). Below it: lower src/design/baseline.json.').toEqual(baseline)
 	}, 30_000)
 

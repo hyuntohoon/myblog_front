@@ -103,6 +103,7 @@ import { MYBLOG_PLAYBACK_CHANGED } from '@lib/spotifyPlayback'
 import { useDismissable } from '@lib/useDismissable'
 import { useScrollLock } from '@lib/useScrollLock'
 import { ArtistNames } from '../NowPlaying'
+import { lyricViewerThemeColor } from '../../../design/colors'
 import { readLivePlayback } from './playback.api'
 import { readQueue } from './queue.api'
 import { useLyricsDocument } from './useLyricsDocument'
@@ -376,7 +377,7 @@ export function LyricsViewer({ spotifyTrackId, initialProgressMs = null, initial
     if (!meta)
       return
     const before = meta.getAttribute('content') ?? ''
-    meta.setAttribute('content', lyvStyle === 'blur' ? '#0b0a09' : '#1f4543')
+    meta.setAttribute('content', lyvStyle === 'blur' ? lyricViewerThemeColor.blur : lyricViewerThemeColor.flat)
     return () => meta.setAttribute('content', before)
   }, [lyvStyle])
   const { face, loaded: fontLoaded } = useLyricFont('viewer')

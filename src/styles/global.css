@@ -1,4 +1,5 @@
 @import 'tailwindcss';
+@import '../design/tokens.css';
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -39,7 +40,8 @@
 	unicode-range: U+1100-11FF, U+3130-318F, U+A960-A97F, U+AC00-D7A3, U+D7B0-D7FF;
 }
 
-/* ─── Design Tokens ─── */
+/* ─── Font tokens ───
+   Colours, sizes and radius are in design/tokens.css. */
 @theme {
 	/* Typography */
 	--font-sans:  var(--font-plex-sans);
@@ -48,169 +50,6 @@
 	   in GulimChe hairlines. Name a Korean sans per OS (macOS, Windows, Android)
 	   after the Latin fallbacks and before the generic. */
 	--font-mono:  'IBM Plex Mono', ui-monospace, Menlo, Consolas, 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', 'Noto Sans CJK KR', monospace;
-
-	/* Light — warm cream editorial palette (Lowfreq-inspired) */
-	--color-bg:        #f5f3ee;
-	--color-paper:     #ebe7df;
-	--color-text:      #1a1a1a;
-	--color-highlight: #000000;
-	--color-subtle:    #5a5651;
-	--color-faded:     #69645b;  /* a11y: AA 4.5:1 on light bg (5.30) and paper (4.76) */
-	--color-border:    rgba(26, 26, 26, 0.18);
-	--color-border-soft: rgba(26, 26, 26, 0.10);
-	--color-accent:    #c8332b;
-	--color-warn:      #b3681a;  /* ochre — token-validity warning (e.g. 재인증 필요), distinct from accent/faded */
-	--color-primary:   #1a1a1a;
-
-	/* Icon chip */
-	--color-ic-bg:     #ebe7df;
-	--color-ic-border: rgba(26, 26, 26, 0.12);
-
-	/* Brand — Spotify green (fixed, no dark variant) */
-	--color-spotify:   #1DB954;
-
-	/* ─── Content measure ─── */
-	/* Single source of truth for the reading/writing column. ≈76ch at 18px serif.
-	   --measure-wide is the Pitchfork-style break-out band for album hero + tracklist. */
-	--measure:         800px;
-	--measure-wide:    1080px;
-	/* The page frame: every page, the header and the footer start and end on the
-	   same two lines. `.container` is the only thing that applies it. */
-	--page-width:      1160px;
-	--page-gutter:     20px;
-
-	/* ─── z-index scale ─── */
-	/* Values preserve the previous literals 1:1 so substitution is visually inert.
-	   Order: raised < bubble < nav < sticky < progress < overlay < panel < toast. */
-	--z-raised:        2;
-	--z-bubble:        30;
-	--z-nav:           40;
-	--z-sticky:        50;
-	--z-progress:      60;
-	--z-pocket:        70;
-	--z-overlay:       80;
-	--z-panel:         90;
-	--z-toast:         100;
-
-	/* ─── Spacing scale ─── (--spacing is Tailwind's own namespace; --space-* is ours) */
-	--space-1:         4px;
-	--space-2:         8px;
-	--space-3:         12px;
-	--space-4:         16px;
-	--space-5:         20px;
-	--space-6:         24px;
-	--space-7:         28px;
-	--space-8:         32px;
-	--space-10:        40px;
-	--space-14:        56px;
-	--space-20:        80px;
-	--space-30:        120px;
-
-	/* ─── Radius scale ─── */
-	--radius-sm:       3px;
-	--radius-md:       6px;
-	--radius-lg:       8px;
-	--radius-pill:     999px;
-
-	/* ─── Type scale ───
-	   Small text is 11 and 12px on a phone, 12 and 13px from 768px up (see the
-	   media query under the leading scale). Nothing meant to be read goes below. */
-	--text-3xs:  11px;    /* smallest labels: tags, counts, badges */
-	--text-2xs:  12px;    /* mono-label / kicker / footer meta */
-	--text-xs:   12px;    /* most frequent site-wide — body meta / nav / list meta */
-	--text-sm:   12px;    /* chip / btn / section label */
-	--text-base: 13px;    /* body auxiliary */
-	--text-md:   15px;    /* body default / list primary */
-	--text-lg:   18px;    /* subheading */
-	--text-xl:   22px;    /* page H2 */
-	--text-2xl:  28px;    /* section header */
-	/* Display patterns — the two site-wide clamp() shapes (hero + masthead).
-	   Named so the magic clamp is centralized; values unchanged. */
-	--text-display: clamp(40px, 5vw, 68px);  /* review-hero 본제 */
-	--text-mast:    clamp(33px, 5.2vw, 44px); /* header masthead wordmark */
-
-	/* ─── Breakpoint scale ───
-	   Project-measured breakpoints aligned to Tailwind's sm/md/lg/xl.
-	   CSS @media cannot read custom properties, so these tokens are the
-	   CANONICAL documentation — every read-path max-width query must use one
-	   of these literal values (FEAT-mobile-web-app Step 2):
-	     480 · 640 · 767 (below --bp-md; pairs with Tailwind min-width md:)
-	     · 880 · 1024 · 1280
-	   Workspace surfaces (styles/member, styles/writer) are out of scope. */
-	--bp-xs: 480px;   /* narrow phone */
-	--bp-sm: 640px;   /* phone ↔ tablet (Tailwind sm) */
-	--bp-md: 768px;   /* tablet (Tailwind md); max-width queries use 767px */
-	--bp-tab: 880px;  /* tablet-landscape collapse (multi-col read layouts stack) */
-	--bp-lg: 1024px;  /* desktop (Tailwind lg) */
-	--bp-xl: 1280px;  /* wide */
-
-	/* ─── Semantic: text on accent bg ───
-	   White in both light + dark (accent is saturated in both themes), so
-	   on-accent text does not flip. Replaces the #fff literals that sat on
-	   accent backgrounds in member + pocket primitives. */
-	--on-accent: #fff;
-}
-
-/* ─── Leading scale ───
-   Line-height tokens (RFC-ui-surface-unification Step 1). Each value is the
-   most frequent inline line-height in its band, so substitution is visually
-   inert. Plain :root on purpose — inside @theme, Tailwind v4 (a) prunes any
-   token with no var() reference yet (--leading-relaxed vanished from the
-   build) and (b) would override the leading-* utility namespace. */
-:root {
-	--leading-tight:   1.15;  /* headings / single-line titles */
-	--leading-snug:    1.2;   /* card titles */
-	--leading-normal:  1.5;   /* body copy */
-	--leading-relaxed: 1.6;   /* reading prose */
-}
-
-@media (min-width: 768px) {
-	:root {
-		--text-3xs: 12px;
-		--text-2xs: 13px;
-		--text-xs:  13px;
-		--text-sm:  13px;
-	}
-}
-
-/* ─── Accent choices (footer picker) ───
-   lib/accent.ts points --color-accent at one of these, so a choice changes with
-   the theme. Dark values sit at the default dark accent's contrast (4.8:1 on bg,
-   3.8:1 under white --on-accent text). */
-:root {
-	--accent-red:    #c8332b;
-	--accent-blue:   #1f3fa8;
-	--accent-green:  #1f7a4a;
-	--accent-purple: #7746e0;
-}
-:root[data-theme='dark'] {
-	--accent-red:    #df524a;
-	--accent-blue:   #5f7ddd;
-	--accent-green:  #31935f;
-	--accent-purple: #9367f2;
-}
-
-/* ─── Dark-mode overrides ─── */
-@layer theme {
-	:root {
-		@variant dark {
-			--color-bg:        #141312;
-			--color-paper:     #1e1c1a;
-			--color-text:      #ebe7df;
-			--color-highlight: #f5f3ee;
-			--color-subtle:    #a09a91;
-			--color-faded:     #8f897e;  /* a11y: AA 4.5:1 on dark bg (was #6e685f, 3.37) */
-			--color-accent:    #df524a;  /* a11y: dark-mode accent, AA 4.5:1 (light keeps #c8332b) */
-			--color-border:    rgba(235, 231, 223, 0.18);
-			--color-border-soft: rgba(235, 231, 223, 0.10);
-
-			--color-ic-bg:     #1e1c1a;
-			--color-ic-border: rgba(235, 231, 223, 0.12);
-
-			--color-warn:      #d28b3a;  /* brighter ochre for legibility on the dark paper */
-			--color-primary:   #ebe7df;
-		}
-	}
 }
 
 /* ─── Container ─── */

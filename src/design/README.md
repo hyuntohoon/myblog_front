@@ -5,19 +5,20 @@ counts what is still outside; `baseline.json` holds the total per rule, and the
 totals only go down.
 
 Plan: `docs/rfcs/FEAT-playback-player-redesign.md` in the workspace repo. The
-folder starts with the guard only; tokens, fonts and icons move in with the next
-steps.
+folder holds the guard, the tokens (`tokens.css`, which `styles/global.css`
+imports) and `colors.ts`, the same values for meta tags, the manifest and canvas.
+Fonts and icons move in with the next steps.
 
 ## Rules
 
 | Rule | Counted outside `src/design/` | Instead |
 |---|---|---|
-| `colorLiteral` | hex, `rgb()`, `hsl()`, `oklch()` and the like with a number in them; `white` / `black` as the value of a colour or custom property; Tailwind palette classes (`text-blue-600`) | a `var(--color-…)` token (today in `src/styles/global.css`) |
+| `colorLiteral` | hex, `rgb()`, `hsl()`, `oklch()` and the like with a number in them; `white` / `black` as the value of a colour or custom property; Tailwind palette classes (`text-blue-600`) | a `var(--color-…)` token from `tokens.css`, or `colors.ts` where CSS cannot reach |
 | `inlineSvg` | `<svg>` | an icon in this folder |
 | `glyph` | emoji; symbols and dingbats (`★ ✕ ✓ ♡`); other symbols used as icons (`＋ ⋯ ▸ ●`); `×` at the end of a label, unless it follows a number; an arrow that is the whole label | an icon in this folder |
 | `fontFamily` | a family named in `font-family`, `fontFamily`, the `font` shorthand or a `--font-…` property | `var(--font-…)` |
 | `fontSource` | font service URLs, font files, `@font-face`, `fontProviders` | declare the face in this folder |
-| `undefinedVar` | `var()` of a name nothing in `src/` defines | define the token |
+| `undefinedVar` | `var()` of a name nothing in `src/` defines | define the token; this total must be 0, whatever the baseline says |
 
 Scanned: `.ts`, `.tsx`, `.js`, `.mjs`, `.astro` and `.css` under `src/`, plus
 `astro.config.ts`. Not scanned: tests, `src/test/`, generated and `.d.ts` files,

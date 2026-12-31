@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { ACCENTS, accentValue } from './accent'
 
-const css = readFileSync('src/styles/global.css', 'utf8')
+const css = readFileSync('src/design/tokens.css', 'utf8')
 const light = css.match(/:root \{\s*(--accent-[^}]*)\}/)?.[1] ?? ''
 const dark = css.match(/:root\[data-theme='dark'\] \{\s*(--accent-[^}]*)\}/)?.[1] ?? ''
 const token = (block: string, name: string) => block.match(new RegExp(`--accent-${name}:\\s*(#[0-9a-f]{6})`))?.[1] ?? ''
