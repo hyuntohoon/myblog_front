@@ -2204,6 +2204,8 @@ async function runTogglePlay(): Promise<void> {
     return
   }
   deviceSeen()
+  if (getActiveProvider() === 'spotify')
+    rememberSpotifyTransportProbe('available')
   // AUTHORITATIVE — this is exactly the RFC's own recorded bug ("start playback
   // and the panel shows ▶, pause and it snaps back to Ⅱ"): `sendPlayerCommand`
   // already dispatched `MYBLOG_PLAYBACK_CHANGED` before returning here, which may
@@ -2368,6 +2370,26 @@ export const playbackSession = {
     const i = queueRows().findIndex(r => r.itemId === itemId)
     if (i >= 0 && (current.isOwner || await gate({ kind: 'play-at', itemId })))
       await playFrom(i)
+  },
+
+  /**
+   * A ▶ on Spotify URIs that are not catalog entities (the card's 이어듣기), so the
+   * queue is left alone. It takes the lease first, like every explicit ▶, which
+   * also stops a video playing in another tab.
+   */
+  async playUris(uris: string[]): Promise<PlayOutcome> {
+    await playbackOwnership.ensureOwner()
+    const wasVideo = getActiveProvider() === 'youtube'
+    const r = await play({ kind: 'uris', uris })
+    if (r.ok) {
+      // A plain patch: the play's own event read names the song and must land.
+      patch({ rung: r.rung, degraded: r.degraded, notice: r.degraded ? { tone: 'degraded', message: IN_PAGE_MESSAGE } : null })
+    }
+    else if (wasVideo) {
+      // The video was closed to make room, so none of it is left to show.
+      clearNowPlaying()
+    }
+    return r
   },
 
   /**
@@ -3220,10 +3242,16 @@ async function externalAdvance(cause: 'next' | 'previous'): Promise<void> {
     return
   // Coalesced through `next`/`previous`, so no `busy` — see `runSeek`.
   const r = await sendPlayerCommand({ kind: cause })
-  if (r.ok)
+  if (r.ok) {
     deviceSeen()
-  else
+    rememberSpotifyTransportProbe('available')
+    // The event's own read is discarded by the write below, and a mirror that
+    // forwarded this press cannot read for itself. Late, like `skipTo`'s.
+    setTimeout(() => void syncFromLive(), SKIP_CONFIRM_MS)
+  }
+  else {
     recordControlFailure(r)
+  }
   authoritativePatch({ notice: r.ok ? null : noticeForCommand(r) })
   if (isRestricted(r))
     void syncFromLive()

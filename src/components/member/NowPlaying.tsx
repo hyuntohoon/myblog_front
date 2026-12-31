@@ -4,9 +4,10 @@
 // bar (D1 repeals D11): every variant renders a hairline-LCD transport —
 // elapsed / clock-estimated progress hairline / total — whenever the one-shot
 // live read carries a position. **Full tier** (member whose own Spotify grant
-// supports it) additionally gets play/pause + click/keyboard seek via
-// Spotify-Connect remote (`sendPlayerCommand`, client-side with the member's
-// token). Capability is 403-probe based (owner decision 5): controls render
+// supports it) additionally gets play/pause + click/keyboard seek. Those presses
+// go through `playbackSession`, which knows which provider is sounding and which
+// tab owns playback; the card never commands a player itself
+// (FEAT-playback-player-redesign Step 1.3). Capability is 403-probe based (owner decision 5): controls render
 // optimistically once a token mints; the first control call answering 403/404
 // degrades the session to the **fallback tier** (controls hidden — not
 // disabled — the estimated bar keeps moving). Pause freezes the clock anchor
@@ -36,18 +37,19 @@
 // ids via @lib/spotifyCatalog — album links light up post-resolve, artist names
 // become links only when resolvable (never a dead click).
 import type { ClockAnchor } from '@lib/clockEstimate'
-import type { PlayerCommandOutcome, RepeatMode } from '@lib/spotifyPlayback'
+import type { RepeatMode } from '@lib/spotifyPlayback'
 import type { LikedState, PlaybackModeCommand, CapabilityTier as Tier } from '@lib/playback/session'
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { estimateMs, useClockEstimate } from '@lib/clockEstimate'
 import { openAlbum } from '@lib/entityEvents'
 import { artistHref } from '@lib/entityLinks'
-import { playbackSession } from '@lib/playback/session'
+import { getActiveProvider } from '@lib/playback/provider'
+import { playbackSession, SKIP_CONFIRM_MS } from '@lib/playback/session'
 import { getResolvedDbArtistId, resolveDbAlbumId, resolveDbArtistId } from '@lib/spotifyCatalog'
-import { readSpotifyCapabilityStanding, rememberSpotifyTransportProbe } from '@lib/spotifyCapability'
+import { readSpotifyCapabilityStanding } from '@lib/spotifyCapability'
 import { bindMediaSessionHandlers, publishNowPlaying, publishPlaybackState, publishPosition } from '@lib/mediaSession'
 import { isLoggedIn } from '@lib/auth'
-import { getActiveRung, MYBLOG_PLAYBACK_CHANGED, play, sendPlayerCommand } from '@lib/spotifyPlayback'
+import { getActiveRung, MYBLOG_PLAYBACK_CHANGED } from '@lib/spotifyPlayback'
 import { whyNoControls } from '@lib/playerCapabilityMatrix'
 import { useDismissable } from '@lib/useDismissable'
 import type { SpotifyScopeGeneration } from './integrations.api'
@@ -192,23 +194,16 @@ export function useNowPlaying() {
   const [state, setState] = useState<'loading' | 'ready' | 'error'>('loading')
   const [syncing, setSyncing] = useState(false)
   const [moment, setMoment] = useState<LiveMomentCore | null>(null)
-  // Client-side pause: freezes the clock anchor without a follow-up read. The
-  // old reason — "a paused read collapses the card" — stopped being true in two
-  // steps (FEAT-lyrics-sync-precision Step 2 split `paused` out of `idle`; OQ4
-  // taught `applyLive` to render it), but the behaviour stands on its own: the
-  // frozen anchor IS the held position, so a read would confirm what we know.
+  // Held position: from this card's own reads, or from the session after a press.
   const [paused, setPaused] = useState(false)
   const [note, setNote] = useState<string | null>(null)
   const busyRef = useRef(false)
-  const controlBusyRef = useRef(false)
-  const seekBusyRef = useRef(false)
   /**
-   * Bumped once per LOCAL authoritative write (a control call whose command
-   * came back ok) — same shape as `session.ts`'s `localWriteSeq`. `onPlaybackChanged`
-   * captures this before starting its own read and discards that read if the
-   * counter moved in the meantime, rather than `controlBusyRef`'s old blanket
-   * "ignore every event while ANY control call is in flight", which dropped a
-   * genuinely external change landing in the same window along with our own echo.
+   * Bumped once a press on this card has been carried out — same shape as
+   * `session.ts`'s `localWriteSeq`. `onPlaybackChanged` captures this before
+   * starting its own read and discards that read if the counter moved in the
+   * meantime. Never a blanket "ignore events while busy": that also drops a
+   * genuinely external change landing in the same window.
    */
   const localWriteSeqRef = useRef(0)
   const liveWonRef = useRef(false)
@@ -247,7 +242,8 @@ export function useNowPlaying() {
   }
 
   const applyLive = (r: LivePlayback) => {
-    if (r.state === 'unavailable')
+    // These reads are Spotify's: while the video plays they describe nothing that is sounding.
+    if (r.state === 'unavailable' || getActiveProvider() === 'youtube')
       return
     liveWonRef.current = true
     if (r.state === 'playing' || r.state === 'paused') {
@@ -271,8 +267,7 @@ export function useNowPlaying() {
       //
       // `is_playing: true` for a held track is deliberate and not new: it means
       // "a track is current", and `paused` is the separate flag the render reads
-      // (Equalizer, PlayPauseBtn, useClockEstimate). This is exactly the state
-      // `playPause`'s optimistic path already produces for a pause.
+      // (Equalizer, PlayPauseBtn, useClockEstimate).
       //
       // The live chain carries Spotify ids only; album_id lights up below once
       // the catalog resolve lands (ui-unify playback plumb).
@@ -345,102 +340,62 @@ export function useNowPlaying() {
     }
   }
 
-  const handleControlFailure = (r: Exclude<PlayerCommandOutcome, { ok: true }>) => {
-    if (r.reason === 'no-capability') {
-      // The 403-probe verdict (D5): this session can't control playback.
-      playbackSession.recordControlFailure(r)
-      flashNote('이 계정이나 기기에서는 조작할 수 없어요')
-      return
+  /**
+   * ⏮ ⏯ ⏭ are the session's: it picks the provider, forwards from a mirror tab,
+   * moves the queue and coalesces double presses. The card only repeats what failed.
+   */
+  const transport = async (command: () => Promise<void>) => {
+    // The session may know of nothing while this card shows a track it read
+    // itself (another tab owns playback and has not looked). Claim it first.
+    const unknown = () => {
+      const s = playbackSession.getSnapshot()
+      return !s.currentItemId && !s.external
     }
-    if (r.reason === 'no-active-device') {
-      // Step 3's split reaches this card too. `recordControlFailure` records it as
-      // the RECOVERABLE state — no tier degrade, no `no-capability` probe written
-      // to the standing the settings matrix reads — and the sentence names the one
-      // thing that fixes it instead of telling the member their account cannot.
-      playbackSession.recordControlFailure(r)
-      flashNote('재생 중인 기기가 없어요. Spotify 앱에서 재생을 시작해 주세요')
-      return
+    if (unknown()) {
+      await playbackSession.takeOver()
+      if (unknown()) {
+        flashNote('조작하지 못했어요. 잠시 후 다시 시도해 주세요')
+        return
+      }
     }
-    if (r.reason === 'token') {
-      playbackSession.recordControlFailure(r)
-      return
-    }
-    flashNote('조작하지 못했어요. 잠시 후 다시 시도해 주세요')
+    const { notice } = playbackSession.getSnapshot()
+    await command()
+    const after = playbackSession.getSnapshot().notice
+    if (onRef.current && after !== notice && after?.tone === 'error')
+      flashNote(after.message)
   }
 
   const playPause = async () => {
-    if (controlBusyRef.current || seekBusyRef.current)
-      return
-    controlBusyRef.current = true
-    try {
-      const r = await sendPlayerCommand(paused ? { kind: 'play' } : { kind: 'pause' })
-      if (!onRef.current)
-        return
-      if (!r.ok) {
-        handleControlFailure(r)
-        return
-      }
-      rememberSpotifyTransportProbe('available')
-      localWriteSeqRef.current += 1
-      if (paused) {
-        // Resume: restart the clock from the frozen position.
-        setMoment(m => (m?.anchor ? { ...m, anchor: { ms: m.anchor.ms, wallMs: performance.now() } } : m))
-        setPaused(false)
-      }
-      else {
-        // Pause: freeze the anchor at the current estimate.
-        setMoment((m) => {
-          if (!m?.anchor)
-            return m
-          const at = estimateMs(m.anchor)
-          return { ...m, anchor: { ms: m.durationMs != null ? Math.min(at, m.durationMs) : at, wallMs: performance.now() } }
-        })
-        setPaused(true)
-      }
-    }
-    finally {
-      controlBusyRef.current = false
-    }
+    await transport(() => playbackSession.togglePlay())
+    // The command announced itself before the session wrote its result, so the
+    // read this card started on that event is older than the write.
+    localWriteSeqRef.current += 1
   }
 
   const seek = async (ms: number) => {
-    if (controlBusyRef.current || seekBusyRef.current)
-      return
-    seekBusyRef.current = true
-    try {
-      await seekPlayback(
-        ms,
-        message => onRef.current && flashNote(message),
-        () => { localWriteSeqRef.current += 1 },
-      )
-    }
-    finally {
-      seekBusyRef.current = false
-    }
+    await seekPlayback(
+      ms,
+      message => onRef.current && flashNote(message),
+      () => { localWriteSeqRef.current += 1 },
+    )
   }
 
   const skip = async (kind: 'next' | 'previous') => {
-    if (controlBusyRef.current || seekBusyRef.current)
-      return
-    controlBusyRef.current = true
-    try {
-      const r = await sendPlayerCommand({ kind })
-      if (!onRef.current)
-        return
-      if (!r.ok) {
-        handleControlFailure(r)
-        return
-      }
-      rememberSpotifyTransportProbe('available')
+    const from = playbackSession.getSnapshot().currentItemId
+    await transport(() => kind === 'next' ? playbackSession.next() : playbackSession.previous())
+    // As above, except after a move to another row: `applyLive` takes that read
+    // only if it already names the row, and it carries the album and artists.
+    const row = playbackSession.getSnapshot().currentItemId
+    if (!row || row === from)
       localWriteSeqRef.current += 1
-      // POST has no body: exactly one one-shot read refreshes identity + anchor.
-      const live = await readLivePlayback()
-      if (onRef.current)
-        applyLive(live)
-    }
-    finally {
-      controlBusyRef.current = false
-    }
+    // Spotify may still name the old song right after a skip. The session reads
+    // again at this moment too, so the two are one request.
+    await new Promise(resolve => window.setTimeout(resolve, SKIP_CONFIRM_MS))
+    if (!onRef.current)
+      return
+    const live = await readLivePlayback()
+    if (onRef.current)
+      applyLive(live)
   }
 
   /**
@@ -495,19 +450,10 @@ export function useNowPlaying() {
     void playbackSession.resolveCapability()
     const onPlaybackChanged = () => {
       // Since OQ4 (2026-08-03) every successful transport command dispatches this,
-      // including the ones this card issues itself — `playPause`/`seek`/`skip`
-      // already dispatch it synchronously, BEFORE their transport path resolves
-      // back to them (same ordering `session.ts` relies on for
-      // `localWriteSeq`). So this handler's read always starts before that control
-      // call bumps `localWriteSeqRef` a moment later, and self-discards once it
-      // does — the same echo `controlBusyRef`'s old blanket guard used to swallow,
-      // but now discarded per-read instead of by refusing to even start the read.
-      // That is the fix: a blanket "ignore every event while ANY control call is in
-      // flight" also dropped a genuinely external change landing in the same
-      // window (someone pausing from their phone mid-flight of our own pause) —
-      // this only discards a read raced by a newer LOCAL write, so an external
-      // event's read lands normally. `playPause` stays fully optimistic (no local
-      // read of its own), so its bump still wins the race against its own echo.
+      // including the ones pressed on this card, and it fires BEFORE the command
+      // resolves. So this read starts before the press bumps `localWriteSeqRef`
+      // and discards itself, while an external change that lands during the press
+      // is still applied.
       const seqAtStart = localWriteSeqRef.current
       void readLivePlayback().then((r) => {
         if (!onRef.current)
@@ -548,24 +494,12 @@ export function useNowPlaying() {
    * never from a read). This card's own next read still overwrites `np` with
    * the fuller picture (album, cover, artists) once it lands.
    *
-   * Gated on `controlBusyRef` for the same reason Step 3a exists: a session
-   * read landing while THIS card has its own direct optimistic write in flight
-   * (`playPause`/`skip`) is that exact race, just crossing components —
-   * `playbackSession`'s `localWriteSeq` has no visibility into a write this card
-   * made directly via `sendPlayerCommand`, so it cannot guard against it alone.
-   * Seek is session-owned now and deliberately does not enter this gate; its
-   * optimistic anchor emits here immediately, while the re-anchor callback bumps
-   * this card's `localWriteSeqRef` so the card's pre-write event read self-discards.
-   *
-   * BUG-22 no longer needs a replay counter: `setMode` now writes through the
-   * session and deliberately does not enter this card's local control-busy
-   * window. Its optimistic mode write therefore emits directly, and any track
-   * update arriving during the request converges here immediately. The gate is
-   * still required for play/pause/skip, whose optimistic identity/anchor
-   * writes remain local to this card.
+   * Every press on this card is the session's write, so this projection is also
+   * how the card's own ⏮ ⏯ ⏭ and seek show up — nothing is held back while one
+   * is in flight.
    */
   useEffect(() => {
-    if (!sessionReady || controlBusyRef.current)
+    if (!sessionReady)
       return
     const row = playbackSession.currentRow()
     // CHORE-nowplaying-trackid-namespace: `row?.trackId` is a DB catalog UUID,
@@ -1117,7 +1051,7 @@ function ResumeLastButton({ latest, onStarted, onNote }: { latest: RecentTrackIt
     if (busy)
       return
     setBusy(true)
-    const r = await play({ kind: 'uris', uris: [`spotify:track:${latest.spotify_track_id}`] })
+    const r = await playbackSession.playUris([`spotify:track:${latest.spotify_track_id}`])
     setBusy(false)
     onNote(r.message)
     if (r.ok)

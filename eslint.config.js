@@ -1,6 +1,30 @@
 import antfu from '@antfu/eslint-config'
 import unusedImports from 'eslint-plugin-unused-imports'
 
+// FEAT-playback-player-redesign Step 1.3. A button that commands a player past
+// `playbackSession` can start a second one beside the YouTube video.
+const COMMANDS = ['play', 'sendPlayerCommand']
+const PLAYER_ADAPTERS = {
+	regex: '(^|/)(spotifyPlayback|youtubePlayback)$',
+	importNames: COMMANDS,
+	message: 'Only lib/playback/provider.ts commands a player adapter. Go through playbackSession (lib/playback/session.ts).',
+}
+const PLAYER_PROVIDER = {
+	regex: '(^\\./|playback/)provider$',
+	importNames: COMMANDS,
+	message: 'Go through playbackSession (lib/playback/session.ts). The direct callers are listed in eslint.config.js.',
+}
+// May command the provider, which keeps one player sounding.
+const PROVIDER_CALLERS = [
+	'src/lib/playback/session.ts',
+	'src/components/member/pocket/PocketTray.tsx',
+]
+// May command an adapter: the provider, and the Spotify queue jump the session runs.
+const ADAPTER_CALLERS = [
+	'src/lib/playback/provider.ts',
+	'src/components/member/lyrics/queueJump.ts',
+]
+
 export default antfu(
 	{
 		stylistic: {
@@ -26,6 +50,21 @@ export default antfu(
 			'style/no-multi-spaces': 'off',
 			'perfectionist/sort-imports': 'off',
 			'unused-imports/no-unused-imports': 'error',
+		},
+	},
+
+	// Two blocks with no file in common, for the reason given below.
+	{
+		files: ['src/**/*.{ts,tsx,astro}'],
+		ignores: [...PROVIDER_CALLERS, ...ADAPTER_CALLERS, 'src/**/*.test.{ts,tsx}'],
+		rules: {
+			'no-restricted-imports': ['error', { patterns: [PLAYER_ADAPTERS, PLAYER_PROVIDER] }],
+		},
+	},
+	{
+		files: PROVIDER_CALLERS,
+		rules: {
+			'no-restricted-imports': ['error', { patterns: [PLAYER_ADAPTERS] }],
 		},
 	},
 
