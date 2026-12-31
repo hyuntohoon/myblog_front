@@ -58,7 +58,6 @@
 /* header — grab-to-move handle (free-drag placement, PR 1) */
 .lys-head {
 	display: flex;
-	flex-wrap: wrap;
 	align-items: flex-start;
 	gap: 12px;
 	padding: 18px 20px 14px 24px;
@@ -68,10 +67,7 @@
 	touch-action: none;
 }
 .lys-head:active { cursor: grabbing; }
-/* The sheet is 600px at most and the toolbar can be wider than that. The floor on
-   the identity column is what sends the toolbar to its own row instead of
-   letting it squeeze the title to nothing. */
-.lys-id { min-width: min(10rem, 100%); flex: 1; display: flex; flex-direction: column; gap: 3px; }
+.lys-id { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 3px; }
 .lys-eyebrow {
 	font-size: var(--text-3xs);
 	letter-spacing: 0.13em;
@@ -95,7 +91,7 @@
 	text-overflow: ellipsis;
 	white-space: nowrap;
 }
-.lys-actions { display: flex; align-items: center; gap: 6px; flex: 0 1 auto; min-width: 0; flex-wrap: wrap; }
+.lys-actions { display: flex; align-items: center; gap: 6px; flex: 0 0 auto; flex-wrap: wrap; justify-content: flex-end; }
 /* The translation control's stable live region (ARCH-playback-authority-convergence
    Step 4, G3). Layout-neutral: it wraps exactly one control and passes the flex
    context through, so the toolbar reads as it did before the region existed. */
@@ -141,6 +137,15 @@
 	transition: color 0.12s;
 }
 .lys-x:hover { color: var(--color-text); }
+
+/* The standalone sheet's header (the context panel's is `.ctx-head`). Its card is
+   600px at most and the toolbar is about as wide, so the identity and the toolbar
+   each get a row. 닫기 is pinned: left in the toolbar's flow it could wrap onto a
+   row by itself, depending on the font. */
+.lys-head:not(.ctx-head) { position: relative; flex-direction: column; align-items: stretch; gap: 10px; }
+.lys-head:not(.ctx-head) .lys-id { padding-right: 30px; }
+.lys-head:not(.ctx-head) .lys-actions { justify-content: flex-start; }
+.lys-head:not(.ctx-head) .lys-x { position: absolute; top: 12px; right: 14px; }
 
 /* Shared album context chrome. Both tab panels remain mounted; only the active
    pane participates in layout so lyrics/research local state survives switches. */
@@ -357,7 +362,8 @@
 /* docked column is only 320px — stack the header (identity above the controls)
    so the title stays readable and the action pills wrap under it instead of
    crushing the title to zero width. */
-.lys-sheet.is-docked .lys-head { flex-direction: column; flex-wrap: nowrap; align-items: stretch; gap: 10px; padding: 16px 18px 12px 22px; }
+.lys-sheet.is-docked .lys-head { flex-direction: column; align-items: stretch; gap: 10px; padding: 16px 18px 12px 22px; }
+.lys-sheet.is-docked .lys-actions { justify-content: flex-start; }
 
 /* The docked column is the surface these lyrics are actually read on — it is what
    opens from a bucket's album modal — and it had the SMALLEST type in the app
@@ -631,7 +637,8 @@
 /* narrow (mobile float, no dock) — the header can't fit identity + all controls
    on one row, so stack them (same remedy as the docked column). */
 @media (max-width: 767px) {
-	.lys-head { flex-direction: column; flex-wrap: nowrap; align-items: stretch; gap: 10px; }
+	.lys-head { flex-direction: column; align-items: stretch; gap: 10px; }
+	.lys-actions { justify-content: flex-start; }
 	.ctx-panel-mobile { width: min(100%, 720px); max-height: calc(100vh - 48px); }
 	.ctx-head-actions { margin-left: 0; }
 	.ctx-tabs { align-self: flex-start; }
