@@ -2,6 +2,7 @@
 import { Font } from 'astro:assets'
 import { ClientRouter } from 'astro:transitions'
 import { SITE } from '@constants'
+import { themeColor } from '../design/colors'
 import SkipNavLink from '@components/a11y/skip-nav-link.astro'
 import Header from '@components/header.astro'
 import Footer from '@components/footer.astro'
@@ -42,7 +43,7 @@ const popstateClaimBridge = `addEventListener('popstate', (e) => {
 			--color-bg (manifest theme_color ditto); apple-touch-icon + the
 			web-app-capable meta cover iOS, which ignores most of the manifest.
 		-->
-		<meta name="theme-color" content="#141312" />
+		<meta name="theme-color" content={themeColor.dark} />
 		<link rel="apple-touch-icon" href="/pwa-192x192.png" />
 		<meta name="mobile-web-app-capable" content="yes" />
 		<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
