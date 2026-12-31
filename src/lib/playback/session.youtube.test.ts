@@ -371,6 +371,41 @@ message: '다른 영상을 골라주세요',
   })
 })
 
+describe('presses the now-playing card sends through the session', () => {
+  it('leaves no video on the bar when 이어듣기 closes it and Spotify then fails', async () => {
+    await startYouTube()
+    mocks.spotifyPlay.mockImplementationOnce(() => afterDelay(100, () => ({ ok: false, reason: 'transient', message: '실패' })))
+
+    await finish(playbackSession.playUris(['spotify:track:last']))
+
+    expect(playbackSession.getSnapshot()).toMatchObject({ external: null, playing: false, rung: null })
+  })
+
+  it('records where 이어듣기 put the sound', async () => {
+    mocks.spotifyPlay.mockImplementationOnce(() => afterDelay(100, () => ({ ...SPOTIFY_OK, rung: 'in-page', degraded: true })))
+
+    await finish(playbackSession.playUris(['spotify:track:last']))
+
+    expect(playbackSession.getSnapshot()).toMatchObject({ rung: 'in-page', degraded: true, notice: { tone: 'degraded' } })
+  })
+
+  it('reads the new song after a skip outside the queue', async () => {
+    mocks.live.mockImplementation(() => afterDelay(50, () => spotifyLive('phone-one')))
+    await finish(playbackSession.syncFromLive())
+    mocks.live.mockImplementation(() => afterDelay(50, () => spotifyLive('phone-two')))
+    // The real adapter announces the command before it resolves.
+    mocks.spotifyCommand.mockImplementationOnce(() => afterDelay(100, () => {
+      window.dispatchEvent(new Event('myblog:playback-changed'))
+      return { ok: true }
+    }))
+
+    await finish(playbackSession.next())
+    await vi.advanceTimersByTimeAsync(1_000)
+
+    expect(playbackSession.getSnapshot().external?.spotifyTrackId).toBe('phone-two')
+  })
+})
+
 describe('the external watch is Spotify-only (OPS-project-stabilization Step 2A, OQ2)', () => {
   it('spends no Spotify read while YouTube is the provider', async () => {
     await startYouTube()
