@@ -372,7 +372,7 @@ describe('paused browse does not snap back on a timer', () => {
       fireEvent.keyDown(document.querySelector('.lyv-panel')!, { key: 'ArrowDown' })
       expect(focusedText()).toBe('second line')
       // ↩ is still offered — the way back exists, it just is not automatic.
-      expect(screen.getByLabelText('현재 줄로 돌아가기')).toBeTruthy()
+      expect(screen.getByText('지금 줄로')).toBeTruthy()
 
       // Four times the browse-idle window. Before Step 3 the timer fired at 3s and
       // yanked the reader back to line 1, over and over, for as long as the viewer
@@ -389,7 +389,7 @@ describe('paused browse does not snap back on a timer', () => {
       expect(focusedText()).toBe('second line')
       // And the browse is still ON, rather than silently ended with the focus
       // happening to sit where it was.
-      expect(screen.getByLabelText('현재 줄로 돌아가기')).toBeTruthy()
+      expect(screen.getByText('지금 줄로')).toBeTruthy()
     }
     finally {
       vi.useRealTimers()
@@ -429,7 +429,7 @@ describe('paused browse does not snap back on a timer', () => {
     setSession({ playing: false, anchor: { ms: 3_000, wallMs: performance.now() } })
 
     expect(focusedText()).toBe('second line')
-    expect(screen.getByLabelText('현재 줄로 돌아가기')).toBeTruthy()
+    expect(screen.getByText('지금 줄로')).toBeTruthy()
   })
 
   it('returns to follow when playback resumes', async () => {
@@ -593,91 +593,6 @@ describe('a paused re-anchor still moves the line when nobody is browsing', () =
 
 // ── ARCH-playback-authority-convergence Step 4 ──────────────────────────────
 
-describe('the handoff to the full reading sheet (G5)', () => {
-  it('offers 전체 가사 only when the host can actually mount the sheet', async () => {
-    await open()
-    // The site-wide viewer host passes no handler in this render, and the button
-    // is therefore absent rather than present-and-dead. That distinction is the
-    // point of the step: `곡 정보` shipped as a button wired to a no-op on two
-    // surfaces, and a second one would be the same defect with a new label.
-    expect(screen.queryByText('전체 가사')).toBeNull()
-  })
-
-  it('hands the sheet this track and what the head knows about it', async () => {
-    const onOpenFullLyrics = vi.fn()
-    render(
-      <LyricsViewer
-	spotifyTrackId="track-1"
-	canRefresh
-	initialTrack="So What"
-	initialArtist="Miles Davis"
-	initialAlbumCoverUrl="https://cover.test/a.jpg"
-	onOpenFullLyrics={onOpenFullLyrics}
-	onClose={() => {}}
-      />,
-    )
-    await screen.findByText('second line')
-    await settle()
-
-    fireEvent.click(screen.getByText('전체 가사'))
-
-    expect(onOpenFullLyrics).toHaveBeenCalledWith('track-1', {
-      track: 'So What',
-      artist: 'Miles Davis',
-      cover: 'https://cover.test/a.jpg',
-    })
-  })
-
-  // Review finding. It was gated on `settingsReady` — "this track has synced
-  // lyrics" — which hid the handoff on precisely the tracks whose sheet is worth
-  // opening for its own sake: `useLyricsDocument` keeps annotations for a track
-  // whose `availability` is not `ok`, because a track can carry commentary and no
-  // lyric at all.
-  it('offers it for a track that has commentary but no lyric', async () => {
-    mocks.getLyrics.mockResolvedValue({
-      availability: 'unavailable',
-      normalizer_version: 1,
-      trackable: false,
-      annotations: [{ id: 1, fragment: 'a line', body_ko: '해설', votes_total: 2, status: 'ok', occurrences: 1, disputed: false, translation_status: 'done' }],
-    } as unknown as LyricsResponse)
-    render(<LyricsViewer spotifyTrackId="track-1" canRefresh onOpenFullLyrics={() => {}} onClose={() => {}} />)
-    await screen.findByText('아직 가사가 없어요')
-    await settle()
-
-    // The handoff names what is waiting on the sheet (2026-10-19 UX pass).
-    expect(screen.getByRole('button', { name: '전체 가사, 해설 1개' })).toBeTruthy()
-  })
-
-  it('does not offer it when there is nothing at all to read', async () => {
-    // The control for the test above: no lyric AND no commentary is a sheet with
-    // nothing in it, and the handoff stays hidden.
-    mocks.getLyrics.mockResolvedValue({
-      availability: 'unavailable',
-      normalizer_version: 1,
-      trackable: false,
-      annotations: [],
-    } as unknown as LyricsResponse)
-    render(<LyricsViewer spotifyTrackId="track-1" canRefresh onOpenFullLyrics={() => {}} onClose={() => {}} />)
-    await screen.findByText('아직 가사가 없어요')
-    await settle()
-
-    expect(screen.queryByText('전체 가사')).toBeNull()
-  })
-
-  it('does not offer it on the queue screen, where there are no lyrics to read', async () => {
-    render(
-      <LyricsViewer spotifyTrackId="track-1" canRefresh onOpenFullLyrics={() => {}} onClose={() => {}} />,
-    )
-    await screen.findByText('second line')
-    await settle()
-    expect(screen.getByText('전체 가사')).toBeTruthy()
-
-    fireEvent.click(screen.getByLabelText('대기열'))
-
-    await waitFor(() => expect(screen.queryByText('전체 가사')).toBeNull())
-  })
-})
-
 describe('the viewer reads the same document lifecycle as the sheet (G3/G4)', () => {
   // The sibling of lyricsDocument.test.tsx's burst case, on the OTHER surface.
   // Both screens call `useLyricsDocument`, so this is the assertion that the
@@ -693,7 +608,7 @@ describe('the viewer reads the same document lifecycle as the sheet (G3/G4)', ()
       }
       mocks.getLyrics.mockResolvedValueOnce(pending).mockResolvedValue(done)
       await open()
-      expect(screen.getByText('번역 대기 중 · 확인')).toBeTruthy()
+      expect(screen.getByText('번역 준비 중')).toBeTruthy()
       expect(screen.queryByText('first line (ko)')).toBeNull()
 
       await act(async () => {
@@ -726,18 +641,18 @@ describe('the viewer reads the same document lifecycle as the sheet (G3/G4)', ()
       mocks.getLyrics.mockResolvedValueOnce(pending).mockResolvedValue(done)
       await open()
 
-      const region = document.querySelector('.lyv-tr-cluster')
+      const region = document.querySelector('.lyv-artist')
       expect(region?.getAttribute('aria-live')).toBe('polite')
-      expect(region?.textContent).toContain('번역 대기 중')
+      expect(region?.textContent).toContain('번역 준비 중')
 
       await act(async () => {
         await vi.advanceTimersByTimeAsync(TRANSLATION_RETRY_MS[0] + 100)
       })
       await waitFor(() => expect(screen.getByText('first line (ko)')).toBeTruthy())
 
-      expect(document.querySelector('.lyv-tr-cluster')).toBe(region)
+      expect(document.querySelector('.lyv-artist')).toBe(region)
       expect(region?.getAttribute('aria-live')).toBe('polite')
-      expect(region?.textContent).toContain('번역')
+      expect(region?.textContent).not.toContain('번역 준비 중')
     }
     finally {
       vi.useRealTimers()
@@ -751,7 +666,10 @@ describe('provider-safe live lyrics refresh', () => {
     mocks.currentSpotifyTrackId.mockReturnValue('track-1')
     setSession({ playing: false, anchor: { ms: 55_000, wallMs: performance.now() }, durationMs: 180_000 })
     await open()
-    fireEvent.click(screen.getByLabelText('현재 재생 새로고침'))
+    mocks.currentSpotifyTrackId.mockReturnValue(null)
+    act(() => {
+      document.dispatchEvent(new Event('visibilitychange'))
+    })
     await waitFor(() => expect(mocks.syncFromLive).toHaveBeenCalledOnce())
     expect(mocks.readLivePlayback).not.toHaveBeenCalled()
     await waitFor(() => expect(focusedText()).toBe('second line'))
@@ -781,7 +699,10 @@ describe('provider-safe live lyrics refresh', () => {
       finish = resolve
     }))
     await open()
-    fireEvent.click(screen.getByLabelText('현재 재생 새로고침'))
+    mocks.currentSpotifyTrackId.mockReturnValue(null)
+    act(() => {
+      document.dispatchEvent(new Event('visibilitychange'))
+    })
     mocks.provider = { provider: 'youtube', trackId: 'catalog-1', videoId: 'video-1', title: 'YouTube song' }
     await act(async () => {
       finish({ state: 'paused', trackId: 'old-spotify-song', progressMs: 0, readAtMs: 0, durationMs: 180_000, artists: [] })

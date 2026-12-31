@@ -48,3 +48,28 @@ export function readStoredStyle(): LyvStyle {
     return 'blur'
   }
 }
+
+/**
+ * The lyrics screen's own reading of that choice: 또렷하게 unless 흐리게 was
+ * picked. The mini player keeps `readStoredStyle`.
+ */
+export function readViewerStyle(): LyvStyle {
+  try {
+    return localStorage.getItem(STYLE_KEY) === 'blur' ? 'blur' : 'flat'
+  }
+  catch {
+    return 'flat'
+  }
+}
+
+/** localStorage key for the lyrics screen's 번역 함께 보기 setting (on unless 'off'). */
+export const TRANSLATION_KEY = 'lyv:translation'
+
+export function readShowTranslation(): boolean {
+  try {
+    return localStorage.getItem(TRANSLATION_KEY) !== 'off'
+  }
+  catch {
+    return true
+  }
+}

@@ -72,15 +72,10 @@
 // (keeper decision 2026-07-20: behavior D kept, A's pill removed — its ring
 // survives as the browse countdown). Explicit line taps still re-anchor.
 //
-// FEAT-lyrics-viewer-controls Step 2 replaces the interim bottom rail with a
-// header ⚙ settings popover for the backdrop style and regroups the header
-// controls into a quieter actions cluster.
-//
-// FEAT-lyrics-translation Step 4: a 번역 toggle interleaves each segment's
-// `text_ko` dimmed under its original line (the focus/nav unit stays the
-// original segment), and a 번역 요청 button drives the request lifecycle
-// (none/failed/stale → request → 요청됨). Korean-dominant tracks get no
-// request button — nothing to translate.
+// The screen itself is the lyrics-only design (owner, 2026-12-31): no 번역,
+// 전체 가사, 다른 가사, refresh or ⚙ button. A missing translation is asked for on
+// its own (useAutoTranslate), the position follows on its own, and the display
+// settings live on /settings.
 //
 // ARCH-playback-authority-convergence Step 4 continues that lifecycle past
 // 요청됨, which used to be where it stopped: the chip is a 확인 button, and
@@ -91,7 +86,7 @@
 // FEAT-lyrics-auto-progression Step 2 is visual-only (album-blur backdrop +
 // always-dark + large sans-serif typography); it lives in the `.lyv-*` CSS.
 import type { ClockAnchor } from '@lib/clockEstimate'
-import type { CSSProperties, KeyboardEvent, PointerEvent as ReactPointerEvent, WheelEvent } from 'react'
+import type { CSSProperties, KeyboardEvent, ReactNode, PointerEvent as ReactPointerEvent, WheelEvent } from 'react'
 import type { LyricsResponse, LyricsSegment } from './lyrics.api'
 import type { QueueEntry, QueueResult } from './queue.api'
 import type { LivePlayback } from './playback.api'
@@ -106,17 +101,15 @@ import { canControlPlayback } from '@lib/playback/ownership'
 import { PlaybackOwnerBanner } from '../playback/PlaybackOwnerBanner'
 import { MYBLOG_PLAYBACK_CHANGED } from '@lib/spotifyPlayback'
 import { useDismissable } from '@lib/useDismissable'
-import { isOwnerUser } from '@lib/owner'
 import { useScrollLock } from '@lib/useScrollLock'
 import { ArtistNames } from '../NowPlaying'
 import { readLivePlayback } from './playback.api'
 import { readQueue } from './queue.api'
-import { TR_REQUEST_FAILED, useLyricsDocument } from './useLyricsDocument'
-import { LyricFontPicker } from './LyricFontPicker'
-import { useLyricFont } from './lyricFont'
-import { LyricsLine, readStoredStyle, STYLE_KEY } from './LyricsLine'
-import type { LyvStyle } from './LyricsLine'
-import { LyricsCandidatePanel } from './LyricsCandidatePanel'
+import { useLyricsDocument } from './useLyricsDocument'
+import { loadLyricFonts, useLyricFont } from './lyricFont'
+import { LyricsLine, readShowTranslation, readViewerStyle } from './LyricsLine'
+import { sentenceSpans } from './sentenceSpans'
+import { useAutoTranslate, useBriefly } from './useAutoTranslate'
 import type { ReportOutcome } from './lyricsReport.api'
 import { reportLyrics } from './lyricsReport.api'
 
@@ -176,8 +169,17 @@ const END_GRACE_MS = 1500
  */
 const END_CONFIRM_TRIES = 4
 const END_CONFIRM_GAP_MS = 500
-/** Idle snap-back delay for the un-dimmed browse window (and its countdown ring). */
+/** Idle snap-back delay for the un-dimmed browse window. */
 const BROWSE_IDLE_MS = 3000
+/** On a phone the skip and queue buttons leave this long after the last touch. */
+const CONTROLS_HIDE_MS = 3000
+/** How long a passing sentence stays where the artist name is. */
+const NOTE_MS = 4000
+/** The two-column layout (lyricsViewer.css). Its controls are always shown. */
+const WIDE_QUERY = '(min-width: 1024px) and (min-height: 600px)'
+const NOTHING_PLAYING = '재생 중인 곡이 없어요'
+/** The lyric lines' own Korean font; the site loads Plex for Latin only. */
+const VIEWER_KO_FONT = { family: 'viewer-default-ko', label: '', note: '', css: 'IBM+Plex+Sans+KR:wght@500;600' }
 /**
  * Minimum spacing between event-driven re-anchor reads (FEAT-lyrics-sync-
  * precision Step 2). A floor, NOT a cadence — nothing schedules a read, this
@@ -290,6 +292,40 @@ async function readYouTubeLyricsPlayback(): Promise<LivePlayback> {
   }
 }
 
+function icon(size: number, children: ReactNode, strokeWidth = 1.8, fill = 'none') {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill={fill} stroke="currentColor" strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      {children}
+    </svg>
+  )
+}
+const ICON_CLOSE = icon(24, <path d="M6 6l12 12M18 6L6 18" />)
+const ICON_BACK = icon(24, <path d="M15 5l-7 7 7 7" />)
+const ICON_UP = icon(18, <path d="M12 19V5M6 11l6-6 6 6" />, 2.2)
+const ICON_PAUSE = icon(36, <path d="M8.5 5.5v13M15.5 5.5v13" />, 3)
+const ICON_PLAY = icon(36, <path d="M8 5.5v13l11-6.5z" />, 1.8, 'currentColor')
+const PREV_PATHS = (
+  <>
+    <path d="M18 6v12l-9-6z" />
+    <path d="M6 6v12" fill="none" />
+  </>
+)
+const NEXT_PATHS = (
+  <>
+    <path d="M6 6v12l9-6z" />
+    <path d="M18 6v12" fill="none" />
+  </>
+)
+const QUEUE_PATHS = (
+  <>
+    <path d="M4 6h16M4 12h10M4 18h10" />
+    <path d="M18 12v6.5l4-3.2z" fill="currentColor" />
+  </>
+)
+const ICON_PREV = icon(28, PREV_PATHS, 1.8, 'currentColor')
+const ICON_NEXT = icon(28, NEXT_PATHS, 1.8, 'currentColor')
+const ICON_QUEUE = icon(24, QUEUE_PATHS)
+
 // Step 3b confirmation lines. `error` keeps the button (as 다시 신고) next to its line.
 const REPORT_TEXT: Record<ReportOutcome, string> = {
   reported: '신고했어요. 확인할게요',
@@ -298,7 +334,7 @@ const REPORT_TEXT: Record<ReportOutcome, string> = {
   error: '신고를 보내지 못했어요',
 }
 
-export function LyricsViewer({ spotifyTrackId, initialProgressMs = null, initialProgressAtMs = null, initialDurationMs = null, initialAlbumCoverUrl = null, initialTrack = null, initialArtist = null, initialArtists = [], canRefresh = false, onOpenFullLyrics, onClose }: {
+export function LyricsViewer({ spotifyTrackId, initialProgressMs = null, initialProgressAtMs = null, initialDurationMs = null, initialAlbumCoverUrl = null, initialTrack = null, initialArtist = null, initialArtists = [], canRefresh = false, onClose }: {
   spotifyTrackId: string
   /** One-shot playback position from the dynamic entry; seeds the initial focus and continuous clock anchor. */
   initialProgressMs?: number | null
@@ -315,13 +351,6 @@ export function LyricsViewer({ spotifyTrackId, initialProgressMs = null, initial
   initialArtists?: Array<{ id: string, name: string }>
   /** Show the manual-refresh control (dynamic entry only — the debug entry has no playback binding). */
   canRefresh?: boolean
-  /**
-   * G5 (ARCH-playback-authority-convergence Step 4) — hand off to the static
-   * reading sheet for the SAME track. Optional on purpose: the control renders
-   * only where the host can actually mount a `LyricsSheet`, so this never
-   * becomes a second `트랙 정보` (G2 — a button wired to a no-op).
-   */
-  onOpenFullLyrics?: (spotifyTrackId: string, meta: { track: string | null, artist: string | null, cover: string | null }) => void
   onClose: () => void
 }) {
   // Track id is internal state (seeded from the prop) so a manual refresh can
@@ -335,9 +364,11 @@ export function LyricsViewer({ spotifyTrackId, initialProgressMs = null, initial
   // hook can call it while everything it touches is still declared further down.
   const seedFromLoad = useRef<(data: LyricsResponse) => void>(() => {})
   const doc = useLyricsDocument(trackId, { onLoaded: data => seedFromLoad.current(data) })
-  const { phase, segs, n, annotations, translation, koreanDominant, showKo, setShowKo, requesting, checkingTr, emptyText } = doc
-  // What the sheet can show: in text or in its drawer. `section` rows render nowhere.
-  const readableAnnos = annotations.filter(a => a.status !== 'section').length
+  const { phase, segs, n, emptyText } = doc
+  // The 번역 함께 보기 setting (/settings), read once per open.
+  const [wantsKo] = useState(readShowTranslation)
+  const showKo = doc.showKo && wantsKo
+  const translationNote = useAutoTranslate(doc, trackId, wantsKo)
   const [focus, setFocus] = useState(0)
   // Album cover for the blur backdrop (FEAT-lyrics-auto-progression Step 2).
   // Visual-only state: seeded from the entry prop, refreshed alongside each
@@ -346,24 +377,12 @@ export function LyricsViewer({ spotifyTrackId, initialProgressMs = null, initial
   const [coverUrl, setCoverUrl] = useState<string | null>(initialAlbumCoverUrl)
   // Track title/artist for the header (live entry only; refreshed per re-sync).
   const [meta, setMeta] = useState<{ track: string | null, artist: string | null, artists: Array<{ id: string, name: string }> }>({ track: initialTrack, artist: initialArtist, artists: initialArtists })
-  // Viewer style variant: 'blur' = the Spotify-like centered album-blur look,
-  // 'flat' = the Apple-Music-like left-aligned flat wash (owner request
-  // 2026-07-06, reference screenshot). Persisted per browser.
-  const [lyvStyle, setLyvStyle] = useState<LyvStyle>(readStoredStyle)
+  // Backdrop style, chosen on /settings: 'flat' (또렷하게, the default) or 'blur'.
+  const [lyvStyle] = useState(readViewerStyle)
   const { face, loaded: fontLoaded } = useLyricFont('viewer')
-  const pickStyle = (s: LyvStyle) => {
-    setLyvStyle(s)
-    try {
-      localStorage.setItem(STYLE_KEY, s)
-    }
-    catch { /* private mode — the choice just doesn't persist */ }
-  }
-  // How far ahead of the true position the focus is computed, per style — see
-  // BLUR_LEAD_MS / FLAT_LEAD_MS. Derived (not state) so switching style in the
-  // ⚙ popover retimes the viewer on the next render; the boundary scheduler
-  // lists it as a dep so an open track re-arms immediately rather than at the
-  // next line.
-  const leadMs = leadMsForStyle(lyvStyle)
+  useEffect(() => loadLyricFonts([VIEWER_KO_FONT]), [])
+  // Both styles change colour at once, with no ramp to lead into.
+  const leadMs = leadMsForStyle('flat')
   const panelRef = useRef<HTMLDivElement>(null)
   const scrollRef = useRef<HTMLDivElement>(null)
   const listRef = useRef<HTMLDivElement>(null)
@@ -378,40 +397,14 @@ export function LyricsViewer({ spotifyTrackId, initialProgressMs = null, initial
   // Whether the row carries timestamps auto-advance can consume. Computed from
   // the loaded phase; plain-only rows (trackable === false) are manual-only.
   const trackable = phase.k === 'ready' && phase.data.availability === 'ok' && phase.data.trackable
-  const settingsReady = phase.k === 'ready' && phase.data.availability === 'ok' && n > 0
-  const [settingsOpen, setSettingsOpen] = useState(false)
-  const settingsPopoverRef = useRef<HTMLDivElement>(null)
-  const settingsTriggerRef = useRef<HTMLButtonElement>(null)
-  const closeSettings = useCallback(() => setSettingsOpen(false), [])
-  const isSettingsOpen = settingsOpen && settingsReady
-  // FEAT-lyrics-match-correction Step 3a: the owner's candidate panel ("다른 가사"). The
-  // server's require_owner is the gate; this only keeps a member's head free of a control
-  // that would 403. Offered on every loaded state — "가사 없음" and a wrong "unavailable"
-  // are exactly what the owner fixes from it. Closed on a track swap: it is per track.
-  const [isOwner, setIsOwner] = useState(false)
-  // Step 3b: until the owner check settles, neither the owner's nor a member's control shows,
-  // so the owner never flashes the member's "가사가 틀려요".
-  const [ownerKnown, setOwnerKnown] = useState(false)
-  const [candidatesOpen, setCandidatesOpen] = useState(false)
-  useEffect(() => {
-    let live = true
-    void isOwnerUser().then((owner) => {
-      if (live) {
-        setIsOwner(owner)
-        setOwnerKnown(true)
-      }
-    })
-    return () => {
-      live = false
-    }
-  }, [])
-  // FEAT-lyrics-match-correction Step 3b: a member's one-tap "가사가 틀려요". It records a
-  // report for the owner and never changes the lyrics; the result is a confirmation line.
+  const hasLines = phase.k === 'ready' && phase.data.availability === 'ok' && n > 0
+  // FEAT-lyrics-match-correction Step 3b: a one-tap "가사가 틀려요". It records a
+  // report and never changes the lyrics; the owner reports too, and picks other
+  // lyrics on the admin report screen.
   // Per track: reset on a track swap. `reportFor` drops a reply that lands after a swap.
   const [report, setReport] = useState<'idle' | 'sending' | ReportOutcome>('idle')
   const reportFor = useRef(trackId)
   useEffect(() => {
-    setCandidatesOpen(false)
     setReport('idle')
     reportFor.current = trackId
   }, [trackId])
@@ -423,26 +416,6 @@ export function LyricsViewer({ spotifyTrackId, initialProgressMs = null, initial
         setReport(outcome)
     })
   }, [trackId])
-  // Nested dismissable: ESC closes settings first, then the viewer on the next
-  // press. Focus stays on the trigger while picking for live comparison.
-  useDismissable(isSettingsOpen, closeSettings, settingsPopoverRef, { trapFocus: false, autoFocus: false })
-  // Outside-pointerdown close (useDismissable doesn't cover outside-click).
-  useEffect(() => {
-    if (!isSettingsOpen)
-      return
-    const onDown = (e: PointerEvent) => {
-      const t = e.target as Node
-      if (settingsPopoverRef.current?.contains(t) || settingsTriggerRef.current?.contains(t))
-        return
-      setSettingsOpen(false)
-    }
-    document.addEventListener('pointerdown', onDown, true)
-    return () => document.removeEventListener('pointerdown', onDown, true)
-  }, [isSettingsOpen])
-  useEffect(() => {
-    if (!settingsReady)
-      setSettingsOpen(false)
-  }, [settingsReady])
 
   // ── Queue screen (FEAT-lyrics-viewer-playback Step 2) ────────────────────
   // A VIEW swap, not an overlay: the queue replaces the panel body while the
@@ -582,7 +555,6 @@ export function LyricsViewer({ spotifyTrackId, initialProgressMs = null, initial
   // the estimate by default. Browse input pauses that loop only while a live
   // anchor exists; plain/no-seed rows retain today's unrestricted manual nav.
   const [suspended, setSuspended] = useState(false)
-  const [ringRestart, setRingRestart] = useState(0)
   const suspendTimer = useRef<number | null>(null)
 
   const clearSuspendTimer = () => {
@@ -630,8 +602,6 @@ export function LyricsViewer({ spotifyTrackId, initialProgressMs = null, initial
     // when playback resumes (the effect below), never on a timer over silence.
     if (!playing)
       return
-    // Every browse input extends the timer, so the ring restarts with it.
-    setRingRestart(k => k + 1)
     suspendTimer.current = window.setTimeout(returnToFollow, BROWSE_IDLE_MS)
   }
 
@@ -803,7 +773,6 @@ export function LyricsViewer({ spotifyTrackId, initialProgressMs = null, initial
   // from the fresh position); same track → re-seed the continuous anchor +
   // recompute focus from the fresh position (drift correction); stopped → say
   // so — never substitute a recent track (RFC).
-  const [refreshing, setRefreshing] = useState(false)
   const [notice, setNotice] = useState<string | null>(null)
   // FEAT-lyrics-viewer-playback Step 1 — a read requested while one is in
   // flight is REMEMBERED, not dropped. `refreshing` state alone made a second
@@ -851,7 +820,6 @@ export function LyricsViewer({ spotifyTrackId, initialProgressMs = null, initial
       return 'queued'
     }
     refreshingRef.current = true
-    setRefreshing(true)
     try {
       const provider = providerStore.getSnapshot()
       const r = await readForRefresh(provider.provider === 'youtube')
@@ -893,7 +861,7 @@ export function LyricsViewer({ spotifyTrackId, initialProgressMs = null, initial
         }
       }
       else if (r.state === 'idle') {
-        setNotice('재생 중인 곡이 없어요')
+        setNotice(NOTHING_PLAYING)
         setPlaying(false)
         setContext(null)
       }
@@ -904,7 +872,6 @@ export function LyricsViewer({ spotifyTrackId, initialProgressMs = null, initial
     }
     finally {
       refreshingRef.current = false
-      setRefreshing(false)
       // Exactly one catch-up read, whatever piled up behind this one — the
       // queue is a boolean, so a burst collapses to a single trailing read
       // rather than replaying every dropped call (D28: still no polling).
@@ -1157,11 +1124,13 @@ export function LyricsViewer({ spotifyTrackId, initialProgressMs = null, initial
       // session's burst settled on a stop. Say so, as this viewer's own burst would.
       if (deferredEnd.current === trackId && !sessionState.playing && sessionState.currentItemId == null && sessionState.external == null) {
         setPlaying(false)
-        setNotice('재생 중인 곡이 없어요')
+        setNotice(NOTHING_PLAYING)
       }
       return
     }
     deferredEnd.current = null
+    if (sessionState.playing)
+      setNotice(v => (v === NOTHING_PLAYING ? null : v))
     if (sessionTrackId !== trackId) {
       // OPS-project-stabilization Step 2A (finding B): "session-confirmed beats a
       // viewer-local guess" holds only while the session's answer is the NEWER one.
@@ -1206,17 +1175,6 @@ export function LyricsViewer({ spotifyTrackId, initialProgressMs = null, initial
     setPlayhead(sessionState.anchor.ms, sessionState.anchor.wallMs, sessionState.durationMs)
     applyAnchor(sessionState.anchor.ms, sessionState.anchor.wallMs, sessionState.playing)
   }, [sessionState.anchor, sessionState.playing, sessionState.durationMs, sessionState.currentItemId, sessionState.external, trackId])
-
-  const requestTr = async () => {
-    const r = await doc.requestTr()
-    // `dropped` touches nothing: the press was never sent, so it has no news —
-    // and clearing the notice here used to wipe an unrelated one (a 재생 중인 곡
-    // 없음, say) on nothing more than a double-tap.
-    if (r === 'ok')
-      setNotice(null)
-    else if (r === 'failed')
-      setNotice(TR_REQUEST_FAILED)
-  }
 
   /**
    * An explicit line tap is a SEEK (ARCH-playback-authority-convergence Step 1).
@@ -1322,19 +1280,12 @@ export function LyricsViewer({ spotifyTrackId, initialProgressMs = null, initial
     }
   }
 
-  // 번역 toggle interleaves/removes ko lines and the style variant changes
-  // alignment/type size → line heights change → offsets must be re-measured
-  // (ordered before the centering effect below, which re-applies the
-  // now-fresh center on the same commit).
-  //
-  // `notice` joins them (FEAT-lyrics-viewer-playback Step 1): `.lyv-note` is a
-  // flow sibling of `.lyv-body`, so showing or hiding it changes `.lyv-scroll`'s
-  // clientHeight — and the cache holds `boxH`, not just line offsets. That was
-  // already true before the transport bar; the bar's failure line makes it
-  // reachable often enough to matter, since every degraded command writes one.
+  // A translation arriving (or a new track's) changes every line's height, so
+  // measure again and land at once: the sung line stays where it was.
   useEffect(() => {
     measureRef.current = null
-  }, [showKo, lyvStyle, notice])
+    positionedRef.current = false
+  }, [showKo])
 
   // Another typeface, or its file landing, moves every line. Land on the line at
   // once: a glide from the old layout would read as the song jumping.
@@ -1365,7 +1316,7 @@ export function LyricsViewer({ spotifyTrackId, initialProgressMs = null, initial
     // no animation either way (CSS transition: none under the media query).
     applyCenter(focus, !positionedRef.current)
     positionedRef.current = true
-  }, [focus, n, showKo, lyvStyle, notice, view, face, fontLoaded])
+  }, [focus, n, showKo, view, face, fontLoaded])
 
   // Re-center instantly on viewport changes (rotation, keyboard, resize) —
   // sizes changed, so drop the offset cache before re-measuring.
@@ -1506,6 +1457,32 @@ export function LyricsViewer({ spotifyTrackId, initialProgressMs = null, initial
       return playbackSession.watchExternalPlayback()
   }, [canRefresh])
 
+  // On a phone, previous / next / queue show on a touch and leave again. Play
+  // and close never move. They stay while there is nothing to read.
+  const [awake, setAwake] = useState(true)
+  const awakeTimer = useRef<number | null>(null)
+  const wake = useCallback(() => {
+    setAwake(true)
+    if (awakeTimer.current != null)
+      window.clearTimeout(awakeTimer.current)
+    awakeTimer.current = window.setTimeout(() => setAwake(false), CONTROLS_HIDE_MS)
+  }, [])
+  useEffect(() => {
+    wake()
+    return () => {
+      if (awakeTimer.current != null)
+        window.clearTimeout(awakeTimer.current)
+    }
+  }, [wake])
+  const controlsShown = awake || !playing || view === 'queue' || !hasLines
+  // A tap made while they were hidden only brings them back: lines fill the
+  // screen, so revealing would otherwise seek.
+  const revealingTap = useRef(false)
+  const onPanelPointerDown = () => {
+    revealingTap.current = !controlsShown && !window.matchMedia?.(WIDE_QUERY).matches
+    wake()
+  }
+
   // Vertical swipe/drag = manual navigation (touch-action: none on the scroll
   // area hands touch pans to us). Dragging up (finger/pointer moves up) reads
   // forward, matching natural scroll direction. A real drag suppresses the
@@ -1537,8 +1514,10 @@ export function LyricsViewer({ spotifyTrackId, initialProgressMs = null, initial
     // Idle = no input at all, so EVERY moved event extends the window (like
     // wheel) — extending only on applied line steps would let the return fire
     // under a finger resting mid-drag.
-    if (d.moved)
+    if (d.moved) {
       armSuspend()
+      wake()
+    }
     const want = Math.trunc(-dy / DRAG_STEP)
     if (want !== d.applied) {
       step(want - d.applied)
@@ -1556,6 +1535,7 @@ export function LyricsViewer({ spotifyTrackId, initialProgressMs = null, initial
     // Wheel streams are synthetic browse input already; every event extends
     // suspend even when accumulated delta has not crossed a line yet.
     armSuspend()
+    wake()
     wheelAcc.current += e.deltaY
     if (Math.abs(wheelAcc.current) >= WHEEL_STEP) {
       step(Math.sign(wheelAcc.current))
@@ -1564,6 +1544,8 @@ export function LyricsViewer({ spotifyTrackId, initialProgressMs = null, initial
   }
 
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
+    revealingTap.current = false
+    wake()
     if (e.key === 'ArrowDown') {
       e.preventDefault()
       armSuspend()
@@ -1586,11 +1568,30 @@ export function LyricsViewer({ spotifyTrackId, initialProgressMs = null, initial
   const onLineTap = useCallback((i: number) => {
     if (suppressTap.current)
       return
+    if (revealingTap.current) {
+      revealingTap.current = false
+      return
+    }
     seekToLineRef.current(i)
   }, [])
   const registerLine = useCallback((i: number, el: HTMLButtonElement | null) => {
     segRefs.current[i] = el
   }, [])
+
+  const errorNote = notice ?? sessionNotice
+  const slot = errorNote ?? (hasLines && !trackable ? '직접 넘겨 보세요' : null)
+  // 재생 중인 곡이 없어요 stays until playback returns; the rest pass.
+  const shortNote = useBriefly(slot, slot === NOTHING_PLAYING ? null : NOTE_MS, trackId)
+  const status = shortNote ?? translationNote
+
+  // A sentence split over lines is lifted and spaced as one.
+  const spans = sentenceSpans(segs)
+  const grouped = spans.some(([from, to]) => to > from)
+  const sung = spans[focus]
+
+  const coverStyle = coverUrl ? { backgroundImage: `url("${coverUrl}")` } : undefined
+  const artists = (meta.artist || meta.artists.length > 0) ? <ArtistNames artists={meta.artists} text={meta.artist} /> : null
+  const transportOff = !canControl || sessionState.noActiveDevice || sessionState.pendingItemId != null || sessionState.pendingLabel != null
 
   return (
     <div className="scrim lyv-scrim" role="dialog" aria-modal="true" aria-label="가사 뷰어">
@@ -1598,292 +1599,141 @@ export function LyricsViewer({ spotifyTrackId, initialProgressMs = null, initial
 	ref={panelRef}
 	className="lyv-panel"
 	data-lyv-style={lyvStyle}
+	data-lyv-view={view}
+	data-lyv-state={hasLines ? 'lines' : phase.k === 'ready' ? 'empty' : phase.k}
+	data-lyv-controls={controlsShown ? 'shown' : 'hidden'}
 	data-lyv-browse={suspended ? '' : undefined}
+	data-lyv-manual={hasLines && !trackable ? '' : undefined}
 	onKeyDown={onKeyDown}
+	onPointerDownCapture={onPanelPointerDown}
       >
-        {/*
-          Album-blur backdrop (FEAT-lyrics-auto-progression Step 2). The real
-          cover as a CSS background-image + filter: blur() — CORS-free (no pixel
-          reads), re-renders on track swap (coverUrl state). Neutral dark when
-          no cover (static/debug entry). The viewer is always dark regardless of
-          site theme, like Spotify. `aria-hidden` + `key` keep it out of the a11y
-          tree and let the bg transition restart on swap.
-        */}
-        <div
-	className={coverUrl ? 'lyv-bg' : 'lyv-bg is-empty'}
-	aria-hidden="true"
-	style={coverUrl ? { backgroundImage: `url(${coverUrl})` } : undefined}
-        />
+        {/* The blurred cover, drawn only by the 흐리게 style. A CSS background
+            (no pixel reads), re-rendered on a track swap. */}
+        <div className={coverUrl ? 'lyv-bg' : 'lyv-bg is-empty'} aria-hidden="true" style={coverStyle} />
         <div className="lyv-bg-overlay" aria-hidden="true" />
-        <div className="lyv-head">
-          {/*
-            Back sits at the head's leading edge, not beside ✕ — it is the
-            queue screen's "up", and putting it on the right would read as a
-            second close. ☰ below toggles too, for the thumb.
-          */}
-          {view === 'queue' && (
-            <button type="button" className="lyv-btn lyv-head-back" onClick={backToLyrics} aria-label="가사로 돌아가기">←</button>
-          )}
-          <div className="lyv-head-id">
-            <span className="lyv-eyebrow mono">
-              {view === 'queue' ?
-                '대기열' :
-                (
-                  <>
-                    가사
-                    {phase.k === 'ready' && phase.data.availability === 'ok' && phase.data.source_kind ?
-                      ` · ${phase.data.source_kind}` :
-                      ''}
-                  </>
-                )}
-            </span>
-            {meta.track && (
-              <span className="lyv-title-block">
-                <span className="lyv-title">{meta.track}</span>
-                {(meta.artist || meta.artists.length > 0) && <span className="lyv-artist"><ArtistNames artists={meta.artists} text={meta.artist} /></span>}
-              </span>
-            )}
-          </div>
-          <div className="lyv-head-actions">
-            {/*
-              번역 / ↻ / ⚙ all act on the lyrics surface, which the queue screen
-              has replaced. Hiding them (rather than disabling) keeps the head
-              honest about what the current screen can do; ✕ stays because
-              closing the viewer is always available.
-            */}
-            {/*
-              ONE live region around every translation state, so 요청됨 → 번역 is
-              announced. It has to be a single wrapper outside the branches, and
-              a real browser is what proved it: React does reuse the node when
-              each branch renders its own `div.lyv-tr-cluster`, but the ATTRIBUTE
-              goes with the branch — the `done` branch did not set `aria-live`,
-              so the region silently stopped being one at the exact moment it had
-              something to announce. Verified live: the node was the same and
-              `getAttribute('aria-live')` came back `null`.
 
-              Rendered only when there IS a lifecycle to narrate: a
-              Korean-dominant track is offered no request at all, and an empty
-              cluster would still cost a gap in the head.
-            */}
-            {/* The request states are the owner's only (the POST is require_owner);
-                done and requested are reads and show for every member. */}
-            {view === 'lyrics' && phase.k === 'ready' && phase.data.availability === 'ok' && n > 0 && (translation?.status === 'done' || !koreanDominant) && (translation?.status === 'done' || translation?.status === 'requested' || doc.canRequestTr) && (
-              <div className="lyv-tr-cluster" aria-live="polite">
-                {translation?.status === 'done' ?
-                  (
-                    <>
-                      {translation.origin === 'manual' && <span className="lyv-tr-origin mono">manual</span>}
-                      <button
-	type="button"
-	className={showKo ? 'lyv-tr-btn is-on mono' : 'lyv-tr-btn mono'}
-	aria-pressed={showKo}
-	onClick={() => setShowKo(v => !v)}
-                      >
-                        번역
-                      </button>
-                    </>
-                  ) :
-                  translation?.status === 'requested' ?
-                    (
-                      /*
-                        G3 — 요청됨 was a dead chip: `requestTr` wrote it and
-                        nothing ever re-read the row, so a translation that
-                        finished while the viewer was open arrived only if the
-                        member happened to change tracks. It is the explicit
-                        re-check now; `useLyricsDocument` covers the member who
-                        never presses it with a visibility return and a bounded
-                        burst.
+        {view === 'queue' && (
+          <>
+            <button type="button" className="lyv-icon lyv-head-back" onClick={backToLyrics} aria-label="가사로 돌아가기">{ICON_BACK}</button>
+            <span className="lyv-queue-head">대기열</span>
+          </>
+        )}
+        <button type="button" className="lyv-icon lyv-close" onClick={onClose} aria-label="닫기">{ICON_CLOSE}</button>
 
-                        `aria-busy`, not `disabled`: disabling the focused control
-                        drops focus to `<body>`, and this is the one control a
-                        member presses precisely because they are waiting.
-                        Re-entrancy is already refused inside `recheck`, so the
-                        guard does not need the DOM's help.
-                      */
-                      <button
-	type="button"
-	className="lyv-tr-btn mono"
-	aria-busy={checkingTr}
-	title="번역이 끝났는지 다시 확인"
-	onClick={doc.recheckTr}
-                      >
-                        {checkingTr ? '확인 중…' : '번역 대기 중 · 확인'}
-                      </button>
-                    ) :
-                    (
-                      <button
-	type="button"
-	className="lyv-tr-btn mono"
-	disabled={requesting}
-	onClick={() => {
-                          void requestTr()
-                        }}
-                      >
-                        {translation?.status === 'failed' ? '번역 다시 요청' : translation?.status === 'stale' ? '번역 갱신' : '번역 요청'}
-                      </button>
-                    )}
+        <div className="lyv-side">
+          <div className="lyv-id">
+            <span className="lyv-art" style={coverStyle} aria-hidden="true" />
+            <div className="lyv-id-text">
+              {meta.track && <div className="lyv-title">{meta.track}</div>}
+              {/* The artist's line is also the only place the screen speaks. */}
+              <div className="lyv-artist" aria-live="polite">
+                {status ? <span role="status">{status}</span> : artists}
               </div>
-            )}
-            {/*
-              Gated on "the sheet has something to show", not on `settingsReady`
-              (which means synced lyrics exist). `useLyricsDocument` keeps
-              annotations for a track whose `availability` is not `ok` — a track
-              can carry commentary and no lyric at all — and that sheet is worth
-              reading. Gating on the viewer's own readiness would have hidden the
-              handoff on exactly those tracks.
-            */}
-            {view === 'lyrics' && onOpenFullLyrics && phase.k === 'ready' && (n > 0 || annotations.length > 0) && (
-              <button
-	type="button"
-	className="lyv-btn lyv-full-btn mono"
-	aria-label={readableAnnos > 0 ? `전체 가사, 해설 ${readableAnnos}개` : undefined}
-	onClick={() => onOpenFullLyrics(trackId, { track: meta.track, artist: meta.artist, cover: coverUrl })}
-              >
-                전체 가사
-                {/* What waits on the sheet. A badge, not words: on a 390px phone the
-                    longer label pushed ✕ onto a third head row. */}
-                {readableAnnos > 0 && <span className="lyv-full-count" aria-hidden="true">{readableAnnos}</span>}
-              </button>
-            )}
-            {view === 'lyrics' && settingsReady && !trackable && <span className="lyv-manual-note mono">직접 넘겨 보세요</span>}
-            {view === 'lyrics' && ownerKnown && !isOwner && settingsReady && (report === 'idle' || report === 'sending' || report === 'error') && (
-              <button
-	type="button"
-	className="lyv-btn lyv-full-btn mono"
-	onClick={sendReport}
-	disabled={report === 'sending'}
-              >
-                {report === 'error' ? '다시 신고' : '가사가 틀려요'}
-              </button>
-            )}
-            {view === 'lyrics' && ownerKnown && !isOwner && report !== 'idle' && report !== 'sending' && (
-              <span className="lyv-manual-note mono" role="status">
-                {REPORT_TEXT[report]}
-              </span>
-            )}
-            {view === 'lyrics' && isOwner && phase.k === 'ready' && (
-              <button
-	type="button"
-	className="lyv-btn lyv-full-btn mono"
-	onClick={() => setCandidatesOpen(true)}
-	aria-haspopup="dialog"
-              >
-                다른 가사
-              </button>
-            )}
-            {view === 'lyrics' && canRefresh && (
-              <button
-	type="button"
-	className={refreshing ? 'lyv-btn is-refreshing' : 'lyv-btn'}
-	onClick={() => {
-                  void refresh()
-                  // The one explicit "bring this screen up to date" control the
-                  // viewer has. A pending translation is part of "up to date".
-                  if (translation?.status === 'requested')
-                    doc.recheckTr()
-                }}
-	disabled={refreshing || phase.k === 'loading'}
-	aria-label="현재 재생 새로고침"
-              >
-                ↻
-              </button>
-            )}
-            {view === 'lyrics' && settingsReady && (
-              <button
-	ref={settingsTriggerRef}
-	type="button"
-	className="lyv-btn"
-	onClick={() => setSettingsOpen(open => !open)}
-	aria-label="가사 화면 설정"
-	aria-expanded={isSettingsOpen}
-	aria-haspopup="dialog"
-              >
-                ⚙
-              </button>
-            )}
-            <button type="button" className="lyv-btn" onClick={onClose} aria-label="닫기">✕</button>
+            </div>
           </div>
-          {isSettingsOpen && (
-            <div
-	ref={settingsPopoverRef}
-	className="lyv-settings-popover"
-	role="dialog"
-	aria-label="가사 화면 설정"
-	onKeyDown={e => e.stopPropagation()}
-            >
-              <section className="lyv-settings-section">
-                <span className="lyv-settings-eyebrow mono">스타일</span>
-                <div className="lyv-settings-styles" role="group" aria-label="가사 화면 스타일">
-                  <button
+
+          {/*
+            FEAT-lyrics-viewer-playback Step 1 — transport, live entries only.
+            Outside the lyrics themselves on purpose: loading, a load error and
+            "가사 없음" are exactly the states the owner needs ⏭ in.
+          */}
+          {canRefresh && (
+            <div className="lyv-transport">
+              {/* A mirror tab whose owner holds the in-page device offers to take
+                  over; the banner renders itself away otherwise. */}
+              <PlaybackOwnerBanner state={sessionState} className="lyv-owner-banner" />
+              <div className="lyv-transport-main">
+                <button
 	type="button"
-	className={lyvStyle === 'blur' ? 'lyv-settings-style is-on' : 'lyv-settings-style'}
-	onClick={() => pickStyle('blur')}
-	aria-pressed={lyvStyle === 'blur'}
-                  >
-                    <span className="lyv-settings-preview is-blur" aria-hidden="true">
-                      <span />
-                      <span />
-                      <span />
-                    </span>
-                    <span className="lyv-settings-style-label">흐리게</span>
-                  </button>
-                  <button
+	className="lyv-icon lyv-tbtn lyv-extra"
+	disabled={transportOff}
+	aria-busy={transportBusy || undefined}
+	onClick={() => {
+                    void runTransport(() => playbackSession.previous())
+                  }}
+	aria-label="이전 곡"
+                >
+                  {ICON_PREV}
+                </button>
+                <button
 	type="button"
-	className={lyvStyle === 'flat' ? 'lyv-settings-style is-on' : 'lyv-settings-style'}
-	onClick={() => pickStyle('flat')}
-	aria-pressed={lyvStyle === 'flat'}
-                  >
-                    <span className="lyv-settings-preview is-flat" aria-hidden="true">
-                      <span />
-                      <span />
-                      <span />
-                    </span>
-                    <span className="lyv-settings-style-label">또렷하게</span>
-                  </button>
-                </div>
-              </section>
-              <section className="lyv-settings-section">
-                <LyricFontPicker />
-              </section>
+	className="lyv-icon lyv-tbtn is-play"
+	disabled={transportOff}
+	aria-busy={transportBusy || undefined}
+	onClick={() => {
+                    void runTransport(() => playbackSession.togglePlay())
+                  }}
+	aria-label={playing ? '일시정지' : '재생'}
+                >
+                  {playing ? ICON_PAUSE : ICON_PLAY}
+                </button>
+                <button
+	type="button"
+	className="lyv-icon lyv-tbtn lyv-extra"
+	disabled={transportOff}
+	aria-busy={transportBusy || undefined}
+	onClick={() => {
+                    void runTransport(() => playbackSession.next())
+                  }}
+	aria-label="다음 곡"
+                >
+                  {ICON_NEXT}
+                </button>
+              </div>
+              {/* A toggle: a queue read and a transport command fail apart, so it
+                  is not gated on the buttons beside it. */}
+              <button
+	type="button"
+	className="lyv-icon lyv-tbtn lyv-extra lyv-transport-queue"
+	aria-pressed={view === 'queue'}
+	onClick={() => setView(v => (v === 'queue' ? 'lyrics' : 'queue'))}
+	aria-label="대기열"
+              >
+                {ICON_QUEUE}
+              </button>
             </div>
           )}
         </div>
 
-        {/*
-          Two sentences can reach this line: this viewer's own (a failed lyrics
-          read, a failed translation request) and `playbackSession`'s, which since
-          ARCH-playback-authority-convergence Step 1 owns every transport failure —
-          so a ⏭ that fails says the same thing here as it does in the Global
-          Player, because it IS the same string.
-        */}
-        {(notice ?? sessionNotice) && <div className="lyv-note mono" role="status">{notice ?? sessionNotice}</div>}
+        <div className="lyv-main">
+          {view === 'lyrics' && phase.k === 'loading' && <div className="lyv-status">불러오는 중…</div>}
 
-        {view === 'lyrics' && phase.k === 'loading' && <div className="lyv-status mono">불러오는 중…</div>}
+          {view === 'lyrics' && phase.k === 'error' && (
+            <div className="lyv-status">
+              <p>가사를 불러오지 못했어요</p>
+              <button type="button" className="lyv-text-btn" onClick={doc.reload}>다시 시도</button>
+            </div>
+          )}
 
-        {view === 'lyrics' && phase.k === 'error' && (
-          <div className="lyv-status">
-            <p>가사를 불러오지 못했어요</p>
-            <button type="button" className="lyv-retry mono" onClick={doc.reload}>다시 시도</button>
-          </div>
-        )}
+          {view === 'lyrics' && phase.k === 'ready' && n === 0 && (
+            <div className="lyv-status lyv-empty">
+              <span className="lyv-art" style={coverStyle} aria-hidden="true" />
+              {meta.track && (
+                <div className="lyv-empty-id">
+                  <div className="lyv-empty-title">{meta.track}</div>
+                  <div className="lyv-empty-artist">{artists}</div>
+                </div>
+              )}
+              <p>{emptyText}</p>
+            </div>
+          )}
 
-        {view === 'lyrics' && phase.k === 'ready' && n === 0 && <div className="lyv-status">{emptyText}</div>}
-
-        {view === 'queue' && (
-          <QueueScreen
+          {view === 'queue' && (
+            <QueueScreen
 	rootRef={queueRef}
+	cover={coverUrl}
 	state={queue}
 	onRetry={() => setQueueSeq(s => s + 1)}
 	onJump={jumpTo}
 	jumpDisabled={!canControl || jumpingIndex != null || nonCoalescingBlocked(sessionState)}
 	jumpingIndex={jumpingIndex}
-          />
-        )}
+            />
+          )}
 
-        {view === 'lyrics' && phase.k === 'ready' && n > 0 && (
-          <>
-            <div className="lyv-body" style={{ '--lyric-face': face || undefined } as CSSProperties}>
-              <div
+          {view === 'lyrics' && hasLines && (
+            <>
+              <div className="lyv-body" style={{ '--lyric-face': face || undefined } as CSSProperties}>
+                <div
 	ref={scrollRef}
 	className="lyv-scroll"
 	onPointerDown={onPointerDown}
@@ -1891,158 +1741,54 @@ export function LyricsViewer({ spotifyTrackId, initialProgressMs = null, initial
 	onPointerUp={onPointerEnd}
 	onPointerCancel={onPointerEnd}
 	onWheel={onWheel}
-              >
-                <div className="lyv-list" ref={listRef}>
-                  {segs.map((s, i) => {
-                    const d = Math.abs(i - focus)
-                    // 3-level emphasis (FEAT-lyrics-auto-progression Step 2):
-                    // focus = current line; near = ±1 neighbor; far = the rest.
-                    // The flat variant additionally reads direction (sung vs
-                    // upcoming), so past/ahead ride along; the blur variant
-                    // has no styles for them. Only lines around the crossing
-                    // change class per step, so the memo still holds.
-                    const tier = i === focus ? 'is-focus' : d === 1 ? 'is-near' : 'is-far'
-                    const rel = i < focus ? ' is-past' : i > focus ? ' is-ahead' : ''
-                    const cls = `lyv-line ${tier}${rel}`
-                    return (
-                      <LyricsLine
+                >
+                  <div className="lyv-list" ref={listRef} data-grouped={grouped || undefined}>
+                    {segs.map((s, i) => {
+                      const d = Math.abs(i - focus)
+                      // The other lines of the sung sentence are lifted; while
+                      // there are any, the next line is not singled out.
+                      const mate = i !== focus && sung != null && i >= sung[0] && i <= sung[1]
+                      const alone = sung == null || sung[1] === sung[0]
+                      const tier = i === focus ? 'is-focus' : mate ? 'is-mate' : d === 1 && alone ? 'is-near' : 'is-far'
+                      const rel = i < focus ? ' is-past' : i > focus ? ' is-ahead' : ''
+                      const join = i < spans[i][1] ? ' join-next' : ''
+                      return (
+                        <LyricsLine
 	key={s.i}
 	i={i}
 	text={s.text}
 	textKo={showKo && s.text_ko && s.text_ko !== s.text ? s.text_ko : null}
-	cls={cls}
+	cls={`lyv-line ${tier}${rel}${join}`}
 	register={registerLine}
 	onTap={onLineTap}
-                      />
-                    )
-                  })}
+                        />
+                      )
+                    })}
+                    {/* Only below the last line. */}
+                    {report === 'idle' || report === 'sending' || report === 'error' ?
+                      (
+                        <button type="button" className="lyv-text-btn lyv-report" onClick={sendReport} disabled={report === 'sending'}>
+                          {report === 'error' ? '다시 신고' : '가사가 틀려요'}
+                        </button>
+                      ) :
+                      null}
+                    {report !== 'idle' && report !== 'sending' && <p className="lyv-report-note" role="status">{REPORT_TEXT[report]}</p>}
+                  </div>
                 </div>
               </div>
-              {/*
-                The browse snap-back ring lives INSIDE .lyv-body (moved there by
-                FEAT-lyrics-viewer-playback Step 1). It used to be absolute
-                against .lyv-panel at bottom: 28px + safe-area — exactly where
-                the transport bar now sits. .lyv-body is already a positioned
-                stacking context and it is what the bar shrinks, so anchoring
-                the ring to it keeps the ring clear of the bar with no
-                conditional offset and no safe-area arithmetic.
-                `suspended` implies a live anchor, which implies this branch
-                rendered, so the ring can never need a host that isn't here.
-              */}
               {suspended && (
-                <button type="button" className="lyv-return" onClick={returnToFollow} aria-label="현재 줄로 돌아가기">
-                  <svg className="lyv-return-ring" viewBox="0 0 20 20" aria-hidden="true">
-                    <circle className="lyv-return-ring-track" cx="10" cy="10" r="8" />
-                    {/*
-                      duration from BROWSE_IDLE_MS so tuning the idle constant can't
-                      drift from the ring. Rendered only while a timer is actually
-                      running: paused browse has none (Step 3), and a countdown ring
-                      that counts down to nothing is a promise the UI does not keep.
-                      ↩ stays — it is the way back, and it still works.
-                    */}
-                    {playing && (
-                      <circle key={ringRestart} className="lyv-return-ring-progress" cx="10" cy="10" r="8" style={{ animationDuration: `${BROWSE_IDLE_MS}ms` }} />
-                    )}
-                  </svg>
-                  <span aria-hidden="true">↩</span>
+                <button type="button" className="lyv-return" onClick={returnToFollow}>
+                  {ICON_UP}
+                  지금 줄로
                 </button>
               )}
-            </div>
-            {/* Position stays available to assistive tech without visual chrome. */}
-            <span className="lyv-sr-only" aria-live="polite">
-              {`${focus + 1} / ${n}${suspended ? ' · 따라가기 일시정지' : ''}`}
-            </span>
-          </>
-        )}
-
-        {/*
-          FEAT-lyrics-viewer-playback Step 1 — transport bar, live entries only.
-          Deliberately OUTSIDE the `ready && n > 0` fragment above: loading, a
-          load error and "가사 없음 (연주곡)" are exactly the states the owner
-          needs ⏭ in, to get off a track the viewer has nothing to show for.
-          A flex sibling of .lyv-body rather than an overlay, so .lyv-scroll's
-          clientHeight shrinks with it and applyCenter's boxH * 0.42 keeps the
-          focused line centred without touching the centring math.
-        */}
-        {canRefresh && (
-          <div className="lyv-transport">
-            {/*
-              Mirror tab whose owner holds the in-page SDK device: the audio is in
-              THAT tab, so the honest offer is the same one the Global Player makes
-              — take it over — not a row of buttons that quietly do nothing here.
-              Same predicate, same wording, one component: `PlaybackOwnerBanner`
-              renders itself away when `canControlPlayback` is true, so the guard
-              here is the banner's own. `className` only re-lays it out for this
-              grid (ARCH-playback-authority-convergence Step 1, OQ2).
-            */}
-            <PlaybackOwnerBanner state={sessionState} className="lyv-owner-banner" />
-            <div className="lyv-transport-main">
-              <button
-	type="button"
-	className="lyv-tbtn"
-	disabled={!canControl || sessionState.noActiveDevice || sessionState.pendingItemId != null || sessionState.pendingLabel != null}
-	aria-busy={transportBusy || undefined}
-	onClick={() => {
-                  void runTransport(() => playbackSession.previous())
-                }}
-	aria-label="이전 곡"
-              >
-                ⏮
-              </button>
-              <button
-	type="button"
-	className="lyv-tbtn is-play"
-	disabled={!canControl || sessionState.noActiveDevice || sessionState.pendingItemId != null || sessionState.pendingLabel != null}
-	aria-busy={transportBusy || undefined}
-	onClick={() => {
-                  void runTransport(() => playbackSession.togglePlay())
-                }}
-	aria-label={playing ? '일시정지' : '재생'}
-              >
-                {playing ? '⏸' : '▶'}
-              </button>
-              <button
-	type="button"
-	className="lyv-tbtn"
-	disabled={!canControl || sessionState.noActiveDevice || sessionState.pendingItemId != null || sessionState.pendingLabel != null}
-	aria-busy={transportBusy || undefined}
-	onClick={() => {
-                  void runTransport(() => playbackSession.next())
-                }}
-	aria-label="다음 곡"
-              >
-                ⏭
-              </button>
-            </div>
-            {/*
-              Step 2 turned this on. It is a TOGGLE, not a one-way door: the bar
-              stays put across the swap, so pressing ☰ again is the shortest way
-              back for a thumb already there (← in the head is the same action
-              for a pointer/keyboard). `aria-pressed` is what tells assistive
-              tech the two screens are one control's two states.
-              Not gated on `transportDead`: a queue READ and a transport COMMAND
-              fail independently, and a member who cannot control playback can
-              still legitimately see what is queued.
-            */}
-            <button
-	type="button"
-	className={view === 'queue' ? 'lyv-tbtn lyv-transport-queue is-on' : 'lyv-tbtn lyv-transport-queue'}
-	aria-pressed={view === 'queue'}
-	onClick={() => setView(v => (v === 'queue' ? 'lyrics' : 'queue'))}
-	aria-label="대기열"
-            >
-              <span aria-hidden="true">☰</span>
-              <span className="lyv-tbtn-label">대기열</span>
-            </button>
-          </div>
-        )}
-        {candidatesOpen && (
-          <LyricsCandidatePanel
-	spotifyTrackId={trackId}
-	onClose={() => setCandidatesOpen(false)}
-	onChanged={doc.reload}
-          />
-        )}
+              {/* Position stays available to assistive tech without visual chrome. */}
+              <span className="lyv-sr-only" aria-live="polite">
+                {`${focus + 1} / ${n}${suspended ? ' · 따라가기 일시정지' : ''}`}
+              </span>
+            </>
+          )}
+        </div>
       </div>
     </div>
   )
@@ -2059,8 +1805,9 @@ export function LyricsViewer({ spotifyTrackId, initialProgressMs = null, initial
  * the viewer or disturbs the lyrics clock running behind it, so a queue that
  * cannot be read costs the member the queue and nothing else.
  */
-function QueueScreen({ rootRef, state, onRetry, onJump, jumpDisabled, jumpingIndex }: {
+function QueueScreen({ rootRef, cover, state, onRetry, onJump, jumpDisabled, jumpingIndex }: {
 	rootRef: { current: HTMLDivElement | null }
+	cover: string | null
 	state: { k: 'loading' } | { k: 'ready', data: QueueResult }
 	onRetry: () => void
 	onJump: (index: number) => void
@@ -2070,7 +1817,7 @@ function QueueScreen({ rootRef, state, onRetry, onJump, jumpDisabled, jumpingInd
 	if (state.k === 'loading') {
 		return (
 			<div ref={rootRef} className="lyv-queue">
-				<div className="lyv-status mono">불러오는 중…</div>
+				<div className="lyv-status">불러오는 중…</div>
 			</div>
 		)
 	}
@@ -2098,7 +1845,7 @@ function QueueScreen({ rootRef, state, onRetry, onJump, jumpDisabled, jumpingInd
 				<div className="lyv-status">
 					<p>{message}</p>
 					{retryable && (
-						<button type="button" className="lyv-retry mono" onClick={onRetry}>다시 시도</button>
+						<button type="button" className="lyv-text-btn" onClick={onRetry}>다시 시도</button>
 					)}
 				</div>
 			</div>
@@ -2115,10 +1862,11 @@ function QueueScreen({ rootRef, state, onRetry, onJump, jumpDisabled, jumpingInd
 		<div ref={rootRef} className="lyv-queue">
 			<ul className="lyv-queue-list">
 				{r.current && (
-					<li className="lyv-queue-item">
+					<li className="lyv-queue-item is-current">
 						<div className="lyv-queue-row is-now">
-							<QueueRowBody badge="재생 중" entry={r.current} />
-						</div>
+              <span className="lyv-art" style={cover ? { backgroundImage: `url("${cover}")` } : undefined} aria-hidden="true" />
+              <QueueRowBody badge="재생 중" entry={r.current} />
+      </div>
 					</li>
 				)}
 				{r.items.map((it, i) => (
@@ -2142,12 +1890,12 @@ function QueueScreen({ rootRef, state, onRetry, onJump, jumpDisabled, jumpingInd
 									aria-busy={jumpingIndex === i}
 									onClick={() => onJump(i)}
 								>
-									<QueueRowBody badge={String(i + 1)} entry={it} />
+									<QueueRowBody entry={it} />
 								</button>
 							) :
 							(
 								<div className="lyv-queue-row">
-									<QueueRowBody badge={String(i + 1)} entry={it} />
+									<QueueRowBody entry={it} />
 								</div>
 							)}
 					</li>
@@ -2158,20 +1906,15 @@ function QueueScreen({ rootRef, state, onRetry, onJump, jumpDisabled, jumpingInd
 }
 
 /**
- * Badge + title/artist — byte-identical in all three row shapes (재생 중, a
- * tappable row, a uri-less inert row). Kept in one place so a later change to
- * what a row shows cannot land in two of the three and drift.
+ * Title and artist — the same in all three row shapes (재생 중, a tappable row, a
+ * uri-less inert row), so a later change cannot land in two of the three.
  */
-function QueueRowBody({ badge, entry }: { badge: string, entry: QueueEntry }) {
-	return (
-		<>
-			<span className="lyv-queue-badge mono">{badge}</span>
-			<span className="lyv-queue-text">
-				<span className="lyv-queue-title">{entry.name}</span>
-				{entry.artist && <span className="lyv-queue-artist">{entry.artist}</span>}
-			</span>
-		</>
-	)
+function QueueRowBody({ badge, entry }: { badge?: string, entry: QueueEntry }) {
+  return (
+    <span className="lyv-queue-text">
+      {badge && <span className="lyv-queue-badge">{badge}</span>}
+      <span className="lyv-queue-title">{entry.name}</span>
+      {entry.artist && <span className="lyv-queue-artist">{entry.artist}</span>}
+    </span>
+  )
 }
-
-export default LyricsViewer

@@ -3,6 +3,7 @@
 // 연동 (Last.fm 3a + Spotify 3b), 계정 삭제 (the one deliberate accent moment —
 // the member signs their own @handle to confirm, 개인정보보호법 deletion).
 // Signup entry is NOT here — it opens with 0c (Cognito self-signup + IdPs).
+import { LyricsScreenSettings } from './lyrics/LyricsScreenSettings'
 import type { Me } from './me.api'
 import { useEffect, useMemo, useState } from 'react'
 import { logout } from '@lib/auth'
@@ -425,6 +426,10 @@ export function SettingsApp() {
 					) :
 					(
 						<div className="settings-cards">
+							<div className="settings-column">
+								<LyricsScreenSettings />
+							</div>
+							<div className="settings-column">
 							{/* 프로필 */}
 							<section className="panel" style={{ padding: 22, display: 'flex', flexDirection: 'column', gap: 16 }}>
 								<div className="serif" style={{ fontSize: 21, fontWeight: 500, lineHeight: 1.1 }}>프로필</div>
@@ -505,6 +510,7 @@ export function SettingsApp() {
 									</button>
 								</div>
 							</section>
+							</div>
 						</div>
 					)}
 		</div>

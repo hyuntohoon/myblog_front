@@ -1,7 +1,7 @@
-// FEAT-lyrics-match-correction Step 3b — a member's "가사가 틀려요" in the viewer.
+// FEAT-lyrics-match-correction Step 3b — the one-tap "가사가 틀려요" in the viewer.
 //
-// Pins: the button is a member's only (never the owner's, not even before the owner check
-// settles), it shows only on rendered lyrics, one tap sends one report and swaps the button
+// Pins: the button is every signed-in reader's (the owner's too, since the screen lost its
+// own 다른 가사), it shows only on rendered lyrics, one tap sends one report and swaps the button
 // for its confirmation line, and a track swap resets it.
 import type { LyricsResponse } from './lyrics.api'
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
@@ -175,15 +175,12 @@ describe('가사가 틀려요', () => {
     expect(screen.getByRole('button', { name: '다시 신고' })).toBeTruthy()
   })
 
-  it('is never offered to the owner, not even before the owner check settles', async () => {
-    mocks.isOwner.deferred = true
+  it('is offered to the owner too', async () => {
+    mocks.isOwner.v = true
     mount()
-    await screen.findByText('A plain')
-    expect(screen.queryByRole('button', BUTTON)).toBeNull()
-    await act(async () => mocks.isOwner.resolve?.(true))
+    expect(await screen.findByRole('button', BUTTON)).toBeTruthy()
     await settle()
-    expect(screen.queryByRole('button', BUTTON)).toBeNull()
-    expect(screen.getByRole('button', { name: '다른 가사' })).toBeTruthy()
+    expect(screen.getByRole('button', BUTTON)).toBeTruthy()
   })
 
   it('is not offered where no lyrics are rendered', async () => {
