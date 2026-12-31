@@ -83,6 +83,35 @@ jobs:
       - name: Unit tests
         run: pnpm test
 
+      # FEAT-playback-player-redesign step 0.1. The unit tests hold the source to
+      # src/design/baseline.json; this holds the baseline to the base branch's, so
+      # a pull request cannot make room for a new literal by raising a number. The
+      # checkout is depth 1, so the base branch is fetched here.
+      - name: Design baseline only goes down
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          git fetch --no-tags --depth=1 origin "$BASE_REF"
+          if ! git cat-file -e FETCH_HEAD:src/design/designGuard.test.ts 2>/dev/null; then
+            echo "The base branch has no design guard yet; nothing to compare."
+            exit 0
+          fi
+          git show FETCH_HEAD:src/design/baseline.json > "$RUNNER_TEMP/base-baseline.json"
+          node -e '
+            const read = path => JSON.parse(require("node:fs").readFileSync(path, "utf8"))
+            const base = read(process.env.RUNNER_TEMP + "/base-baseline.json")
+            const head = read("src/design/baseline.json")
+            if (head.rules > base.rules) {
+              console.log("::warning file=src/design/baseline.json::The design rules changed; review the new totals.")
+              process.exit(0)
+            }
+            const risen = Object.keys(base).filter(rule => !(head[rule] <= base[rule]))
+            for (const rule of risen)
+              console.log(`::error file=src/design/baseline.json::${rule} rose from ${base[rule]} to ${head[rule]}. If the base branch moved since this run started, update the branch.`)
+            process.exit(risen.length ? 1 : 0)
+          '
+
       # OPS-ci-cd-optimization Step 8. `astro check` never builds, so a page that
       # throws at render time or a bundling/PWA failure surfaced only in `deploy`,
       # after merge. The two API URLs are required by astro.config.ts (env.schema),
