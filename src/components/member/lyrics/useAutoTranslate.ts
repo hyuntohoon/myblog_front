@@ -46,17 +46,18 @@ export function useAutoTranslate(doc: LyricsDocument, trackId: string, wanted: b
 
 /**
  * `text` for `ms` each time it appears, then null. `ms` null keeps it. `scope`
- * makes the same words appear again for another track.
+ * makes the same words appear again for another track, and a new `mark` makes
+ * them appear again for a new occurrence.
  */
-export function useBriefly(text: string | null, ms: number | null, scope: string): string | null {
+export function useBriefly(text: string | null, ms: number | null, scope: string, mark?: unknown): string | null {
   const key = text && `${scope} ${text}`
-  const [gone, setGone] = useState<string | null>(null)
+  const [gone, setGone] = useState<{ key: string, mark: unknown } | null>(null)
   useEffect(() => {
     setGone(null)
     if (!key || ms == null)
       return
-    const timer = window.setTimeout(() => setGone(key), ms)
+    const timer = window.setTimeout(() => setGone({ key, mark }), ms)
     return () => window.clearTimeout(timer)
-  }, [key, ms])
-  return key && gone !== key ? text : null
+  }, [key, ms, mark])
+  return key && !(gone?.key === key && gone.mark === mark) ? text : null
 }

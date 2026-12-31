@@ -10,6 +10,7 @@ const mocks = vi.hoisted(() => ({
   getLyrics: vi.fn(),
   requestTranslation: vi.fn(),
   seekTo: vi.fn(async () => ({ ok: true })),
+  next: vi.fn(),
   isOwner: { v: true },
 }))
 
@@ -29,6 +30,7 @@ vi.mock('@lib/playback/session', () => ({
     boundaryConfirmationPending: () => false,
     syncFromLive: vi.fn(),
     seekTo: mocks.seekTo,
+    next: mocks.next,
   },
 }))
 vi.mock('@lib/playback/provider', () => ({
@@ -237,5 +239,47 @@ describe('the buttons on a phone', () => {
     await open()
     await hide()
     expect(panel().dataset.lyvControls).toBe('shown')
+  })
+})
+
+describe('the revealing tap on a hidden button', () => {
+  const next = () => screen.getByRole('button', { name: '다음 곡' })
+
+  it('brings the buttons back without pressing one', async () => {
+    await open()
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(3_100)
+    })
+
+    fireEvent.pointerDown(next(), { button: 0 })
+    fireEvent.click(next())
+    expect(mocks.next).not.toHaveBeenCalled()
+
+    fireEvent.pointerDown(next(), { button: 0 })
+    fireEvent.click(next())
+    expect(mocks.next).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('a message said twice', () => {
+  it('shows again when the same failure repeats', async () => {
+    mocks.seekTo.mockResolvedValue({ ok: false })
+    mocks.getLyrics.mockResolvedValue(doc({ translation: { status: 'done' } }))
+    await open()
+    const fail = async () => {
+      fireEvent.keyDown(line('second line'), { key: 'Enter' })
+      fireEvent.click(line('second line'))
+      await flush()
+    }
+
+    await fail()
+    expect(artistLine()).toBe('그 위치로 이동하지 못했어요')
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(4_100)
+    })
+    expect(artistLine()).toBe('Artist A')
+
+    await fail()
+    expect(artistLine()).toBe('그 위치로 이동하지 못했어요')
   })
 })

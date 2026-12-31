@@ -86,7 +86,7 @@
 // FEAT-lyrics-auto-progression Step 2 is visual-only (album-blur backdrop +
 // always-dark + large sans-serif typography); it lives in the `.lyv-*` CSS.
 import type { ClockAnchor } from '@lib/clockEstimate'
-import type { CSSProperties, KeyboardEvent, ReactNode, PointerEvent as ReactPointerEvent, WheelEvent } from 'react'
+import type { CSSProperties, KeyboardEvent, MouseEvent, ReactNode, PointerEvent as ReactPointerEvent, WheelEvent } from 'react'
 import type { LyricsResponse, LyricsSegment } from './lyrics.api'
 import type { QueueEntry, QueueResult } from './queue.api'
 import type { LivePlayback } from './playback.api'
@@ -398,6 +398,8 @@ export function LyricsViewer({ spotifyTrackId, initialProgressMs = null, initial
   // the loaded phase; plain-only rows (trackable === false) are manual-only.
   const trackable = phase.k === 'ready' && phase.data.availability === 'ok' && phase.data.trackable
   const hasLines = phase.k === 'ready' && phase.data.availability === 'ok' && n > 0
+  // Replaced when a translation (and with it the sentence marks) arrives.
+  const lyricsData = phase.k === 'ready' ? phase.data : null
   // FEAT-lyrics-match-correction Step 3b: a one-tap "가사가 틀려요". It records a
   // report and never changes the lyrics; the owner reports too, and picks other
   // lyrics on the admin report screen.
@@ -773,7 +775,14 @@ export function LyricsViewer({ spotifyTrackId, initialProgressMs = null, initial
   // from the fresh position); same track → re-seed the continuous anchor +
   // recompute focus from the fresh position (drift correction); stopped → say
   // so — never substitute a recent track (RFC).
-  const [notice, setNotice] = useState<string | null>(null)
+  const [notice, setNoticeText] = useState<string | null>(null)
+  // Counts the messages set here, so the same words said twice show twice.
+  const [noticeSeq, setNoticeSeq] = useState(0)
+  const setNotice = useCallback((next: string | null | ((v: string | null) => string | null)) => {
+    setNoticeText(next)
+    if (typeof next === 'string')
+      setNoticeSeq(v => v + 1)
+  }, [])
   // FEAT-lyrics-viewer-playback Step 1 — a read requested while one is in
   // flight is REMEMBERED, not dropped. `refreshing` state alone made a second
   // caller a no-op, which was harmless while the only callers were a human tap
@@ -1285,7 +1294,7 @@ export function LyricsViewer({ spotifyTrackId, initialProgressMs = null, initial
   useEffect(() => {
     measureRef.current = null
     positionedRef.current = false
-  }, [showKo])
+  }, [showKo, lyricsData])
 
   // Another typeface, or its file landing, moves every line. Land on the line at
   // once: a glide from the old layout would read as the song jumping.
@@ -1316,7 +1325,7 @@ export function LyricsViewer({ spotifyTrackId, initialProgressMs = null, initial
     // no animation either way (CSS transition: none under the media query).
     applyCenter(focus, !positionedRef.current)
     positionedRef.current = true
-  }, [focus, n, showKo, view, face, fontLoaded])
+  }, [focus, n, showKo, view, face, fontLoaded, lyricsData])
 
   // Re-center instantly on viewport changes (rotation, keyboard, resize) —
   // sizes changed, so drop the offset cache before re-measuring.
@@ -1482,6 +1491,15 @@ export function LyricsViewer({ spotifyTrackId, initialProgressMs = null, initial
     revealingTap.current = !controlsShown && !window.matchMedia?.(WIDE_QUERY).matches
     wake()
   }
+  // The buttons come back under the finger before it lifts, so the click would
+  // land on one of them.
+  const onPanelClick = (e: MouseEvent<HTMLDivElement>) => {
+    if (revealingTap.current && (e.target as Element).closest('.lyv-extra')) {
+      revealingTap.current = false
+      e.preventDefault()
+      e.stopPropagation()
+    }
+  }
 
   // Vertical swipe/drag = manual navigation (touch-action: none on the scroll
   // area hands touch pans to us). Dragging up (finger/pointer moves up) reads
@@ -1578,11 +1596,12 @@ export function LyricsViewer({ spotifyTrackId, initialProgressMs = null, initial
     segRefs.current[i] = el
   }, [])
 
-  const errorNote = notice ?? sessionNotice
-  const slot = errorNote ?? (hasLines && !trackable ? '직접 넘겨 보세요' : null)
-  // 재생 중인 곡이 없어요 stays until playback returns; the rest pass.
-  const shortNote = useBriefly(slot, slot === NOTHING_PLAYING ? null : NOTE_MS, trackId)
-  const status = shortNote ?? translationNote
+  // 재생 중인 곡이 없어요 stays until playback returns; the rest pass. Each source
+  // is timed on its own, so a faded message never hides a later one.
+  const localNote = useBriefly(notice, notice === NOTHING_PLAYING ? null : NOTE_MS, trackId, noticeSeq)
+  const sessionNote = useBriefly(sessionNotice, NOTE_MS, trackId, canRefresh ? sessionState.notice : null)
+  const manualNote = useBriefly(hasLines && !trackable ? '직접 넘겨 보세요' : null, NOTE_MS, trackId)
+  const status = localNote ?? sessionNote ?? manualNote ?? translationNote
 
   // A sentence split over lines is lifted and spaced as one.
   const spans = sentenceSpans(segs)
@@ -1606,6 +1625,7 @@ export function LyricsViewer({ spotifyTrackId, initialProgressMs = null, initial
 	data-lyv-manual={hasLines && !trackable ? '' : undefined}
 	onKeyDown={onKeyDown}
 	onPointerDownCapture={onPanelPointerDown}
+	onClickCapture={onPanelClick}
       >
         {/* The blurred cover, drawn only by the 흐리게 style. A CSS background
             (no pixel reads), re-rendered on a track swap. */}
@@ -1621,7 +1641,7 @@ export function LyricsViewer({ spotifyTrackId, initialProgressMs = null, initial
         <button type="button" className="lyv-icon lyv-close" onClick={onClose} aria-label="닫기">{ICON_CLOSE}</button>
 
         <div className="lyv-side">
-          <div className="lyv-id">
+          <div className="lyv-id" data-says={status ? '' : undefined}>
             <span className="lyv-art" style={coverStyle} aria-hidden="true" />
             <div className="lyv-id-text">
               {meta.track && <div className="lyv-title">{meta.track}</div>}

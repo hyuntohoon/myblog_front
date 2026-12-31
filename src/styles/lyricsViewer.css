@@ -329,6 +329,34 @@
 	line-height: 28px;
 }
 .lyv-panel[data-lyv-view='queue'] .lyv-id { display: none; }
+/* Where a phone hides the title block, a message still shows, alone, above the
+   buttons. */
+@media (max-width: 1023.98px), (max-height: 599.98px) {
+	.lyv-panel[data-lyv-view='queue'] .lyv-id[data-says] { display: flex; }
+	.lyv-panel[data-lyv-view='queue'] .lyv-id[data-says] :is(.lyv-art, .lyv-title) { display: none; }
+	.lyv-panel[data-lyv-view='queue'] .lyv-id[data-says] {
+		top: auto;
+		bottom: calc(112px + env(safe-area-inset-bottom));
+		left: 24px;
+		right: 24px;
+		justify-content: center;
+		text-align: center;
+	}
+	.lyv-panel[data-lyv-view='queue'] .lyv-id[data-says] .lyv-artist { white-space: normal; }
+}
+@media (min-height: 500px) and (max-width: 1023.98px), (min-height: 500px) and (max-height: 599.98px) {
+	.lyv-panel[data-lyv-state='empty'][data-lyv-view='lyrics'] .lyv-id[data-says] {
+		display: flex;
+		top: auto;
+		bottom: calc(112px + env(safe-area-inset-bottom));
+		left: 24px;
+		right: 24px;
+		justify-content: center;
+		text-align: center;
+	}
+	.lyv-panel[data-lyv-state='empty'][data-lyv-view='lyrics'] .lyv-id[data-says] :is(.lyv-art, .lyv-title) { display: none; }
+	.lyv-panel[data-lyv-state='empty'][data-lyv-view='lyrics'] .lyv-id[data-says] .lyv-artist { white-space: normal; }
+}
 .lyv-queue {
 	position: relative;
 	flex: 1;
