@@ -873,6 +873,9 @@ async function playFromIndex(index: number, opts: PlayOptions | undefined, offer
     busy: false,
     pendingItemId: null,
     currentItemId: started.itemId,
+    // `currentSpotifyTrackId()` and the cards read this first: left set, a song
+    // followed from outside the queue keeps its name until the next read.
+    external: null,
     playing: true,
     rung: r.rung,
     degraded: r.degraded,
