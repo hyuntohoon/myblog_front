@@ -648,6 +648,32 @@ body:has(.pb-scope) .site-shell > footer { padding-bottom: 76px; }
   .pb-scope .global-playback-pill-failed { bottom: calc(62px + env(safe-area-inset-bottom)); }
 }
 
+/* A surface that failed to render (PlayerBoundary): one line where the player is.
+   Each has its own row so two failures do not cover each other. `/mini/` uses the
+   same line in the flow of its window, so only the island's copies are placed. */
+.player-boundary { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 4px 12px; font-size: var(--text-xs); word-break: keep-all; }
+.player-boundary button { padding: 2px 0; border: 0; background: none; font: inherit; color: var(--color-accent); cursor: pointer; }
+.mini > .player-boundary { margin: auto; padding: 16px; }
+.pb-scope .player-boundary {
+  position: fixed;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: calc(var(--global-player-h, 0px) + 64px + var(--boundary-row) * 48px + env(safe-area-inset-bottom));
+  z-index: calc(var(--z-pocket, 70) + 5);
+  width: max-content;
+  max-width: calc(100vw - 24px);
+  padding: 8px 16px;
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  color: var(--color-text);
+  background: var(--color-paper);
+}
+.pb-scope .player-boundary[data-surface='bar'] { --boundary-row: 0; }
+.pb-scope .player-boundary[data-surface='tray'] { --boundary-row: 1; }
+.pb-scope .player-boundary[data-surface='youtube'] { --boundary-row: 2; }
+.pb-scope .player-boundary[data-surface='panel'] { --boundary-row: 3; }
+.pb-scope .player-boundary[data-surface='lyrics'] { --boundary-row: 4; }
+
 .pb-scope .pbp-dock-slot {
   position: fixed;
   inset: 0 0 var(--global-player-h, 0px) auto;

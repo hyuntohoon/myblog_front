@@ -1,10 +1,12 @@
 // The mini player's one surface. It owns layout only: playback state and commands
 // come from the shared session, the lyric from the shared document hook.
+import type { ReactNode } from 'react'
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { goLogin, isLoggedIn } from '@lib/auth'
 import { getAuthIdentity, subscribeAuthIdentity } from '@lib/authIdentity'
 import { playbackSession } from '@lib/playback/session'
 import { canControlPlayback, PlaybackOwnerBanner, usePlaybackViewModel } from '../playback/PlaybackPanel'
+import { PlayerBoundary } from '../playback/PlayerBoundary'
 import { seekPlayback, togglePlaybackLiked } from '../playback/PlaybackControls'
 import { focusIndexForMs, leadMsForStyle } from '../lyrics/LyricsViewer'
 import { sentenceSpans } from '../lyrics/sentenceSpans'
@@ -353,7 +355,25 @@ function Player() {
   )
 }
 
+// The desktop window has no native title bar, so a failed render keeps ours.
+function failedWindow(line: ReactNode) {
+  return (
+    <main className="mini">
+      {isDesktopShell() && <TitleBar />}
+      {line}
+    </main>
+  )
+}
+
 export default function MiniPlayer() {
+  return (
+    <PlayerBoundary surface="mini" frame={failedWindow}>
+      <Gate />
+    </PlayerBoundary>
+  )
+}
+
+function Gate() {
   // Subscribed so a login or logout in another window swaps the gate.
   useSyncExternalStore(subscribeAuthIdentity, getAuthIdentity, getAuthIdentity)
   if (!isLoggedIn()) {
