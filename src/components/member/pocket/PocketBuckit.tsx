@@ -7,11 +7,13 @@ import type { PbOpenStateDetail } from '@lib/pocketBuckit/events'
 import { useEffect, useRef, useState } from 'react'
 import { isLoggedIn } from '@lib/auth'
 import { ENT_OPEN_LIVE_LYRICS } from '@lib/entityEvents'
+import { playbackSession } from '@lib/playback/session'
 import { PB_CLOSED_EVENT, PB_OPEN_STATE_EVENT, PB_TOGGLE_EVENT } from '@lib/pocketBuckit/events'
 import { LyricsViewer } from '../lyrics/LyricsViewer'
 import { YouTubeSurfaces } from '../playback/YouTubeSurfaces'
 import { GlobalPlaybackBar } from '../playback/GlobalPlaybackBar'
 import { PlaybackPanel } from '../playback/PlaybackPanel'
+import { PlayerBoundary } from '../playback/PlayerBoundary'
 import { openPlaybackLyrics } from '../playback/playbackEntryActions'
 import { PocketBuckitProvider, usePocket } from './PocketBuckitProvider'
 import { PocketTray } from './PocketTray'
@@ -75,18 +77,27 @@ function PocketBuckitInner() {
   }, [open])
   return (
     <div className="pb-scope">
-      <YouTubeSurfaces />
-      <GlobalPlaybackBar playbackPanelOpen={playbackPanelOpen} onOpenPlaybackPanel={() => setPlaybackPanelOpen(true)} />
-      <PocketTray onOpenPlaybackPanel={() => setPlaybackPanelOpen(true)} />
+      <PlayerBoundary surface="youtube" onError={() => playbackSession.stopYouTube()}>
+        <YouTubeSurfaces />
+      </PlayerBoundary>
+      <PlayerBoundary surface="bar">
+        <GlobalPlaybackBar playbackPanelOpen={playbackPanelOpen} onOpenPlaybackPanel={() => setPlaybackPanelOpen(true)} />
+      </PlayerBoundary>
+      <PlayerBoundary surface="tray">
+        <PocketTray onOpenPlaybackPanel={() => setPlaybackPanelOpen(true)} />
+      </PlayerBoundary>
       {playbackPanelOpen && (
-        <PlaybackPanel
+        <PlayerBoundary surface="panel" onClose={() => setPlaybackPanelOpen(false)}>
+          <PlaybackPanel
 	onClose={() => setPlaybackPanelOpen(false)}
 	onOpenLyrics={openPlaybackLyrics}
-        />
+          />
+        </PlayerBoundary>
       )}
       {liveLyrics && (
-        <LyricsViewer
-	key={liveLyrics.trackId}
+        // Keyed here, not on the viewer: another song starts over after a failure too.
+        <PlayerBoundary key={liveLyrics.trackId} surface="lyrics" onClose={() => setLiveLyrics(null)}>
+          <LyricsViewer
 	spotifyTrackId={liveLyrics.trackId}
 	initialProgressMs={liveLyrics.progressMs}
 	initialProgressAtMs={liveLyrics.progressAtMs}
@@ -97,7 +108,8 @@ function PocketBuckitInner() {
 	initialArtists={liveLyrics.artists}
 	canRefresh
 	onClose={() => setLiveLyrics(null)}
-        />
+          />
+        </PlayerBoundary>
       )}
     </div>
   )
