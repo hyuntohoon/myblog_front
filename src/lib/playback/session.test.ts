@@ -844,7 +844,8 @@ describe('external playback adoption', () => {
   it('a queue row played over outside playback replaces it at once', async () => {
     setQueue([row('a')])
     mocks.cachedUri.mockImplementation((t: string) => `spotify:track:${t}`)
-    mocks.readLivePlayback.mockResolvedValue(liveTrack('SPOT-PHONE'))
+    // Read "now": an older stamp looks like a track already over and starts an end check.
+    mocks.readLivePlayback.mockResolvedValue({ ...liveTrack('SPOT-PHONE'), readAtMs: performance.now() })
     await playbackSession.syncFromLive()
     expect(playbackSession.getSnapshot().external?.spotifyTrackId).toBe('SPOT-PHONE')
 
