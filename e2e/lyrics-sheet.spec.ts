@@ -2,10 +2,11 @@ import type { components } from '../src/lib/api.gen'
 import { ALBUM_ID, kindOfBlueDetail, meOwner } from './data'
 import { expect, test } from './fixtures'
 
-// The standalone lyrics sheet is at most 600px wide and its header holds the
-// track identity next to a toolbar that is wider than that in 한 줄씩 mode. A
-// toolbar that may not shrink squeezes the identity column to nothing — a layout
-// failure jsdom cannot see.
+// The standalone lyrics sheet is at most 600px wide and its toolbar is about as
+// wide as that in 한 줄씩 mode. Sharing a row, it squeezed the track identity to
+// nothing; wrapped, it could push 닫기 alone onto a second row, depending on the
+// font. So the identity and the toolbar each get a row and 닫기 is pinned to the
+// top right — layout that jsdom cannot see.
 
 const TRACK = 'A Rather Long Track Title That Cannot Fit On One Line Of The Sheet'
 
@@ -62,6 +63,12 @@ for (const width of [1280, 900, 390, 320]) {
 			const overflow = await sheet.locator('.lys-head').evaluate(el => el.scrollWidth - el.clientWidth)
 			expect.soft(overflow, `${mode}: nothing is pushed out of the header`).toBeLessThanOrEqual(0)
 			await expect(sheet.getByRole('button', { name: '닫기' })).toBeInViewport()
+
+			const close = await box('.lys-x')
+			expect.soft(head.x + head.width - (close.x + close.width), `${mode}: 닫기 is at the right edge`).toBeLessThanOrEqual(24)
+			expect.soft(close.y - head.y, `${mode}: 닫기 is at the top`).toBeLessThanOrEqual(20)
+			expect.soft(close.y + close.height, `${mode}: 닫기 is above the toolbar`).toBeLessThanOrEqual((await box('.lys-seg')).y)
+			expect.soft(title.x + title.width, `${mode}: the title stops before 닫기`).toBeLessThanOrEqual(close.x)
 		}
 	})
 }
