@@ -18,6 +18,15 @@ export const prerender = true
 		<meta name="viewport" content="width=device-width, initial-scale=1" />
 		<meta name="robots" content="noindex" />
 		<title>Buckit 미니 플레이어</title>
+		<!-- The app keeps no site theme of its own, so the window follows Windows. -->
+		<script is:inline>
+			(() => {
+				const dark = matchMedia('(prefers-color-scheme: dark)')
+				const paint = () => (document.documentElement.dataset.theme = dark.matches ? 'dark' : 'light')
+				dark.addEventListener('change', paint)
+				paint()
+			})()
+		</script>
 		<!-- --font-sans points at this; without it the whole window falls back to serif. -->
 		<Font cssVariable="--font-plex-sans" preload />
 	</head>

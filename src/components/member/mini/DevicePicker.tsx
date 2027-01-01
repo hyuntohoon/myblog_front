@@ -1,38 +1,35 @@
-// Which Spotify device plays. The list is re-read each time it opens.
-import { useEffect, useRef, useState } from 'react'
+// Which Spotify device plays, and how loud: one button. The list is re-read each
+// time it opens.
+import { useRef, useState } from 'react'
 import { playbackSession } from '@lib/playback/session'
 import type { PlaybackDevice } from '@lib/spotifyPlayback'
 import { setPreferredDevice } from '@lib/playback/remoteOnly'
+import { useDismissable } from '@lib/useDismissable'
 import { DevicesIcon } from './icons'
+import { dropMouseFocus, usePressAway } from './usePressAway'
+import VolumeSlider from './VolumeSlider'
 
 interface Props {
   name: string | null
   devices: PlaybackDevice[] | null
   activeId: string | null
   playing: boolean
+  volume: number | null
+  volumeDisabled: boolean
 }
 
-export default function DevicePicker({ name, devices, activeId, playing }: Props) {
+export default function DevicePicker({ name, devices, activeId, playing, volume, volumeDisabled }: Props) {
   const [open, setOpen] = useState(false)
   const [error, setError] = useState('')
 
-  const box = useRef<HTMLDivElement>(null)
+  /** The device that refused a volume; another one may take it. */
+  const [refusedBy, setRefusedBy] = useState<string | null>(null)
+  const device = activeId ?? name ?? ''
 
-  // The list floats over the player, so a press elsewhere or Escape closes it.
-  useEffect(() => {
-    if (!open)
-      return
-    const away = (e: Event) => {
-      if (e instanceof KeyboardEvent ? e.key === 'Escape' : !box.current?.contains(e.target as Node))
-        setOpen(false)
-    }
-    document.addEventListener('pointerdown', away)
-    document.addEventListener('keydown', away)
-    return () => {
-      document.removeEventListener('pointerdown', away)
-      document.removeEventListener('keydown', away)
-    }
-  }, [open])
+  const box = useRef<HTMLDivElement>(null)
+  const close = () => setOpen(false)
+  useDismissable(open, close, box, { trapFocus: false, autoFocus: false })
+  usePressAway(open, close, box)
 
   const toggle = async () => {
     setOpen(!open)
@@ -59,25 +56,35 @@ export default function DevicePicker({ name, devices, activeId, playing }: Props
 
   return (
     <div className="mini-device" ref={box}>
-      <button type="button" aria-expanded={open} aria-label="재생 기기 선택" onClick={() => void toggle()}>
+      <button
+	type="button"
+	className="mini-ic"
+	aria-expanded={open}
+	aria-label="기기와 음량"
+	title={name ?? '기기와 음량'}
+	onClick={(e) => {
+        dropMouseFocus(e)
+        void toggle()
+      }}
+      >
         <DevicesIcon />
-        <span>{name ?? '재생 기기'}</span>
-        <span aria-hidden="true">{open ? '▾' : '▴'}</span>
       </button>
       {open && (
+        <div className="mini-pop">
+        <VolumeSlider percent={volume} disabled={volumeDisabled} refused={refusedBy === device} onRefused={() => setRefusedBy(device)} />
         <ul aria-label="재생 기기">
           {!listed && !error && <li>기기를 찾는 중…</li>}
           {listed?.length === 0 && <li>켜져 있는 Spotify 기기가 없어요</li>}
           {listed?.map(d => (
             <li key={d.id}>
               <button type="button" aria-pressed={d.id === activeId} onClick={() => void pick(d.id)}>
-                <span>{d.name}</span>
-                <small>{d.type}</small>
+                {d.name}
               </button>
             </li>
           ))}
           {error && <li role="alert">{error}</li>}
         </ul>
+        </div>
       )}
     </div>
   )

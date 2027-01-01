@@ -15,8 +15,9 @@ describe('mini device picker', () => {
   })
 
   const pick = () => {
-    render(<DevicePicker name="Phone" devices={devices} activeId={null} playing={false} />)
-    fireEvent.click(screen.getByRole('button', { name: '재생 기기 선택' }))
+    render(<DevicePicker name="Phone" devices={devices} activeId={null} playing={false} volume={40} volumeDisabled={false} />)
+    fireEvent.click(screen.getByRole('button', { name: '기기와 음량' }))
+    expect(screen.getByLabelText('볼륨')).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: /Speaker/ }))
   }
 
@@ -26,6 +27,23 @@ describe('mini device picker', () => {
     await waitFor(() => expect(screen.queryByRole('list')).toBeNull())
     expect(session.transferTo).toHaveBeenCalledWith('speaker', { keepPaused: true })
     expect(preferredDevice()).toBe('speaker')
+  })
+
+  it('leaves no focus on its button when the mouse opened it, so Space pauses', () => {
+    render(<DevicePicker name="Phone" devices={devices} activeId={null} playing={false} volume={40} volumeDisabled={false} />)
+    const button = screen.getByRole('button', { name: '기기와 음량' })
+    const openAndLeave = (detail: number) => {
+      button.focus()
+      fireEvent.click(button, { detail })
+      expect(screen.getByLabelText('볼륨')).toBeTruthy()
+      fireEvent.keyDown(document.body, { key: 'Escape' })
+      expect(screen.queryByLabelText('볼륨')).toBeNull()
+    }
+    openAndLeave(1)
+    expect(document.activeElement).toBe(document.body)
+    // The keyboard keeps its place.
+    openAndLeave(0)
+    expect(document.activeElement).toBe(button)
   })
 
   it('still says a real failure', async () => {
