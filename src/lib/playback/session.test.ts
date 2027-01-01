@@ -839,6 +839,37 @@ describe('external playback adoption', () => {
     expect(playbackSession.getSnapshot().busy).toBe(false)
   })
 
+  // The card and the heart read `external` first, so it has to go with the same
+  // write that names the row, not at whatever read comes next.
+  it('a queue row played over outside playback replaces it at once', async () => {
+    // Earlier tests leave delayed re-reads on the fake clock, and reads are counted here.
+    vi.clearAllTimers()
+    setQueue([row('a')])
+    mocks.cachedUri.mockImplementation((t: string) => `spotify:track:${t}`)
+    // Read "now": an older stamp looks like a track already over and starts an end check.
+    mocks.readLivePlayback.mockResolvedValue({ ...liveTrack('SPOT-PHONE'), readAtMs: performance.now() })
+    await playbackSession.syncFromLive()
+    expect(playbackSession.getSnapshot().external?.spotifyTrackId).toBe('SPOT-PHONE')
+
+    // Production ordering: `play` dispatches the event before it resolves, and that
+    // event's read answers late, still naming the track from before the press.
+    mocks.readLivePlayback.mockClear()
+    mocks.readLivePlayback.mockImplementation(() => new Promise(resolve => window.setTimeout(() => resolve(liveTrack('SPOT-PHONE')), PLAYBACK_LAG_MS)))
+    mocks.play.mockImplementationOnce(() => new Promise(resolve => window.setTimeout(() => {
+      window.dispatchEvent(new CustomEvent(MYBLOG_PLAYBACK_CHANGED))
+      resolve(OK)
+    }, PLAYBACK_LAG_MS)))
+
+    await finishPlayback(playbackSession.playAt('a'))
+
+    expect(playbackSession.getSnapshot()).toMatchObject({ currentItemId: 'a', external: null })
+    expect(playbackSession.currentSpotifyTrackId()).toBe('track-a')
+
+    await vi.advanceTimersByTimeAsync(PLAYBACK_LAG_MS)
+    expect(mocks.readLivePlayback).toHaveBeenCalledOnce()
+    expect(playbackSession.getSnapshot()).toMatchObject({ currentItemId: 'a', external: null })
+  })
+
   it('keeps the current track when the read is unavailable (transient, not silence)', async () => {
     setQueue([])
     mocks.readLivePlayback.mockResolvedValue(liveTrack('SPOT-X'))
