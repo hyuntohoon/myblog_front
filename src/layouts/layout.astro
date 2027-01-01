@@ -1,8 +1,8 @@
 ---
-import { Font } from 'astro:assets'
 import { ClientRouter } from 'astro:transitions'
 import { SITE } from '@constants'
 import { themeColor } from '../design/colors'
+import WebFonts from '../design/WebFonts.astro'
 import SkipNavLink from '@components/a11y/skip-nav-link.astro'
 import Header from '@components/header.astro'
 import Footer from '@components/footer.astro'
@@ -51,11 +51,7 @@ const popstateClaimBridge = `addEventListener('popstate', (e) => {
 		{pwaInfo && <Fragment set:html={pwaInfo.webManifest.linkTag} />}
 		<script src="../pwa.ts"></script>
 		<meta name="generator" content={Astro.generator} />
-		<Font cssVariable="--font-plex-sans" preload />
-		<!-- Editorial font stack: Newsreader (display serif) + Noto Serif KR + IBM Plex Mono -->
-		<link rel="preconnect" href="https://fonts.googleapis.com" />
-		<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-		<link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;0,6..72,700;1,6..72,400;1,6..72,500;1,6..72,600&family=Noto+Serif+KR:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet" />
+		<WebFonts />
 		<ThemeProvider />
 		<!--
 			Owner decision D2 (front UI/UX audit 2026-10-16): the album overlay owns a

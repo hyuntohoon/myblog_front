@@ -1,0 +1,8 @@
+/* /mini/'s own faces and serif stack. styles/miniPlayer.css imports this. */
+/* The Latin this window draws by default, named so a chosen Korean font cannot take
+   the Latin letters over (lyricFont.ts). Local only, like the default itself. */
+@font-face { font-family: 'Lyric Mini Latin'; font-weight: 100 599; src: local('Noto Serif KR'), local('Georgia'); unicode-range: U+0000-02FF, U+2000-206F; }
+@font-face { font-family: 'Lyric Mini Latin'; font-weight: 600 900; src: local('Noto Serif KR Bold'), local('Georgia Bold'); unicode-range: U+0000-02FF, U+2000-206F; }
+/* No Newsreader here: this page never loaded it, and the font samples in the picker
+   would otherwise bring it in and restyle the whole window. */
+.mini-body { --font-serif: 'Noto Serif KR', 'Noto Serif KR Fallback', 'Noto Serif KR Fallback Android', Georgia, serif; }

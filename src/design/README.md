@@ -7,7 +7,19 @@ totals only go down.
 Plan: `docs/rfcs/FEAT-playback-player-redesign.md` in the workspace repo. The
 folder holds the guard, the tokens (`tokens.css`, which `styles/global.css`
 imports) and `colors.ts`, the same values for meta tags, the manifest and canvas.
-Fonts and icons move in with the next steps.
+Icons move in with the next step.
+
+## Fonts
+
+| File | Holds |
+|---|---|
+| `fonts.ts` | where web fonts come from: Astro's font list, the Google Fonts URLs |
+| `WebFonts.astro` | the `<head>` tags; `sansOnly` for `/mini/` |
+| `fonts.css` | site faces and `--font-sans` / `--font-serif` / `--font-mono` |
+| `fonts.pocket.css` | the Pocket tray's face, imported by `pocket.css` |
+| `fonts.mini.css` | `/mini/`'s own faces and serif stack, imported by `miniPlayer.css` |
+
+The last two are separate so that a page declares only what it did before.
 
 ## Rules
 

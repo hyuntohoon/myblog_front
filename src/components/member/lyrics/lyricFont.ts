@@ -4,6 +4,7 @@
 //
 // `''` is 기본: the surface keeps the look it had before this setting existed.
 import { useEffect, useState, useSyncExternalStore } from 'react'
+import { googleFontsHref, SANS_VAR } from '../../../design/fonts'
 
 export interface LyricFont {
 	/** Family name as Google Fonts serves it; '' = 기본. */
@@ -101,7 +102,7 @@ export function loadLyricFonts(fonts: LyricFont[]): void {
 			continue
 		const link = document.createElement('link')
 		link.rel = 'stylesheet'
-		link.href = `https://fonts.googleapis.com/css2?family=${css}&display=swap`
+		link.href = googleFontsHref(css)
 		link.dataset.lyricFont = family
 		document.head.append(link)
 	}
@@ -120,7 +121,7 @@ function defaultLatin(surface: LyricSurface): string {
 	if (surface === 'mini')
 		return '"Lyric Mini Latin"'
 	// Astro names its self-hosted Plex with a hash, so read it from the token.
-	return getComputedStyle(document.documentElement).getPropertyValue('--font-plex-sans').split(',')[0].trim() || '"IBM Plex Sans"'
+	return getComputedStyle(document.documentElement).getPropertyValue(SANS_VAR).split(',')[0].trim() || '"IBM Plex Sans"'
 }
 
 /**

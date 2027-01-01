@@ -21,19 +21,12 @@ import { defineConfig, envField, fontProviders } from 'astro/config'
 
 import { SITE } from './src/constants'
 import { themeColor } from './src/design/colors'
+import { astroFonts } from './src/design/fonts'
 import { remarkAsides } from './src/remark'
 
 export default defineConfig({
 	experimental: {
-		fonts: [
-			{
-				provider: fontProviders.google(),
-				name: 'IBM Plex Sans',
-				weights: ['400', '500', '600'],
-				subsets: ['latin'],
-				cssVariable: '--font-plex-sans',
-			},
-		],
+		fonts: astroFonts(fontProviders),
 	},
 
 	output: 'static',
