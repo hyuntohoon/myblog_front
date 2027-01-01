@@ -12,8 +12,8 @@ export function useQuiet(active: boolean): boolean {
       return
     let timer = 0
     const rest = () => {
-      // An open list is being read: wait for it to close.
-      if (document.querySelector('[aria-expanded="true"]'))
+      // An open list or panel is being read: wait for it to close.
+      if (document.querySelector('[aria-expanded="true"], [role="dialog"]'))
         timer = window.setTimeout(rest, QUIET_AFTER_MS)
       else setQuiet(true)
     }

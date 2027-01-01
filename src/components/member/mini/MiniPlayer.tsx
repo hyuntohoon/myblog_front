@@ -9,6 +9,7 @@ import { setRemoteOnly } from '@lib/playback/remoteOnly'
 import { playbackSession } from '@lib/playback/session'
 import { useDismissable } from '@lib/useDismissable'
 import { LyricFontPicker } from '../lyrics/LyricFontPicker'
+import { readShowTranslation, TRANSLATION_KEY } from '../lyrics/LyricsLine'
 import { useBriefly } from '../lyrics/useAutoTranslate'
 import { seekPlayback, setPlaybackMode, togglePlaybackLiked } from '../playback/PlaybackControls'
 import { canControlPlayback, PlaybackOwnerBanner, usePlaybackViewModel } from '../playback/PlaybackPanel'
@@ -55,6 +56,7 @@ function formatMs(ms: number | null): string {
 function Player() {
   const { state, queue, current, elapsedMs, durationMs } = usePlaybackViewModel()
   const [lyrics, setLyrics] = useState(readStoredLyrics)
+  const [wantsKo, setWantsKo] = useState(readShowTranslation)
   const shape = useShape(lyrics)
   const zoom = useLyricZoom(lyrics)
   // An object, so the same words twice are two notices.
@@ -86,7 +88,12 @@ function Player() {
     if (trackId)
       playbackSession.loadLiked(trackId)
   }, [trackId])
-  useEffect(() => setNotice(null), [trackId])
+  const seekRun = useRef({ to: 0, at: 0 })
+  useEffect(() => {
+    setNotice(null)
+    // A run counts on within one song only.
+    seekRun.current.at = 0
+  }, [trackId])
   useEffect(() => {
     if (!picked)
       return
@@ -98,6 +105,14 @@ function Player() {
     setLyrics(on)
     try {
       localStorage.setItem(LYRICS_KEY, on ? 'on' : 'off')
+    }
+    catch { /* storage unavailable: the choice lasts for this window only */ }
+  }
+  // The web settings page's own key, so both read one setting.
+  const toggleTranslation = () => {
+    setWantsKo(!wantsKo)
+    try {
+      localStorage.setItem(TRANSLATION_KEY, wantsKo ? 'off' : 'on')
     }
     catch { /* storage unavailable: the choice lasts for this window only */ }
   }
@@ -118,7 +133,6 @@ function Player() {
   }
   const back = () => album ? setAlbum(null) : open(null)
 
-  const seekRun = useRef({ to: 0, at: 0 })
   useMiniKeys({
     toggle: () => !disabled && void playbackSession.togglePlay(),
     seek: (by) => {
@@ -190,7 +204,7 @@ function Player() {
   )
   const art = (className: string) => (
     <div className={className} data-tauri-drag-region>
-      {cover && <div className="lyv-bg" style={{ backgroundImage: `url("${cover}")` }} aria-hidden="true" />}
+      {cover && <div className="lyv-bg" style={{ backgroundImage: `url("${cover}")` }} aria-hidden="true" data-tauri-drag-region />}
       {cover && <img src={cover} alt="" draggable={false} data-tauri-drag-region />}
     </div>
   )
@@ -204,6 +218,7 @@ function Player() {
 	positionMs={state.anchor ? elapsedMs : null}
 	cover={cover}
 	zoom={zoom}
+	wantsKo={wantsKo}
 	onSeek={canSeek ? ms => void seekPlayback(ms, say) : null}
 	strip={shape === 'strip'}
 	title={title}
@@ -244,6 +259,7 @@ function Player() {
   }
   const like = { label: liked ? '좋아요 취소' : '좋아요', disabled: !canLike, onSelect: () => void togglePlaybackLiked(say) }
   const fonts = { label: '가사 글꼴', onSelect: openFonts }
+  const translation = { label: '번역 함께 보기', checked: wantsKo, onSelect: toggleTranslation }
 
   // Lyrics fill the window; the buttons float over them, so showing or hiding
   // those never resizes the words.
@@ -276,7 +292,7 @@ function Player() {
 	overCover={look === 'cover' && Boolean(cover)}
 	onClose={restoreSize}
       >
-        {immersive && <MoreMenu items={[like, fonts]} />}
+        {immersive && <MoreMenu items={[like, translation, fonts]} />}
       </TitleBar>
 
       {view === 'queue' && <QueueView playing={state.playing} />}
@@ -302,7 +318,7 @@ function Player() {
               <span className="mini-cover">{cover && <img src={cover} alt="" />}</span>
               {copy}
               <button type="button" className="mini-ic" aria-label="좋아요" title="좋아요" aria-pressed={liked} disabled={!canLike} onClick={like.onSelect}><HeartIcon /></button>
-              <MoreMenu items={[fonts]} />
+              <MoreMenu items={[translation, fonts]} />
             </div>
             {seek}
             <div className="mini-row">

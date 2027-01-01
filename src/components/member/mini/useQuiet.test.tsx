@@ -18,8 +18,11 @@ describe('quiet player', () => {
     expect(result.current).toBe(false)
   })
 
-  it('stays awake while a list is open, and when inactive', () => {
-    document.body.innerHTML = '<button aria-expanded="true"></button>'
+  it.each([
+    ['list', '<button aria-expanded="true"></button>'],
+    ['panel', '<div role="dialog"></div>'],
+  ])('stays awake while a %s is open, and when inactive', (_, html) => {
+    document.body.innerHTML = html
     const open = renderHook(() => useQuiet(true))
     const off = renderHook(() => useQuiet(false))
     wait()

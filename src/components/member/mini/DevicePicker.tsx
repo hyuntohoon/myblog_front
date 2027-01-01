@@ -6,7 +6,7 @@ import type { PlaybackDevice } from '@lib/spotifyPlayback'
 import { setPreferredDevice } from '@lib/playback/remoteOnly'
 import { useDismissable } from '@lib/useDismissable'
 import { DevicesIcon } from './icons'
-import { usePressAway } from './usePressAway'
+import { dropMouseFocus, usePressAway } from './usePressAway'
 import VolumeSlider from './VolumeSlider'
 
 interface Props {
@@ -56,7 +56,17 @@ export default function DevicePicker({ name, devices, activeId, playing, volume,
 
   return (
     <div className="mini-device" ref={box}>
-      <button type="button" className="mini-ic" aria-expanded={open} aria-label="기기와 음량" title={name ?? '기기와 음량'} onClick={() => void toggle()}>
+      <button
+	type="button"
+	className="mini-ic"
+	aria-expanded={open}
+	aria-label="기기와 음량"
+	title={name ?? '기기와 음량'}
+	onClick={(e) => {
+        dropMouseFocus(e)
+        void toggle()
+      }}
+      >
         <DevicesIcon />
       </button>
       {open && (

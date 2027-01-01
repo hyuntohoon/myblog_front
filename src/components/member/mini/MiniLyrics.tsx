@@ -1,6 +1,6 @@
 // The lyrics in the app window: the web viewer's document, settings and lines.
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { LyricsLine, readShowTranslation, readViewerStyle } from '../lyrics/LyricsLine'
+import { LyricsLine, readViewerStyle } from '../lyrics/LyricsLine'
 import { focusIndexForMs, leadMsForStyle } from '../lyrics/LyricsViewer'
 import { useLyricFont } from '../lyrics/lyricFont'
 import { sentenceSpans } from '../lyrics/sentenceSpans'
@@ -8,9 +8,11 @@ import { useAutoTranslate } from '../lyrics/useAutoTranslate'
 import { useLyricsDocument } from '../lyrics/useLyricsDocument'
 import { useBrowsePause } from './useBrowsePause'
 
-export function MiniLyrics({ trackId, positionMs, cover, zoom, onSeek, strip = false, title, artist }: {
+export function MiniLyrics({ trackId, positionMs, cover, zoom, wantsKo, onSeek, strip = false, title, artist }: {
   trackId: string
   zoom: number
+  /** The 번역 함께 보기 setting: off also asks for none. */
+  wantsKo: boolean
   positionMs: number | null
   cover: string | null
   onSeek: ((ms: number) => void) | null
@@ -23,7 +25,6 @@ export function MiniLyrics({ trackId, positionMs, cover, zoom, onSeek, strip = f
   const { phase, segs, emptyText, reload } = doc
   // The same settings, line component and typeface as the web viewer.
   const [style] = useState(readViewerStyle)
-  const [wantsKo] = useState(readShowTranslation)
   const showKo = wantsKo && doc.showKo
   const note = useAutoTranslate(doc, trackId, wantsKo)
   const { face, loaded: fontLoaded } = useLyricFont('viewer')

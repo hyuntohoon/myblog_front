@@ -29,6 +29,23 @@ describe('mini device picker', () => {
     expect(preferredDevice()).toBe('speaker')
   })
 
+  it('leaves no focus on its button when the mouse opened it, so Space pauses', () => {
+    render(<DevicePicker name="Phone" devices={devices} activeId={null} playing={false} volume={40} volumeDisabled={false} />)
+    const button = screen.getByRole('button', { name: '기기와 음량' })
+    const openAndLeave = (detail: number) => {
+      button.focus()
+      fireEvent.click(button, { detail })
+      expect(screen.getByLabelText('볼륨')).toBeTruthy()
+      fireEvent.keyDown(document.body, { key: 'Escape' })
+      expect(screen.queryByLabelText('볼륨')).toBeNull()
+    }
+    openAndLeave(1)
+    expect(document.activeElement).toBe(document.body)
+    // The keyboard keeps its place.
+    openAndLeave(0)
+    expect(document.activeElement).toBe(button)
+  })
+
   it('still says a real failure', async () => {
     session.transferTo.mockResolvedValue({ ok: false, reason: 'transient' })
     pick()

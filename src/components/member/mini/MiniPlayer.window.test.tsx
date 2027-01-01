@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { BoardAlbum, BoardBucket } from '@lib/buckets'
 import { PLAYBACK_KIND } from '@lib/buckets'
 import { playbackSession } from '@lib/playback/session'
+import { TRANSLATION_KEY } from '../lyrics/LyricsLine'
 import { bucketStore } from '@lib/pocketBuckit/bucketStore'
 import MiniPlayer, { NOTICE_MS } from './MiniPlayer'
 
@@ -125,6 +126,37 @@ describe('the window while a song plays', () => {
     fireEvent.keyDown(document.body, { code: 'ArrowRight' })
     fireEvent.keyDown(document.body, { code: 'ArrowRight' })
     expect(vi.mocked(playbackSession.seekTo).mock.calls.map(c => c[0])).toEqual([5_000, 10_000])
+  })
+
+  it('starts a new run of seeks with the next song', () => {
+    const track = vi.mocked(playbackSession.currentSpotifyTrackId)
+    track.mockReturnValue('one')
+    render(<MiniPlayer />)
+    fireEvent.keyDown(document.body, { code: 'ArrowRight' })
+    track.mockReturnValue('two')
+    change({ currentItemId: 'q3' })
+    fireEvent.keyDown(document.body, { code: 'ArrowRight' })
+    expect(vi.mocked(playbackSession.seekTo).mock.calls.map(c => c[0])).toEqual([5_000, 5_000])
+  })
+
+  it('turns translations off and on with the web setting', () => {
+    render(<MiniPlayer />)
+    const press = (checked: string) => {
+      click('더 보기')
+      const item = screen.getByRole('menuitemcheckbox', { name: '번역 함께 보기' })
+      expect(item.getAttribute('aria-checked')).toBe(checked)
+      fireEvent.click(item)
+    }
+    press('true')
+    expect(localStorage.getItem(TRANSLATION_KEY)).toBe('off')
+    press('false')
+    expect(localStorage.getItem(TRANSLATION_KEY)).toBe('on')
+  })
+
+  it('can be dragged by the blurred sides of a wide cover', () => {
+    state = { ...playing, external: { spotifyTrackId: null, title: 'Song', artist: 'Band', albumCoverUrl: 'data:,' } } as unknown as typeof playing
+    const { container } = render(<MiniPlayer />)
+    expect(container.querySelector('.mini-art .lyv-bg')!.hasAttribute('data-tauri-drag-region')).toBe(true)
   })
 
   it('keeps the lyric font choice behind ⋯', () => {

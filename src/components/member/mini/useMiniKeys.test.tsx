@@ -10,7 +10,11 @@ function Window({ open = false }: { open?: boolean }) {
     <>
       <button type="button" aria-expanded={open}>버튼</button>
       <input type="range" aria-label="위치" />
-      <select aria-label="버킷" />
+      <select aria-label="버킷">
+<option>1</option>
+<option>2</option>
+      </select>
+      <input type="checkbox" aria-label="수록곡" />
       <div className="mini-list"><button type="button">손잡이</button></div>
     </>
   )
@@ -54,6 +58,30 @@ describe('window keys', () => {
     press('Space')
     expect(keys.back).not.toHaveBeenCalled()
     expect(keys.toggle).not.toHaveBeenCalled()
+  })
+
+  it('goes on working on a focused checkbox, which keeps only Space', () => {
+    render(<Window />)
+    const box = screen.getByLabelText('수록곡')
+    for (const code of ['Escape', 'KeyL', 'KeyQ', 'Space'])
+      press(code, box)
+    expect(keys.back).toHaveBeenCalledTimes(1)
+    expect(keys.lyrics).toHaveBeenCalledTimes(1)
+    expect(keys.queue).toHaveBeenCalledTimes(1)
+    expect(keys.toggle).not.toHaveBeenCalled()
+  })
+
+  it.each(['버킷', '수록곡'])('takes the focus back from %s used with the mouse, not with Tab', (name) => {
+    render(<Window />)
+    const control = screen.getByLabelText(name)
+    const use = () => control instanceof HTMLSelectElement ? fireEvent.change(control, { target: { value: control.value === '1' ? '2' : '1' } }) : fireEvent.click(control)
+    press('Tab')
+    control.focus()
+    use()
+    expect(document.activeElement).toBe(control)
+    fireEvent.pointerDown(control)
+    use()
+    expect(document.activeElement).toBe(document.body)
   })
 
   it('takes the focus back from a button pressed with the mouse only', () => {

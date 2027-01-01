@@ -3,7 +3,7 @@
 import { render, screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { LyricsSegment } from '../lyrics/lyrics.api'
-import { STYLE_KEY, TRANSLATION_KEY } from '../lyrics/LyricsLine'
+import { STYLE_KEY } from '../lyrics/LyricsLine'
 import { sentenceSpans } from '../lyrics/sentenceSpans'
 import { MiniLyrics } from './MiniLyrics'
 
@@ -18,7 +18,7 @@ const MARKED = [line(0, 'a'), line(1, 'b'), line(2, 'c', true), line(3, 'd', tru
 
 function rows(focus: number | null) {
   const view = render(
-    <MiniLyrics trackId="t" positionMs={focus == null ? null : focus * 10_000 + 5_000} cover={null} zoom={1} onSeek={null} title="Song" artist="Artist" />,
+    <MiniLyrics trackId="t" positionMs={focus == null ? null : focus * 10_000 + 5_000} cover={null} zoom={1} wantsKo onSeek={null} title="Song" artist="Artist" />,
   )
   const lines = [...view.container.querySelectorAll('.lyv-line')]
   const having = (cls: string) => lines.flatMap((el, i) => el.classList.contains(cls) ? [i] : [])
@@ -65,7 +65,7 @@ describe('mini lyrics sentence marks', () => {
 
 describe('mini lyrics', () => {
   const show = (over: Partial<Parameters<typeof MiniLyrics>[0]> = {}) => render(
-    <MiniLyrics trackId="t" positionMs={5_000} cover={null} zoom={1} onSeek={null} title="Song" artist="Artist" {...over} />,
+    <MiniLyrics trackId="t" positionMs={5_000} cover={null} zoom={1} wantsKo onSeek={null} title="Song" artist="Artist" {...over} />,
   )
   beforeEach(() => {
     localStorage.clear()
@@ -85,8 +85,7 @@ describe('mini lyrics', () => {
     doc.translation = { status: 'done' }
     show().unmount()
     doc.translation = null
-    localStorage.setItem(TRANSLATION_KEY, 'off')
-    show()
+    show({ wantsKo: false })
     expect(doc.requestTr).not.toHaveBeenCalled()
   })
 
@@ -94,8 +93,7 @@ describe('mini lyrics', () => {
     doc.segs = [{ ...line(0, 'a'), text_ko: '가' }]
     show().unmount()
     expect(show().container.querySelector('.lyv-line-ko')?.textContent).toBe('가')
-    localStorage.setItem(TRANSLATION_KEY, 'off')
-    expect(show().container.querySelector('.lyv-line-ko')).toBeNull()
+    expect(show({ wantsKo: false }).container.querySelector('.lyv-line-ko')).toBeNull()
   })
 
   it('names the song in the low window when no line can be followed', () => {
