@@ -1,0 +1,23 @@
+---
+// The web fonts a page's <head> asks for. `sansOnly` is for /mini/, which takes
+// IBM Plex Sans and none of the shared web-font links (fonts.mini.css).
+import { Font } from 'astro:assets'
+import { EDITORIAL_FONTS_HREF, GOOGLE_FONT_FILES_ORIGIN, GOOGLE_FONTS_ORIGIN, SANS_VAR } from './fonts'
+
+interface Props {
+	sansOnly?: boolean
+}
+
+const { sansOnly = false } = Astro.props
+---
+
+<Font cssVariable={SANS_VAR} preload />
+{
+	!sansOnly && (
+		<Fragment>
+			<link rel="preconnect" href={GOOGLE_FONTS_ORIGIN} />
+			<link rel="preconnect" href={GOOGLE_FONT_FILES_ORIGIN} crossorigin />
+			<link href={EDITORIAL_FONTS_HREF} rel="stylesheet" />
+		</Fragment>
+	)
+}

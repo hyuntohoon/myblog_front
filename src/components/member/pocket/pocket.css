@@ -14,13 +14,12 @@
    narrow viewports so the larger UI never overflows. Scoped to
    .pb-scope only — no global layout is touched.
    ============================================================ */
-@import url('https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap');
+@import '../../../design/fonts.pocket.css';
 
 .pb-scope {
   --ok: var(--color-accent);
   --conv: oklch(0.58 0.13 64);
   --proc: oklch(0.56 0.12 256);
-  --font-round: 'Nunito', ui-rounded, 'SF Pro Rounded', system-ui, sans-serif;
   /* Desktop: a materially stronger Pocket presence (~1.25×). */
   --pb-scale: 1.25;
 }

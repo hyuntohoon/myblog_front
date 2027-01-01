@@ -19,9 +19,9 @@
 // and the swap takes body attributes from the incoming document, so
 // `layout.astro`'s Tailwind body classes come off automatically on the way in
 // and back on on the way out.
-import { Font } from 'astro:assets'
 import { ClientRouter } from 'astro:transitions'
 import ThemeProvider from '@components/theme-provider.astro'
+import WebFonts from '../design/WebFonts.astro'
 
 import '../styles/global.css'
 // The ⌘K CommandPalette renders shared search atoms (ResultRow / .gs-*), whose
@@ -40,13 +40,7 @@ import '../styles/research.css'
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <Font cssVariable="--font-plex-sans" preload />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-	href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;0,6..72,700;1,6..72,400;1,6..72,500;1,6..72,600&family=Noto+Serif+KR:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap"
-	rel="stylesheet"
-    />
+    <WebFonts />
     <ThemeProvider />
     <ClientRouter />
     <!--

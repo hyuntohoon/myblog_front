@@ -1,8 +1,8 @@
 ---
 // Mini player: a bare document for a small always-on-top window. It skips the
 // site layout on purpose (no header, Pocket, write sheet or ClientRouter).
-import { Font } from 'astro:assets'
 import MiniPlayer from '@components/member/mini/MiniPlayer'
+import WebFonts from '../design/WebFonts.astro'
 import '@styles/global.css'
 import '@components/member/pocket/pocket.css'
 import '@styles/lyricLines.css'
@@ -28,7 +28,7 @@ export const prerender = true
 			})()
 		</script>
 		<!-- --font-sans points at this; without it the whole window falls back to serif. -->
-		<Font cssVariable="--font-plex-sans" preload />
+		<WebFonts sansOnly />
 	</head>
 	<body class="mini-body">
 		<MiniPlayer client:only="react" />
