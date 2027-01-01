@@ -36,6 +36,8 @@
 .mini.mini .mini-lyrics .lyv-line-ko { font-size: max(12px, 0.76em); }
 /* Small window: keep the lines further off readable, and no one-word last row. */
 .mini .mini-lyrics:not([data-lyv-style='flat'], [data-lyv-browse]) .lyv-line.is-far { opacity: 0.28; }
+/* The lyrics stay serif here; the rest of the window follows the site's sans. */
+.mini .mini-lyrics .lyv-line { font-family: var(--lyric-face,) var(--font-serif); }
 .mini .mini-lyrics .lyv-line { text-wrap: balance; overflow-wrap: anywhere; }
 .mini-lyrics-note { position: relative; z-index: 1; height: 100%; display: grid; place-content: center; gap: 8px; text-align: center; font-size: 14px; padding: 0 12px; }
 .mini .mini-tools { position: absolute; top: 6px; right: 8px; z-index: 3; display: flex; gap: 12px; }
