@@ -10,7 +10,7 @@ describe('mini page fonts', () => {
 		expect(read('src/pages/mini.astro')).toContain('<Font cssVariable="--font-plex-sans"')
 	})
 
-	it('keeps the lyric lines serif', () => {
-		expect(read('src/styles/miniPlayer.css')).toContain('.mini .mini-lyrics .lyv-line { font-family: var(--lyric-face,) var(--font-serif); }')
+	it('draws the lyric lines in the UI font, like the web viewer', () => {
+		expect(read('src/styles/miniPlayer.css')).toContain('font-family: var(--lyric-face,) var(--font-sans);')
 	})
 })

@@ -18,7 +18,7 @@ const album = { albumId: 'x', title: 'Bad', artist: 'MJ', cover: null } as Board
 describe('opened album', () => {
   it('plays nothing by itself, then plays the ticked songs in album order', async () => {
     const onPlay = vi.fn()
-    render(<AlbumTracks album={album} disabled={false} onBack={() => {}} onPlay={onPlay} />)
+    render(<AlbumTracks album={album} disabled={false} onPlay={onPlay} />)
     expect(onPlay).not.toHaveBeenCalled()
     const picked = screen.getByRole('button', { name: '선택 재생' }) as HTMLButtonElement
     expect(picked.disabled).toBe(true)

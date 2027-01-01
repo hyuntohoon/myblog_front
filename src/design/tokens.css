@@ -147,6 +147,18 @@
 	--accent-purple: #9367f2;
 }
 
+/* ─── The app window (/mini/) ───
+   Same in both themes: marks drawn over a cover, and the lyrics, which stay dark
+   like the site's lyrics screen and share its ground. */
+:root {
+	--on-cover:      #fff;
+	--cover-shade:   rgba(0, 0, 0, 0.42);
+	--float-shadow:  0 8px 28px rgba(0, 0, 0, 0.35);
+	--lyrics-ground: #1a3b3a;
+	--lyrics-glow:   #245451;
+	--window-close:  #c42b1c;  /* Windows' own close-button red */
+}
+
 /* ─── Names that were used before they were defined ───
    Each takes the fallback its users already painted, so nothing moves. Outside
    @theme on purpose: no utility classes, and `--text-*` there is a font size.

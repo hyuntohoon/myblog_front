@@ -338,7 +338,13 @@ async function persistQueueOrder(bucketId: string, itemIds: string[]): Promise<v
 
 type QueueDropPlace = 'before' | 'after'
 
-export function PlaybackQueue({ model, limit, removable = false }: { model: PlaybackViewModel, limit?: number, removable?: boolean }) {
+export function PlaybackQueue({ model, limit, removable = false, windowed = false }: {
+  model: PlaybackViewModel
+  limit?: number
+  removable?: boolean
+  /** The app window: its own header replaces the summary, and rows name the artist. */
+  windowed?: boolean
+}) {
   const rows = limit == null ? model.queue : model.queue.slice(0, limit)
   // Reorder/summary/play-all only apply to the full, untruncated queue — the
   // 3-row `PlaybackMini` preview stays a plain preview, matching its existing
@@ -450,7 +456,7 @@ export function PlaybackQueue({ model, limit, removable = false }: { model: Play
 
   return (
     <div className="pbp-queue" aria-label="대기열">
-      {full && rows.length > 0 && (
+      {full && !windowed && rows.length > 0 && (
         <div className="pbp-queue-summary">
           <span>{`${rows.length}곡 · ${formatTotalDuration(rows)}`}</span>
           <button type="button" className="pbp-queue-playall" onClick={() => void playbackSession.playAt(rows[0].itemId)} disabled={nonCoalescingBlocked(model.state)}>전체 재생</button>
@@ -465,6 +471,7 @@ export function PlaybackQueue({ model, limit, removable = false }: { model: Play
 	className="pbp-queue-row"
 	data-current={current || undefined}
 	data-item-id={row.itemId}
+	data-next={windowed && current && index < rows.length - 1 ? `다음 ${rows.length - 1 - index}곡` : undefined}
 	data-drag-over={drag?.overId === row.itemId ? drag.place : undefined}
 	key={row.itemId}
             >
@@ -499,7 +506,14 @@ export function PlaybackQueue({ model, limit, removable = false }: { model: Play
                     ) :
                     String(index + 1).padStart(2, '0')}
                 </span>
-                <span className="pbp-queue-title">{row.title}</span>
+                {windowed ?
+                  (
+                    <span className="pbp-queue-copy">
+                      <span className="pbp-queue-title">{row.title}</span>
+                      {row.artist && <span className="pbp-queue-artist">{row.artist}</span>}
+                    </span>
+                  ) :
+                  <span className="pbp-queue-title">{row.title}</span>}
                 <span className="pbp-queue-duration">{formatDuration(row)}</span>
               </button>
               {removable && (

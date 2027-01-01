@@ -1,5 +1,6 @@
 // Start something from my buckets without opening the site. An album opens its
 // songs first; playing replaces the playback queue (the site's ▶).
+import type { ReactNode } from 'react'
 import { useEffect, useState } from 'react'
 import type { BoardAlbum, BoardBucket } from '@lib/buckets'
 import { PLAYBACK_KIND, SLIB_KIND } from '@lib/buckets'
@@ -12,6 +13,18 @@ import AlbumTracks from './AlbumTracks'
 import { useMiniLibrary } from './useMiniLibrary'
 import { readSort, sortItems, sortOptions, writeSort } from './bucketSort'
 import type { MiniSort } from './bucketSort'
+import { DownIcon, PlayIcon, RefreshIcon, SortIcon } from './icons'
+
+const BUCKET_KEY = 'mini:bucket'
+
+function readBucket(): string | null {
+  try {
+    return localStorage.getItem(BUCKET_KEY)
+  }
+  catch {
+    return null
+  }
+}
 
 export interface PickNotice {
   message: string
@@ -61,15 +74,17 @@ interface Props {
   playing: boolean
   busy: boolean
   onNotice: (notice: PickNotice | null) => void
-  /** An album was opened: the caller keeps this view up and makes room for it. */
-  onOpen: () => void
+  /** The opened album. The caller holds it: its back button and Esc leave it first. */
+  album: BoardAlbum | null
+  onAlbum: (album: BoardAlbum) => void
+  /** Beside the idle line: with nothing playing there is no other place for it. */
+  output: ReactNode
   onPlayed: () => void
 }
 
-export default function BucketPicker({ idle, playing, busy, onNotice, onOpen, onPlayed }: Props) {
+export default function BucketPicker({ idle, playing, busy, onNotice, album, onAlbum, output, onPlayed }: Props) {
   const { tree, loading, error } = useBucketStore()
-  const [selected, setSelected] = useState<string | null>(null)
-  const [album, setAlbum] = useState<BoardAlbum | null>(null)
+  const [selected, setSelected] = useState(readBucket)
   const [pending, setPending] = useState(false)
   const groups = pickGroups(tree)
   const group = groups.find(g => g.id === selected) ?? groups[0]
@@ -109,30 +124,33 @@ export default function BucketPicker({ idle, playing, busy, onNotice, onOpen, on
     }
   }
 
-  const choose = (item: BoardAlbum) => {
-    if (item.itemType === 'album') {
-      setAlbum(item)
-      onOpen()
-      return
+  const playItem = (item: BoardAlbum) => void play(item.itemType === 'album' ?
+    { kind: 'album', albumId: item.albumId as string, title: item.title } :
+    { kind: 'track', trackId: item.trackId as string, title: item.title })
+  const select = (id: string) => {
+    setSelected(id)
+    try {
+      localStorage.setItem(BUCKET_KEY, id)
     }
-    void play({ kind: 'track', trackId: item.trackId as string, title: item.title })
+    catch { /* storage unavailable: the choice lasts for this window only */ }
   }
 
   if (album) {
     return (
-      <section className="mini-pick" aria-label="수록곡">
-        <AlbumTracks album={album} disabled={busy || pending} onBack={() => setAlbum(null)} onPlay={intent => void play(intent)} />
+      <section className="mini-list" aria-label="수록곡">
+        <AlbumTracks album={album} disabled={busy || pending} onPlay={intent => void play(intent)} />
       </section>
     )
   }
 
   return (
-    <section className="mini-pick" aria-label="내 버킷">
+    <section className="mini-list" aria-label="내 버킷">
       {idle && (
-        <p className="mini-pick-head">
+        <div className="mini-pick-head">
           <strong>재생 중인 곡이 없어요</strong>
           <a href="spotify:">Spotify 열기</a>
-        </p>
+          {output}
+        </div>
       )}
       {groups.length === 0 && (
         <p className="mini-pick-empty">
@@ -142,47 +160,47 @@ export default function BucketPicker({ idle, playing, busy, onNotice, onOpen, on
       )}
       {group && (
         <>
-          <div className="mini-pick-tools">
-            <select className="mini-bucket" aria-label="버킷" value={group.id} onChange={e => setSelected(e.target.value)}>
-              {groups.map(g => <option key={g.id} value={g.id}>{g.name}</option>)}
-            </select>
-            <select
-	className="mini-bucket mini-sort"
+          <div className="mini-head">
+            <span className="mini-bucket">
+              <select aria-label="버킷" value={group.id} onChange={e => select(e.target.value)}>
+                {groups.map(g => <option key={g.id} value={g.id}>{g.name}</option>)}
+              </select>
+              <DownIcon />
+            </span>
+            <span className="mini-ic mini-sort" title="정렬">
+              <SortIcon />
+              <select
 	aria-label="정렬"
 	value={sort}
 	onChange={(e) => {
-                writeSort(group.id, e.target.value as MiniSort)
-                setSortTick(n => n + 1)
-              }}
-            >
-              {sortOptions(group.library).map(o => <option key={o.v} value={o.v}>{o.l}</option>)}
-            </select>
+                  writeSort(group.id, e.target.value as MiniSort)
+                  setSortTick(n => n + 1)
+                }}
+              >
+                {sortOptions(group.library).map(o => <option key={o.v} value={o.v}>{o.l}</option>)}
+              </select>
+            </span>
           </div>
           {group.library && library.owner && (
             <div className="mini-sync">
               <span>
                 {library.failed ? '새로고침하지 못했어요' : library.state?.needs_reauth ? 'Spotify를 다시 연결해 주세요' : syncedAt(library.state?.sync_finished_at)}
               </span>
-              <button type="button" disabled={library.syncing} onClick={() => void library.sync()}>
-                {library.syncing ? '새로고침 중…' : '↻ 새로고침'}
-              </button>
+              <button type="button" className="mini-ic" aria-label="새로고침" title="새로고침" aria-busy={library.syncing} disabled={library.syncing} onClick={() => void library.sync()}><RefreshIcon /></button>
             </div>
           )}
           {items.length === 0 && <p className="mini-pick-empty">아직 저장한 앨범이 없어요</p>}
           <ul className="mini-items">
             {items.map(item => (
               <li key={item.itemId}>
-                <button type="button" disabled={busy || pending} title={item.title} onClick={() => choose(item)}>
+                <button type="button" className="mini-item" disabled={busy || pending} title={item.title} onClick={() => item.itemType === 'album' ? onAlbum(item) : playItem(item)}>
                   <span className="mini-cover">{item.cover && <img src={item.cover} alt="" />}</span>
                   <span className="mini-copy">
                     <span className="mini-title">{item.title}</span>
-                    <span className="mini-artist">
-                      {item.itemType === 'album' ? '앨범' : '곡'}
-                      {item.artist && ` · ${item.artist}`}
-                    </span>
+                    <span className="mini-artist">{[item.itemType !== 'album' && '곡', item.artist].filter(Boolean).join(' · ')}</span>
                   </span>
-                  <span className="mini-go" aria-hidden="true">{item.itemType === 'album' ? '›' : '▶'}</span>
                 </button>
+                <button type="button" className="mini-ic mini-go" disabled={busy || pending} aria-label={`${item.title} 재생`} title="재생" onClick={() => playItem(item)}><PlayIcon /></button>
               </li>
             ))}
           </ul>

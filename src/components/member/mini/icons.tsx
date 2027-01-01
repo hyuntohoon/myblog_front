@@ -1,4 +1,5 @@
-// The mini player's own icon set (owner-picked in the 4th mockup).
+// The mini player's own icon set. The pail is the bucket, as on the site, and the
+// list is the queue (owner, 2027-01-01).
 function Line({ children, className }: { children: React.ReactNode, className?: string }) {
   return (
     <svg className={className} width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -11,15 +12,7 @@ function Solid({ children, size = 22 }: { children: React.ReactNode, size?: numb
   return <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">{children}</svg>
 }
 
-export function NoteIcon() {
-  return (
-<Line>
-<circle cx="7" cy="18" r="3" />
-<path d="M10 18V5l10-2v12" />
-<circle cx="17" cy="15" r="3" />
-</Line>
-)
-}
+export const QueueIcon = () => <Line><path d="M4 6h16M4 12h10M4 18h10M17.5 13.5v6l4-3z" /></Line>
 export function PailIcon() {
   return (
 <Line>
@@ -57,6 +50,13 @@ export function DevicesIcon() {
 </Line>
 )
 }
+export const BackIcon = () => <Line><path d="M15 5l-7 7 7 7" /></Line>
+export const DownIcon = () => <Line><path d="M6 9l6 6 6-6" /></Line>
+export const SortIcon = () => <Line><path d="M4 7h16M4 12h11M4 17h6" /></Line>
+export const RefreshIcon = () => <Line><path d="M20 11a8 8 0 1 0-2.3 6.2M20 5v6h-6" /></Line>
+export const LyricsIcon = () => <Line><path d="M4 5h16v11H11l-4 4v-4H4zM8 9h8M8 12h5" /></Line>
+export const HeartIcon = () => <Line className="mini-heart"><path d="M12 20s-7.5-4.6-7.5-10A4.2 4.2 0 0 1 12 7.4 4.2 4.2 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10z" /></Line>
+export const MoreIcon = () => <Solid size={20}><path d="M5 10.3a1.7 1.7 0 1 0 0 3.4 1.7 1.7 0 0 0 0-3.4zM12 10.3a1.7 1.7 0 1 0 0 3.4 1.7 1.7 0 0 0 0-3.4zM19 10.3a1.7 1.7 0 1 0 0 3.4 1.7 1.7 0 0 0 0-3.4z" /></Solid>
 export const MinimizeIcon = () => <Line><path d="M5 12h14" /></Line>
 export const CloseIcon = () => <Line><path d="M6 6l12 12M18 6L6 18" /></Line>
 

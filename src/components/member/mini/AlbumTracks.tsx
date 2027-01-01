@@ -8,7 +8,6 @@ import type { ReplaceIntent } from '@lib/playback/session'
 interface Props {
   album: BoardAlbum
   disabled: boolean
-  onBack: () => void
   onPlay: (intent: ReplaceIntent, label: string) => void
 }
 
@@ -16,7 +15,7 @@ function length(seconds: number | null): string {
   return seconds == null ? '' : `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`
 }
 
-export default function AlbumTracks({ album, disabled, onBack, onPlay }: Props) {
+export default function AlbumTracks({ album, disabled, onPlay }: Props) {
   const [detail, setDetail] = useState<AlbumDetail | null | undefined>(undefined)
   const [picked, setPicked] = useState<ReadonlySet<string>>(new Set())
   const [attempt, setAttempt] = useState(0)
@@ -43,7 +42,6 @@ export default function AlbumTracks({ album, disabled, onBack, onPlay }: Props) 
   return (
     <div className="mini-album">
       <div className="mini-album-head">
-        <button type="button" aria-label="목록으로" onClick={onBack}>‹</button>
         <span className="mini-cover">{album.cover && <img src={album.cover} alt="" />}</span>
         <span className="mini-copy">
           <span className="mini-title">{album.title}</span>
@@ -51,7 +49,7 @@ export default function AlbumTracks({ album, disabled, onBack, onPlay }: Props) 
         </span>
       </div>
       <div className="mini-album-play">
-        <button type="button" className="is-main" disabled={disabled} onClick={() => onPlay({ kind: 'album', albumId: album.albumId as string, title: album.title }, album.title)}>▶ 전체 재생</button>
+        <button type="button" className="is-main" disabled={disabled} onClick={() => onPlay({ kind: 'album', albumId: album.albumId as string, title: album.title }, album.title)}>전체 재생</button>
         <button type="button" disabled={disabled || chosen.length === 0} onClick={() => onPlay({ kind: 'tracks', trackIds: chosen, title: album.title }, `${album.title} ${chosen.length}곡`)}>
           선택 재생
           {chosen.length > 0 && ` (${chosen.length})`}

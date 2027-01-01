@@ -15,8 +15,9 @@ describe('mini device picker', () => {
   })
 
   const pick = () => {
-    render(<DevicePicker name="Phone" devices={devices} activeId={null} playing={false} />)
-    fireEvent.click(screen.getByRole('button', { name: '재생 기기 선택' }))
+    render(<DevicePicker name="Phone" devices={devices} activeId={null} playing={false} volume={40} volumeDisabled={false} />)
+    fireEvent.click(screen.getByRole('button', { name: '기기와 음량' }))
+    expect(screen.getByLabelText('볼륨')).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: /Speaker/ }))
   }
 
